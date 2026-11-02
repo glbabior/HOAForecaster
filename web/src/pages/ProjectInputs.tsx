@@ -87,7 +87,6 @@ function ProjectInputsForm({ stored }: { stored: StoredProject }) {
         setFacts,
         readOnly: false,
         ffb,
-        aside: <AllResults id={id} project={project} results={results} />,
         takenIds: taken,
         setsPanel: (
           <ExpenseSets
@@ -114,6 +113,7 @@ function ProjectInputsForm({ stored }: { stored: StoredProject }) {
       <Provider>
         <Outlet />
       </Provider>
+      <AllResults id={id} project={project} results={results} />
       <Confirm
         open={blocker.state === "blocked"}
         title="Leave this screen?"
@@ -131,8 +131,20 @@ function ProjectInputsForm({ stored }: { stored: StoredProject }) {
   );
 }
 
-/** Every scenario's key results beside the project's inputs, so a change shows across every
- * funding plan at once – adopted plans apart, unchanged (spec 7.1). */
+const OUTCOMES_OPEN = "hoa-outcomes-open";
+
+/** Whether the panel of every scenario's key results was left open in this browser. */
+function outcomesOpen(): boolean {
+  try {
+    return localStorage.getItem(OUTCOMES_OPEN) === "open";
+  } catch {
+    return false;
+  }
+}
+
+/** Every scenario's key results below the project's inputs, in a panel that starts closed and
+ * stays as it was left in this browser – opened, it shows a change across every funding plan at
+ * once, adopted plans apart, unchanged (spec 7.1). */
 function AllResults({
   id,
   project,
@@ -144,9 +156,28 @@ function AllResults({
 }) {
   const open = project.scenarios.filter((s) => !s.adoption);
   const adopted = project.scenarios.filter((s) => s.adoption);
+  // read once – after that the panel is the browser's, so printing (which opens every panel)
+  // never changes what is remembered
+  const [startOpen] = useState(outcomesOpen);
   return (
-    <aside className="key-results" aria-label="Key results" aria-live="polite">
-      <table className="all-results">
+    <details className="panel outcomes" open={startOpen}>
+      <summary
+        onClick={(e) => {
+          const opening = !e.currentTarget.closest("details")?.open;
+          try {
+            localStorage.setItem(OUTCOMES_OPEN, opening ? "open" : "closed");
+          } catch {
+            // storage refused (a private window) – the panel still opens and closes
+          }
+        }}
+      >
+        <span className="summary-title">How each scenario comes out with these figures</span>
+      </summary>
+      <p className="hint">
+        Every scenario runs on the facts and expenses on these screens, so these figures follow each
+        edit.
+      </p>
+      <table className="all-results" aria-live="polite">
         <caption className="visually-hidden">Each scenario's key results</caption>
         <thead>
           <tr>
@@ -195,7 +226,7 @@ function AllResults({
           {adopted.map((s) => s.name).join(", ")}.
         </p>
       )}
-    </aside>
+    </details>
   );
 }
 

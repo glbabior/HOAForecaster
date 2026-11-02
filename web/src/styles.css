@@ -9,7 +9,7 @@
   --muted: #5d636b;
   --border: #d3d7dc;
   --rule: #e4e7ea; /* the thin line between rows */
-  --accent: #0c3c8c; /* buttons, the chosen tab */
+  --accent: #0c3c8c; /* buttons */
   --accent-text: #ffffff;
   --link: #0b5cc2;
   --brand: #c8102e;
@@ -646,7 +646,8 @@ td.flag {
 }
 
 .expense-kind > summary .summary-title,
-.plan-details > summary .summary-title {
+.plan-details > summary .summary-title,
+.outcomes > summary .summary-title {
   font-size: 1.05rem;
   font-weight: 700;
 }
@@ -723,14 +724,19 @@ table.expenses td.row-buttons > * + * {
   align-items: start;
 }
 
-/* the project's screens list every scenario's results beside the inputs – a wider column */
-.split:has(.all-results) {
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+/* every scenario's key results below the project's inputs – folded away until opened */
+.outcomes > summary {
+  cursor: pointer;
+  margin-left: 1.1em;
+}
+
+.outcomes[open] > summary {
+  margin-bottom: 8px;
 }
 
 table.all-results {
+  max-width: 48rem;
   width: 100%;
-  font-size: 0.9rem;
 }
 
 table.all-results th,
@@ -781,6 +787,7 @@ table.all-results td {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
+  margin-bottom: 12px;
 }
 
 .scenario-head h1 {
@@ -791,7 +798,7 @@ table.all-results td {
   margin: 0 0 0 auto;
 }
 
-/* the tabs name the screen, so on screen the title is the scenario's name alone */
+/* the bar names the screen, so on screen the title is the scenario's name alone */
 @media screen {
   .scenario-head .screen-title {
     position: absolute;
@@ -801,41 +808,6 @@ table.all-results td {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-}
-
-/* a row of underlined tabs – a scenario's screens */
-.tabs {
-  border-bottom: 1px solid var(--border);
-  margin: 8px 0 20px;
-}
-
-.tabs ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.tabs a {
-  display: block;
-  padding: 10px 14px 9px;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
-  color: var(--muted);
-  font-size: 1.02rem;
-  text-decoration: none;
-}
-
-.tabs a:hover {
-  color: var(--text);
-}
-
-.tabs a.active {
-  color: var(--text);
-  font-weight: 600;
-  border-bottom-color: var(--accent);
 }
 
 .screen-title {
@@ -1151,7 +1123,7 @@ table.facts .unit-prefix {
 }
 
 /* A project's sections in a bar across the top – its name, then Scenarios, Compare, Charts,
-   Export, the one open underlined */
+   Export, the one open underlined – or, in a scenario, the way back and its screens */
 .project-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1195,6 +1167,21 @@ table.facts .unit-prefix {
 
 .project-bar nav a:hover {
   color: var(--text);
+}
+
+/* the way back from a scenario to the list, set apart from its screens */
+.project-bar nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.project-bar nav a.back {
+  margin-right: 12px;
+  color: var(--link);
+}
+
+.project-bar nav a.back:hover {
+  text-decoration: underline;
 }
 
 .project-bar nav a.active {

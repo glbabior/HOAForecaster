@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { tableRows } from "./csv";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
@@ -159,6 +159,11 @@ const at = (router: ReturnType<typeof start>) => router.state.location.pathname;
 /** The heading of a collapsible section – its summary, found by its title. */
 const summaryOf = (title: string): HTMLElement =>
   screen.getByText(title, { selector: ".summary-title" }).closest("summary") as HTMLElement;
+/** Every scenario's key results, folded below the project's inputs. */
+const outcomes = (): HTMLDetailsElement =>
+  screen
+    .getByText("How each scenario comes out with these figures")
+    .closest("details") as HTMLDetailsElement;
 const lastSaved = (): Project => mocked.saveProject.mock.calls.at(-1)?.[1] as Project;
 const savedScenario = (name: string): Scenario | undefined =>
   lastSaved().scenarios.find((s) => s.name === name);
@@ -266,12 +271,13 @@ describe("the project list", () => {
 });
 
 describe("a scenario's screens", () => {
-  it("are tabs under the scenario's name – its funding only", async () => {
+  it("take the project's place in the bar, after a way back – its funding only", async () => {
     start(`${A}/dues`);
     const index = await screen.findByRole("list", { name: "Plan A – screens" });
-    // the tab names the screen; the heading still does, for printing and screen readers
+    // the bar names the screen; the heading still does, for printing and screen readers
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Plan A – Dues");
-    const bar = screen.getByRole("navigation", { name: "Project screens" }).parentElement;
+    expect(screen.queryByRole("navigation", { name: "Project screens" })).toBeNull();
+    const bar = screen.getByRole("navigation", { name: "Scenario screens" }).parentElement;
     expect(
       within(bar as HTMLElement)
         .getByRole("link", { name: "Demo" })
@@ -280,6 +286,9 @@ describe("a scenario's screens", () => {
     const links = within(index).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["Results", "Dues", "Special assessments"]);
     expect(links[2]?.getAttribute("href")).toBe(`${A}/assessments`);
+    // the way back sits before the scenario's screens, not among them
+    const back = within(bar as HTMLElement).getByRole("link", { name: "All scenarios" });
+    expect(back.getAttribute("href")).toBe("/projects/abcdefabcdef/scenarios");
     expect(within(index).getByRole("link", { name: "Dues" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -352,6 +361,11 @@ describe("a scenario's screens", () => {
     );
     expect(lastSaved().scenarios.map((s) => s.name)).toEqual(["Plan C", "Plan B"]);
     expect(await screen.findByRole("heading", { name: /Plan C/ })).toBeTruthy();
+    // the bar follows the new name
+    const tabs = screen.getByRole("list", { name: "Plan C – screens" });
+    expect(within(tabs).getByRole("link", { name: "Dues" }).getAttribute("href")).toBe(
+      "/projects/abcdefabcdef/scenarios/Plan%20C/dues",
+    );
     // the same form – an edit after the rename saves on the renamed scenario
     await userEvent.type(screen.getByRole("textbox", { name: "Description" }), "Renamed");
     await waitFor(() => expect(savedScenario("Plan C")?.description).toBe("Renamed"), SLOW);
@@ -393,11 +407,7 @@ describe("the project's facts and assumptions", () => {
       expect((mocked.runProject.mock.calls.at(-1)?.[0] as Project).facts.units).toBe(12),
     );
     // and a scenario opened now runs on them
-    await userEvent.click(
-      within(screen.getByRole("complementary", { name: "Key results" })).getByRole("link", {
-        name: "Plan B",
-      }),
-    );
+    await userEvent.click(within(outcomes()).getByRole("link", { name: "Plan B" }));
     await waitFor(() =>
       expect(mocked.run).toHaveBeenCalledWith(
         expect.objectContaining({ name: "Plan B", facts: null }),
@@ -453,7 +463,27 @@ describe("the project's facts and assumptions", () => {
     expect(savedScenario("Plan C")?.facts?.end_year).toBe(2031); // an adopted plan keeps its own
   });
 
-  it("list every ordinary scenario's key results beside them, adopted plans apart", async () => {
+  it("fold every scenario's results away until opened, and remember it in this browser", async () => {
+    localStorage.removeItem("hoa-outcomes-open");
+    start(`${P}/facts`);
+    await screen.findByRole("textbox", { name: "Number of units" });
+    expect(outcomes().open).toBe(false);
+    await userEvent.click(screen.getByText("How each scenario comes out with these figures"));
+    expect(outcomes().open).toBe(true);
+    expect(localStorage.getItem("hoa-outcomes-open")).toBe("open");
+    cleanup();
+    start(`${P}/ffb`);
+    await screen.findByText("How each scenario comes out with these figures");
+    expect(outcomes().open).toBe(true);
+    await userEvent.click(screen.getByText("How each scenario comes out with these figures"));
+    expect(localStorage.getItem("hoa-outcomes-open")).toBe("closed");
+    // printing opens every panel – not a choice to remember
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(outcomes().open).toBe(true);
+    expect(localStorage.getItem("hoa-outcomes-open")).toBe("closed");
+  });
+
+  it("list every ordinary scenario's key results below them, adopted plans apart", async () => {
     const lowA = ok(scenario("Plan A"));
     lowA.result.summary.lowest_balance = "-5000";
     lowA.result.summary.lowest_balance_year = 2029;
@@ -466,7 +496,8 @@ describe("the project's facts and assumptions", () => {
     });
     serve(projectOf(scenario("Plan A"), scenario("Plan B"), frozen(scenario("Plan C"))));
     start(`${P}/expenses`);
-    const aside = await screen.findByRole("complementary", { name: "Key results" });
+    await screen.findByRole("table", { name: "One-time costs" });
+    const aside = outcomes();
     const rows = within(aside).getAllByRole("row").slice(1); // after the header
     expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual([
       "Plan A",
@@ -1162,13 +1193,34 @@ describe("saving without a Save button", () => {
   });
 });
 
+describe("the bar across the top", () => {
+  it("keeps the project's sections on the new-scenario screen, whatever its case", async () => {
+    for (const path of ["new", "New"]) {
+      start(`/projects/abcdefabcdef/scenarios/${path}`);
+      await screen.findByRole("button", { name: "Create" });
+      expect(screen.getByRole("navigation", { name: "Project screens" })).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Scenario screens" })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("shows the screens of a scenario called new on its other screens", async () => {
+    serve(projectOf(scenario("new"), scenario("Plan B")));
+    start("/projects/abcdefabcdef/scenarios/new/dues");
+    const tabs = await screen.findByRole("list", { name: "new – screens" });
+    expect(within(tabs).getByRole("link", { name: "Dues" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+});
+
 describe("leaving with something unsaved", () => {
   it("asks when the name is another scenario's, since nothing after it is saved", async () => {
     start(`${A}/dues`);
     const name = await screen.findByRole("textbox", { name: "Name" });
     await userEvent.clear(name);
     await userEvent.type(name, "Plan B");
-    await userEvent.click(screen.getByRole("link", { name: "Compare" }));
+    await userEvent.click(screen.getByRole("link", { name: "All scenarios" }));
     expect(await screen.findByText(/name is blank or another scenario's/)).toBeTruthy();
   });
 
@@ -1177,7 +1229,7 @@ describe("leaving with something unsaved", () => {
     start(`${A}/dues`);
     await userEvent.type(await screen.findByRole("textbox", { name: "Description" }), "Steady");
     expect(await screen.findByText("The data folder is busy", {}, SLOW)).toBeTruthy();
-    await userEvent.click(screen.getByRole("link", { name: "Compare" }));
+    await userEvent.click(screen.getByRole("link", { name: "All scenarios" }));
     expect(
       await screen.findByText("The last edit could not be saved – it will be lost."),
     ).toBeTruthy();

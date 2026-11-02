@@ -93,7 +93,7 @@ Each figure has a box for its source note – where it came from and when. Notes
 
 Changing the start or end year reshapes the project's tables once the horizon is 5 to 30 years. Nothing you have entered is thrown away when you shorten it, and any scenario's dues typed for each year are stretched to new years with the nearest figure.
 
-Beside the figures is every scenario's key results – the lowest balance and its year, percent funded at the end and the years below the cushion – worked out again a moment after each edit, so you see what a change does to every funding plan at once. Adopted plans are named below the table, since the change does not reach them. The Expenses and Fully Funded Balance screens show the same table above their inputs.
+Below the figures, **How each scenario comes out with these figures** opens a table of every scenario's key results – the lowest balance and its year, percent funded at the end and the years below the cushion – worked out again a moment after each edit, so you can see what a change does to every funding plan at once. Adopted plans are named below the table, since the change does not reach them. The Expenses and Fully Funded Balance screens have the same panel below their inputs. It starts closed, and your browser remembers whether you left it open.
 
 ### Expenses
 
@@ -148,7 +148,7 @@ Give it a **Name** (a copy of Dues only is offered "Dues only – copy") and cho
 
 ### A scenario
 
-A scenario's name is the title, with its three screens as tabs underneath – **Results**, **Dues** and **Special assessments**. Your edits carry across the tabs and save themselves.
+A scenario's name is the title. While it is open, the bar across the top holds its three screens – **Results**, **Dues** and **Special assessments** – in place of the project's sections, after **‹ All scenarios**, which goes back to the list. Your edits carry across the screens and save themselves.
 
 The buttons beside the name are
 
@@ -191,11 +191,11 @@ A year, an amount per unit and a note for each assessment. Installments are sepa
 
 ### An adopted plan
 
-An adopted plan opens read-only. A panel under the tabs says whether it is the adopted plan or an earlier one, with its adoption date and note. It cannot be renamed or deleted.
+An adopted plan opens read-only. A panel under its name says whether it is the adopted plan or an earlier one, with its adoption date and note. It cannot be renamed or deleted.
 
-It has three more tabs than an ordinary scenario – **Facts and assumptions**, **Expenses** and **Fully Funded Balance** – showing, read-only, the facts and expenses it was adopted with. Changes to the project's own facts and expenses, and loading an expense set, never reach it. In the demo, "Adopted – two-part assessment" was adopted with a $172,000 starting balance, 2% interest, no railings or boiler and a lower Fully Funded Balance.
+It has three more screens than an ordinary scenario – **Facts and assumptions**, **Expenses** and **Fully Funded Balance** – showing, read-only, the facts and expenses it was adopted with. Changes to the project's own facts and expenses, and loading an expense set, never reach it. In the demo, "Adopted – two-part assessment" was adopted with a $172,000 starting balance, 2% interest, no railings or boiler and a lower Fully Funded Balance.
 
-- **Save these expenses as a set…** – on its Expenses tab. It saves the plan's expenses, Fully Funded Balance and base year as an expense set, to load as the project's on the Expenses screen. The plan itself does not change.
+- **Save these expenses as a set…** – on its own Expenses screen. It saves the plan's expenses, Fully Funded Balance and base year as an expense set, to load as the project's on the Expenses screen. The plan itself does not change.
 - **Copy as a new scenario** – the way to revise the plan. The copy takes its dues and assessments and uses the project's facts and expenses. Edit it, compare it with the plan and adopt it when the board decides.
 - **Un-adopt…** – on the current adopted plan only, to correct a mistake. It becomes an ordinary, editable scenario again, and the plan adopted before it, if any, becomes the adopted plan again. It drops the facts and expenses it was adopted with and uses the project's, so its figures change if the project's have changed since – save its expenses as a set first to keep them. If the project now starts in a later year, its grown dues carry on from what it charged in that year.
 
@@ -251,7 +251,7 @@ Put the scenarios in the order the board should see them with Move up and Move d
 
 ### 4. Try other expenses
 
-When a fact changes – a new reserve study, a contractor's estimate, an updated balance – change it once on the project's screens and every scenario follows. Watch the table of every scenario's key results as you type.
+When a fact changes – a new reserve study, a contractor's estimate, an updated balance – change it once on the project's screens and every scenario follows. Open **How each scenario comes out with these figures** below the inputs to watch every scenario's key results as you type.
 
 To see the plans under a different view of the expenses – a roof delayed, a pool added – save the current expenses as a set, edit them, and save the edited ones as a set of their own. Load either to see every scenario under it, and load the first back to return.
 
@@ -267,7 +267,7 @@ Adopting another scenario later makes that one the adopted plan. The earlier one
 
 ### 7. Revise the plan
 
-To revise the adopted plan, open it and choose Copy as a new scenario. The copy has the plan's dues and assessments and the project's current facts and expenses. Edit it, compare it with the adopted plan, and adopt it when the board agrees. To bring the plan's own expenses back as the project's, save them as a set from its Expenses tab and load the set on the project's Expenses screen.
+To revise the adopted plan, open it and choose Copy as a new scenario. The copy has the plan's dues and assessments and the project's current facts and expenses. Edit it, compare it with the adopted plan, and adopt it when the board agrees. To bring the plan's own expenses back as the project's, save them as a set from its own Expenses screen and load the set on the project's Expenses screen.
 
 ### 8. Export
 

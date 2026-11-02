@@ -9,7 +9,7 @@ import {
   useParams,
 } from "react-router-dom";
 
-import { Loading, ProjectNav, ScenarioTabs, useProject } from "../App";
+import { Loading, ProjectNav, useProject } from "../App";
 import { ApiError, api } from "../api";
 import {
   BALANCE_LEGEND,
@@ -68,7 +68,7 @@ export const SCENARIO_SCREENS: { path: string; label: string }[] = [
 
 /** A scenario's own screens – its funding; an adopted plan's also the facts and expenses it
  * was adopted with, read-only (spec 5.2, 7.2). */
-export const screensOf = (s: Scenario): { path: string; label: string }[] =>
+export const screensOf = (s: Pick<Scenario, "adoption">): { path: string; label: string }[] =>
   s.adoption
     ? SCENARIO_SCREENS
     : SCENARIO_SCREENS.filter((x) => !["facts", "expenses", "ffb"].includes(x.path));
@@ -104,8 +104,8 @@ export interface FactsEditor {
   readOnly: boolean;
   /** the Fully Funded Balance the results worked out, for a worked-out figure */
   ffb: Record<string, Dec> | null;
-  /** what sits beside the inputs – key results */
-  aside: React.ReactNode;
+  /** what sits beside the inputs – a scenario's key results; none on the project's screens */
+  aside?: React.ReactNode;
   /** expense line ids in use elsewhere, so a new line never takes one */
   takenIds: string[];
   /** above the expense table – the expense sets, on the project's screen */
@@ -388,7 +388,6 @@ function ScenarioForm({
           </button>
         </div>
       </div>
-      <ScenarioTabs id={id} scenario={savedName} screens={screensOf(original)} />
       {adoption && (
         <section className="panel adopted" aria-label="Adopted plan">
           <p>
@@ -503,7 +502,7 @@ function ScenarioForm({
           It becomes an ordinary scenario again, and the plan adopted before it – if any – becomes
           the adopted plan. Use this only to correct a mistake. It drops the facts and expenses it
           was adopted with and uses the project's again, so its figures change if the project's have
-          changed since – save its expenses as a set first, on its Expenses tab, to keep them.
+          changed since – save its expenses as a set first, on its Expenses screen, to keep them.
         </p>
       </Confirm>
       <Confirm
@@ -616,16 +615,17 @@ export function ResultsScreen() {
 }
 
 /** An inputs screen – its inputs, with the key results beside them, or above a table too wide
- * to share the row. */
+ * to share the row; on its own when there are none. */
 function InputsScreen({
   children,
   wide = false,
-  aside = <KeyResults />,
+  aside,
 }: {
   children: React.ReactNode;
   wide?: boolean;
   aside?: React.ReactNode;
 }) {
+  if (!aside) return <div className="inputs">{children}</div>;
   if (wide)
     return (
       <div className="wide-inputs">
@@ -1199,7 +1199,7 @@ export function DuesScreen() {
   }
 
   return (
-    <InputsScreen>
+    <InputsScreen aside={<KeyResults />}>
       <section className="panel">
         <h2>This scenario</h2>
         <Field label="Name">
@@ -1384,7 +1384,7 @@ export function AssessmentsScreen() {
     (_, i) => rows.ids[i] ?? String(i), // held when sorted, so typing never moves a row
   );
   return (
-    <InputsScreen>
+    <InputsScreen aside={<KeyResults />}>
       <section className="panel">
         <p className="hint">Per unit. Several installments are separate rows.</p>
         <table className="edit-table">

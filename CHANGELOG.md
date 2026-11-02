@@ -6,6 +6,11 @@ Newest first. Each entry describes what users can now do differently.
 
 Nothing has been released yet. The entries below follow the app as it was built, newest first, each dated and named for the version of the requirements it brought in.
 
+### November 2, 2026 – one row of navigation
+
+- **A scenario's screens are in the bar across the top.** Opening a scenario puts Results, Dues and Special assessments in the project's bar, after **‹ All scenarios**, in place of a second row of tabs under its name.
+- **Every scenario's results fold away on the project's facts screens.** On Facts and assumptions, Expenses and Fully Funded Balance, the table of every scenario's key results is now a panel below the inputs – "How each scenario comes out with these figures" – closed until you open it. Your browser remembers whether you left it open.
+
 ### November 1, 2026 – requirements v2.0
 
 - **One set of facts for every scenario.** The facts and assumptions, the expenses and the Fully Funded Balance belong to the project now, and every scenario uses them. Scenarios differ only in how the board pays – dues, special assessments and rounding – so Compare always compares funding plans on the same building, and a new reserve study or balance is entered once. This replaces v1.6's scenarios that each held every input, which could drift apart unnoticed.

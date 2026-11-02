@@ -14,6 +14,7 @@ import {
   type RouteObject,
   Outlet,
   createBrowserRouter,
+  useMatch,
   useParams,
 } from "react-router-dom";
 
@@ -34,6 +35,7 @@ import {
   ResultsScreen,
   ScenarioLayout,
   scenarioPath,
+  screensOf,
 } from "./pages/ScenarioScreens";
 import { ScenariosPage } from "./pages/ScenariosPage";
 import { type Theme, applyTheme } from "./theme";
@@ -259,7 +261,7 @@ export function ProjectNav({
   );
 }
 
-// The project's screens – a scenario's own screens open under Scenarios (spec 7.1, 7.2).
+// The project's screens – an open scenario's own take their place in the bar (spec 7.1, 7.2).
 const SCREENS: { path: string; label: string }[] = [
   { path: "scenarios", label: "Scenarios" },
   ...PROJECT_INPUTS,
@@ -275,10 +277,14 @@ export function ProjectLayout() {
   return <ProjectScreens key={id} id={id} />;
 }
 
-/** The project's sections in a bar across the top, the screen beneath. A scenario's own
- * screens are tabs on the scenario (`ScenarioTabs`). */
+/** The project's sections in a bar across the top, the screen beneath – or, while a scenario
+ * is open, that scenario's screens, after a way back to the list. */
 function ProjectScreens({ id }: { id: string }) {
   const project = useOpenProject(id);
+  const inScenario = useMatch("/projects/:id/scenarios/:name/*")?.params.name;
+  // the new-scenario screen as the router decides it – the whole address, in any case
+  const creating = useMatch("/projects/:id/scenarios/new") !== null;
+  const open = creating ? undefined : inScenario;
   return (
     <div className="project-layout">
       <div className="project-bar no-print">
@@ -287,20 +293,24 @@ function ProjectScreens({ id }: { id: string }) {
             {project.stored.project.name}
           </Link>
         )}
-        <nav aria-label="Project screens">
-          <ul>
-            {SCREENS.map((s) => (
-              <li key={s.path}>
-                <NavLink
-                  to={`/projects/${encodeURIComponent(id)}/${s.path}`}
-                  end={s.path !== "scenarios"}
-                >
-                  {s.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {open === undefined ? (
+          <nav aria-label="Project screens">
+            <ul>
+              {SCREENS.map((s) => (
+                <li key={s.path}>
+                  <NavLink
+                    to={`/projects/${encodeURIComponent(id)}/${s.path}`}
+                    end={s.path !== "scenarios"}
+                  >
+                    {s.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : (
+          <ScenarioScreensNav id={id} name={open} stored={project.stored} />
+        )}
       </div>
       <div className="screen">
         <ProjectContext.Provider value={project}>
@@ -348,22 +358,29 @@ export function Loading({ error }: { error: unknown }) {
   return error ? <ErrorBanner error={error} /> : <p aria-busy="true">Loading…</p>;
 }
 
-/** A scenario's screens as a row of tabs under its name (spec 7.2). */
-export function ScenarioTabs({
+/** An open scenario's screens in the project's bar, after a way back to the scenarios
+ * (spec 7.2) – an adopted plan's include its frozen facts. A name the project does not hold
+ * (yet – a rename moves the address after the save) has an ordinary scenario's screens. */
+function ScenarioScreensNav({
   id,
-  scenario,
-  screens,
+  name,
+  stored,
 }: {
   id: string;
-  scenario: string;
-  screens: { path: string; label: string }[];
+  name: string;
+  stored: StoredProject | null;
 }) {
+  const scenario = stored?.project.scenarios.find((s) => s.name === name);
+  const screens = screensOf(scenario ?? { adoption: null });
   return (
-    <nav className="tabs no-print" aria-label="Scenario screens">
-      <ul aria-label={`${scenario} – screens`}>
+    <nav aria-label="Scenario screens">
+      <Link className="back" to={`/projects/${encodeURIComponent(id)}/scenarios`}>
+        <span aria-hidden="true">‹ </span>All scenarios
+      </Link>
+      <ul aria-label={`${name} – screens`}>
         {screens.map((sc) => (
           <li key={sc.path}>
-            <NavLink to={scenarioPath(id, scenario, sc.path)} end>
+            <NavLink to={scenarioPath(id, name, sc.path)} end>
               {sc.label}
             </NavLink>
           </li>
