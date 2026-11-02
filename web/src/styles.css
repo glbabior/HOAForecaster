@@ -724,7 +724,18 @@ table.expenses td.row-buttons > * + * {
   align-items: start;
 }
 
-/* the quick check – three figures in a row, and four results as tiles beneath */
+/* the quick check – the years and expenses it runs on under its title, three figures in a
+   row, and four results as tiles beneath */
+.quick-context {
+  margin: -0.4em 0 1em;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.quick-context p {
+  margin: 0;
+}
+
 .quick-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

@@ -142,7 +142,7 @@ There is a box for the source note. Which way the figure comes, the typed figure
 
 ### Quick check
 
-A fast way to try a funding plan before making it a scenario. Type three figures:
+A fast way to try a funding plan before making it a scenario. Under the title, it says which years it covers and which expense set the project's expenses came from – or that they are not saved as a set – and whether they were edited since it was loaded. Type three figures:
 
 - **Dues per unit per month** in the first year.
 - **Yearly increase** – the same rise every year after.

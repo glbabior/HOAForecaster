@@ -8,7 +8,7 @@ Nothing has been released yet. The entries below follow the app as it was built,
 
 ### November 2, 2026 – Quick check (requirements v2.1)
 
-- **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Nothing is saved; the figures stay in the page's address.
+- **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Under its title it names the years and the expense set it runs on. Nothing is saved; the figures stay in the page's address.
 - **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them; the scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
 
 ### November 2, 2026 – one row of navigation

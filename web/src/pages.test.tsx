@@ -919,6 +919,26 @@ describe("the quick check", () => {
     expect(mocked.saveProject).not.toHaveBeenCalled(); // nothing is kept in the project
   });
 
+  it("says which years and which expenses it runs on", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    start(Q);
+    expect(await screen.findByText("For 2027 to 2031")).toBeTruthy();
+    expect(screen.getByText("Using expenses not saved as a set")).toBeTruthy();
+    cleanup();
+    const p = projectOf(scenario("Plan A"));
+    p.expense_sets = [expensesOf(p.facts, "Older study")];
+    p.expenses_from = "Older study";
+    serve(p);
+    start(Q);
+    expect(await screen.findByText("Using the expense set “Older study”")).toBeTruthy();
+    cleanup();
+    serve({ ...p, expenses_edited: true });
+    start(Q);
+    expect(
+      await screen.findByText("Using the expense set “Older study”, edited since it was loaded"),
+    ).toBeTruthy();
+  });
+
   it("lists the problems that stop it working out", async () => {
     mocked.blankScenario.mockImplementation(blank);
     mocked.run.mockRejectedValue(

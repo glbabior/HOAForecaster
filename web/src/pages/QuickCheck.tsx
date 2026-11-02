@@ -29,11 +29,21 @@ export function QuickCheck() {
     };
   }, [currentDues]);
   if (!stored || !blank) return <Loading error={error ?? blankError} />;
+  const { facts, expenses_from: fromSet, expenses_edited: edited } = stored.project;
   return (
     <>
       <ProjectNav stored={stored} here="Quick check" />
       <h1>Quick check</h1>
-      <QuickCheckForm id={stored.id} facts={stored.project.facts} blank={blank} />
+      {/* what the figures are worked out on – the years, and the expenses' set */}
+      <div className="quick-context">
+        <p>{`For ${facts.start_year} to ${facts.end_year}`}</p>
+        <p>
+          {fromSet
+            ? `Using the expense set “${fromSet}”${edited ? ", edited since it was loaded" : ""}`
+            : "Using expenses not saved as a set"}
+        </p>
+      </div>
+      <QuickCheckForm id={stored.id} facts={facts} blank={blank} />
     </>
   );
 }
