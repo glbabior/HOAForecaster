@@ -37,7 +37,7 @@ Across the top of every screen is the **HOAForecaster** name, which takes you ba
 - **Dark screens** – a switch for light text on a dark background. Your browser remembers the choice.
 - **Restart** – stops the app and starts it again, then reloads the page. You only need it after the app's code has been updated. Your edits are already saved.
 
-Inside a project, a second bar shows the project's name and its sections – **Scenarios**, **Facts and assumptions**, **Expenses**, **Fully Funded Balance**, **Compare**, **Charts** and **Export**. A line of links above each screen's title (Projects › Maple Row Condominiums › Scenarios) takes you back up.
+Inside a project, a second bar shows the project's name and its sections – **Scenarios**, **Facts and assumptions**, **Expenses**, **Fully Funded Balance**, **Quick check**, **Compare**, **Charts** and **Export**. While a scenario is open, the bar holds its screens instead, after **‹ All scenarios**. A line of links above each screen's title (Projects › Maple Row Condominiums › Scenarios) takes you back up.
 
 Many tables can be sorted by clicking a column heading – once for one direction, again for the other, a third time to put it back. Sorting changes only what you see, never the saved order. Long tables scroll inside their own box with the heading row held in place.
 
@@ -140,9 +140,21 @@ The screen starts with a short explanation of what the Fully Funded Balance mean
 
 There is a box for the source note. Which way the figure comes, the typed figures and the note all travel with an expense set.
 
+### Quick check
+
+A fast way to try a funding plan before making it a scenario. Type three figures:
+
+- **Dues per unit per month** in the first year.
+- **Yearly increase** – the same rise every year after.
+- **Special assessments per unit** – the total, all charged in the first year.
+
+They start at the current dues, rising 3% a year, with no assessment. A moment after you stop typing, four figures show how the plan comes out on the project's facts and expenses – the lowest year-end balance and its year, the years below the cushion, and the reserve balance and percent funded at the end of the last year.
+
+Nothing on this screen is saved, but the figures stay in the page's address, so going back finds them. When a plan looks promising, **Start a scenario from these** opens New scenario with the figures chosen and a name that describes them. When there is an assessment, the new scenario opens on Special assessments, where you will most likely split it into installments or move it to the year it is needed; otherwise it opens on Dues. A figure that cannot be used – a negative assessment, say – is listed as a problem in place of the results.
+
 ### New scenario
 
-**Start from** shows a card for each choice – "A blank scenario" and every scenario in the project, the adopted plan first. A copy takes that scenario's dues, special assessments, rounding and description – not its name or its adoption. A blank scenario's dues start at the project's current dues and rise 3% a year, with no special assessments. Every new scenario uses the project's facts and expenses, even one started from an adopted plan. When that plan was adopted with an earlier start year, its grown dues carry on – the copy's first-year dues are what the plan charged in the project's start year.
+**Start from** shows a card for each choice – "A blank scenario" (or, coming from Quick check, "These quick-check figures") and every scenario in the project, the adopted plan first. A copy takes that scenario's dues, special assessments, rounding and description – not its name or its adoption. A blank scenario's dues start at the project's current dues and rise 3% a year, with no special assessments. Every new scenario uses the project's facts and expenses, even one started from an adopted plan. When that plan was adopted with an earlier start year, its grown dues carry on – the copy's first-year dues are what the plan charged in the project's start year.
 
 Give it a **Name** (a copy of Dues only is offered "Dues only – copy") and choose **Create**. A copy opens on its Results, ready to change and compare. A blank scenario opens on Dues.
 
@@ -245,7 +257,7 @@ When the expenses are as the reserve study gives them, save them as a set – "2
 
 ### 3. Build the scenarios
 
-Open the first scenario from Scenarios, give it a name that says what it is, such as "Dues only", and set its dues and any special assessments. Then choose New scenario and start from it, and change what the new plan does differently – a steeper increase, an assessment in installments. Watch the key results beside the inputs. Look for LOW years, owner votes and operating shortfalls in the Results table, and at when percent funded reaches the target.
+To get a feel for what dues and assessments the building needs, try a few figures on Quick check first, and start a scenario from the ones worth keeping. Open the first scenario from Scenarios, give it a name that says what it is, such as "Dues only", and set its dues and any special assessments. Then choose New scenario and start from it, and change what the new plan does differently – a steeper increase, an assessment in installments. Watch the key results beside the inputs. Look for LOW years, owner votes and operating shortfalls in the Results table, and at when percent funded reaches the target.
 
 Put the scenarios in the order the board should see them with Move up and Move down.
 

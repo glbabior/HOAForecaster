@@ -26,6 +26,7 @@ import { ExportPage } from "./pages/ExportPage";
 import { NewScenario } from "./pages/NewScenario";
 import { PROJECT_INPUTS, ProjectInputsLayout } from "./pages/ProjectInputs";
 import { ProjectList } from "./pages/ProjectList";
+import { QuickCheck } from "./pages/QuickCheck";
 import {
   AssessmentsScreen,
   DuesScreen,
@@ -265,6 +266,7 @@ export function ProjectNav({
 const SCREENS: { path: string; label: string }[] = [
   { path: "scenarios", label: "Scenarios" },
   ...PROJECT_INPUTS,
+  { path: "quick-check", label: "Quick check" },
   { path: "compare", label: "Compare" },
   { path: "charts", label: "Charts" },
   { path: "export", label: "Export" },
@@ -425,6 +427,7 @@ export const routes: RouteObject[] = [
               { path: "ffb", element: <FfbScreen /> },
             ],
           },
+          { path: "quick-check", element: <QuickCheck /> },
           { path: "compare", element: <ComparePage /> },
           { path: "charts", element: <ChartsPage /> },
           { path: "export", element: <ExportPage /> },

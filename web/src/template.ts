@@ -1,7 +1,8 @@
 // Shapes for new, copied and reshaped scenarios. Blank scenarios come from the server, which
 // holds the spec's defaults (src/hoa_app/template.py).
 
-import { num } from "./decimal";
+import { num, parseDecimal, toPercent } from "./decimal";
+import { dues as duesText } from "./format";
 import type { DuesPath, ExpenseSet, Facts, Scenario } from "./types";
 
 /** A new scenario started from another (spec 7.2) – a copy of its funding (dues path, special
@@ -187,3 +188,72 @@ export function uniqueName(base: string, taken: string[]): string {
   for (let n = 2; taken.includes(name); n += 1) name = `${base} (${n})`;
   return name;
 }
+
+// ---------------------------------------------------------------- the quick check (spec 7.1)
+
+/** The quick check's three figures – the first year's dues per unit per month, one yearly
+ * increase (a fraction) and the special assessments per unit, all charged in the first year. */
+export interface QuickFigures {
+  dues: string;
+  increase: string;
+  assessment: string;
+}
+
+/** The figures of the server's blank scenario – the current dues and its yearly increase, no
+ * assessment – so the defaults live in Python once. */
+export function quickDefaults(blank: Scenario): QuickFigures {
+  const rate = blank.dues.mode === "rate" ? blank.dues : null;
+  return {
+    dues: rate?.first_value ?? "0",
+    increase: rate?.increases[0]?.rate ?? "0",
+    assessment: "0",
+  };
+}
+
+/** The figures in an address – each one that is missing or not a number the inputs take (more
+ * than 10 decimal places) is the default's. A negative one is kept, for the run to name it. */
+export function quickFrom(query: URLSearchParams, defaults: QuickFigures): QuickFigures {
+  const read = (key: keyof QuickFigures) => {
+    const parsed = parseDecimal(query.get(key) ?? "");
+    const places = parsed?.split(".")[1]?.length ?? 0;
+    return parsed === null || places > 10 ? defaults[key] : parsed;
+  };
+  return { dues: read("dues"), increase: read("increase"), assessment: read("assessment") };
+}
+
+/** Whether an address carries quick-check figures – a new scenario can start from them. */
+export const hasQuick = (query: URLSearchParams): boolean => query.has("dues");
+
+/** A funding plan of the figures, made from the server's blank one (its rounding) for the
+ * project's start year. */
+export function quickScenario(blank: Scenario, q: QuickFigures, startYear: number): Scenario {
+  return {
+    ...blank,
+    description: `From the quick check – ${duesText(q.dues)} a month from ${startYear}, +${toPercent(q.increase)}% a year, ${
+      num(q.assessment) === 0
+        ? "no assessment"
+        : `a ${duesText(q.assessment)} assessment per unit in ${startYear}`
+    }`,
+    dues: {
+      mode: "rate",
+      first_value: q.dues,
+      increases: [{ first_year: null, last_year: null, rate: q.increase }],
+      overrides: {},
+    },
+    assessments:
+      num(q.assessment) === 0
+        ? []
+        : [
+            {
+              year: startYear,
+              amount: q.assessment,
+              note: "From the quick check – adjust or split as needed",
+            },
+          ],
+  };
+}
+
+/** A name that says what the figures are – "$650 a month, +4.5% a year, $2,000 assessment". */
+export const quickName = (q: QuickFigures): string =>
+  `${duesText(q.dues)} a month, +${toPercent(q.increase)}% a year` +
+  (num(q.assessment) === 0 ? "" : `, ${duesText(q.assessment)} assessment`);

@@ -4,10 +4,21 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loading, ProjectNav, useProject } from "../App";
 import { api } from "../api";
 import { ErrorBanner, Field } from "../components/ui";
-import { carriedOn, currentAdoption, startFrom, uniqueName } from "../template";
+import { num } from "../decimal";
+import {
+  carriedOn,
+  currentAdoption,
+  hasQuick,
+  quickFrom,
+  quickName,
+  quickScenario,
+  startFrom,
+  uniqueName,
+} from "../template";
 import { scenarioPath } from "./ScenarioScreens";
 
-/** Start a scenario – blank, or a copy of any scenario of the project (spec 7.2). */
+/** Start a scenario – blank, from the quick check's figures, or a copy of any scenario of the
+ * project (spec 7.1, 7.2). */
 export function NewScenario() {
   const navigate = useNavigate();
   const [query, setQuery] = useSearchParams();
@@ -20,8 +31,17 @@ export function NewScenario() {
 
   const scenarios = stored.project.scenarios;
   const from = scenarios.find((s) => s.name === query.get("from")) ?? null;
+  // the quick check's figures – they take the blank scenario's place, and stay in the address
+  // while another starting point is tried. Quick check always writes all three; the defaults
+  // here are only for an address typed by hand.
+  const quick = hasQuick(query)
+    ? quickFrom(query, { dues: stored.project.facts.current_dues, increase: "0", assessment: "0" })
+    : null;
   const taken = scenarios.map((s) => s.name);
-  const suggested = uniqueName(from ? `${from.name} – copy` : "New scenario", taken);
+  const suggested = uniqueName(
+    from ? `${from.name} – copy` : quick ? quickName(quick) : "New scenario",
+    taken,
+  );
   const typed = (name ?? suggested).trim();
   const duplicate = taken.includes(typed);
   const current = currentAdoption(scenarios);
@@ -37,7 +57,8 @@ export function NewScenario() {
     setSaveError(null);
     try {
       const facts = stored.project.facts;
-      const blank = from ? null : await api.blankScenario(typed, facts.current_dues);
+      const empty = from ? null : await api.blankScenario(typed, facts.current_dues);
+      const blank = empty && quick ? quickScenario(empty, quick, facts.start_year) : empty;
       // an adopted plan of other years carries its dues on into the project's start year – what
       // it charged then becomes the copy's first-year figure (spec 5)
       const moved = from?.facts && from.facts.start_year !== facts.start_year;
@@ -55,8 +76,10 @@ export function NewScenario() {
         if (!scenario) throw new Error("the scenario to start from is gone");
         return { ...project, scenarios: [...project.scenarios, scenario] };
       });
-      // a copy is ready to compare; a blank one needs its dues first
-      navigate(scenarioPath(id, typed, from ? "" : "dues"));
+      // a copy is ready to compare; a blank one needs its dues first, and the quick check's
+      // single assessment most likely splitting or moving
+      const assessed = !from && quick && num(quick.assessment) !== 0;
+      navigate(scenarioPath(id, typed, from ? "" : assessed ? "assessments" : "dues"));
     } catch (err) {
       setSaveError(err);
       setBusy(false);
@@ -78,8 +101,10 @@ export function NewScenario() {
           <p id={`${uid}-hint`} className="hint">
             A copy takes that scenario's dues, special assessments, rounding and description – not
             its name or its adoption. Every scenario uses the project's facts and expenses, even one
-            started from an adopted plan. A blank scenario starts at the current dues, with no
-            special assessments.
+            started from an adopted plan.{" "}
+            {quick
+              ? "The quick check's figures start at those dues, rising by that increase every year, with the whole assessment in the first year."
+              : "A blank scenario starts at the current dues, with no special assessments."}
           </p>
           <div className="cards choices">
             {[null, ...startingPoints].map((s, i) => (
@@ -94,15 +119,18 @@ export function NewScenario() {
                   aria-describedby={`${uid}-${i}-caption`}
                   onChange={() => {
                     setName(null); // the suggested name follows the choice
-                    setQuery(s ? { from: s.name } : {}, { replace: true });
+                    const kept = quick ? { ...quick } : {};
+                    setQuery(s ? { ...kept, from: s.name } : kept, { replace: true });
                   }}
                 />
                 <span id={`${uid}-${i}-title`} className="card-title">
-                  {s ? s.name : "A blank scenario"}
+                  {s ? s.name : quick ? "These quick-check figures" : "A blank scenario"}
                 </span>
                 <span id={`${uid}-${i}-caption`} className="card-caption">
                   {!s
-                    ? "The current dues, no assessments"
+                    ? quick
+                      ? quickName(quick)
+                      : "The current dues, no assessments"
                     : s.adoption
                       ? s === current
                         ? "The adopted plan"

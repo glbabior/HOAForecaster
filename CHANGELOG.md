@@ -6,6 +6,11 @@ Newest first. Each entry describes what users can now do differently.
 
 Nothing has been released yet. The entries below follow the app as it was built, newest first, each dated and named for the version of the requirements it brought in.
 
+### November 2, 2026 – Quick check (requirements v2.1)
+
+- **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Nothing is saved; the figures stay in the page's address.
+- **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them; the scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
+
 ### November 2, 2026 – one row of navigation
 
 - **A scenario's screens are in the bar across the top.** Opening a scenario puts Results, Dues and Special assessments in the project's bar, after **‹ All scenarios**, in place of a second row of tabs under its name.

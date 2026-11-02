@@ -849,6 +849,211 @@ describe("adopted plans", () => {
   });
 });
 
+describe("the quick check", () => {
+  const Q = `${P}/quick-check`;
+  const blank = async (name: string, dues: string) =>
+    scenario(name, {
+      dues: {
+        mode: "rate",
+        first_value: dues,
+        increases: [{ first_year: null, last_year: null, rate: "0.03" }],
+        overrides: {},
+      },
+    });
+  const lastRun = (): Scenario => mocked.run.mock.calls.at(-1)?.[0] as Scenario;
+
+  it("works out three figures on the project's facts and expenses", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    const result = ok(scenario("x")).result;
+    result.summary = {
+      ...result.summary,
+      lowest_balance: "-4200",
+      lowest_balance_year: 2029,
+      low_years: 2,
+      balance_end: "88000",
+      pf_end: "0.314",
+    };
+    mocked.run.mockResolvedValue(result);
+    const router = start(Q);
+    // it starts at the current dues, rising 3% a year, no assessment
+    const dues = await screen.findByRole("textbox", { name: "Dues per unit per month in 2027" });
+    expect((dues as HTMLInputElement).value).toBe("500");
+    const rise = screen.getByRole("textbox", { name: "Yearly increase" });
+    expect((rise as HTMLInputElement).value).toBe("3");
+    const assessment = screen.getByRole("textbox", { name: "Special assessments per unit" });
+    expect((assessment as HTMLInputElement).value).toBe("0");
+    expect(screen.getByRole("link", { name: "Quick check" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    await userEvent.clear(dues);
+    await userEvent.type(dues, "650");
+    await userEvent.clear(rise);
+    await userEvent.type(rise, "4.5");
+    await userEvent.clear(assessment);
+    await userEvent.type(assessment, "2000");
+    await waitFor(() => expect(lastRun().assessments).toHaveLength(1));
+    const run = lastRun();
+    expect(run.dues).toEqual({
+      mode: "rate",
+      first_value: "650",
+      increases: [{ first_year: null, last_year: null, rate: "0.045" }],
+      overrides: {},
+    });
+    // the whole assessment in the first year
+    expect(run.assessments[0]).toMatchObject({ year: 2027, amount: "2000" });
+    expect(mocked.run.mock.calls.at(-1)?.[1]).toEqual(current.project.facts);
+    // the figures are in the address, so going back finds them
+    expect(router.state.location.search).toBe("?dues=650&increase=0.045&assessment=2000");
+    const out = screen.getByRole("region", { name: "Quick check results" });
+    const figures = Object.fromEntries(
+      within(out)
+        .getAllByRole("term")
+        .map((t) => [t.textContent, t.nextElementSibling?.textContent]),
+    );
+    expect(figures).toEqual({
+      "Lowest year-end balance": "-$4,200 (2029)",
+      "Years below the cushion ($10,000)": "2",
+      "Reserve balance at the end of 2031": "$88,000",
+      "Percent funded at the end of 2031": "31.4%",
+    });
+    expect(mocked.saveProject).not.toHaveBeenCalled(); // nothing is kept in the project
+  });
+
+  it("lists the problems that stop it working out", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    mocked.run.mockRejectedValue(
+      new ApiError(422, "the inputs have problems", ["the 2029 expense 'Roof' cannot be negative"]),
+    );
+    start(Q);
+    expect(await screen.findByText("the 2029 expense 'Roof' cannot be negative")).toBeTruthy();
+  });
+
+  it("starts a scenario from the figures, opening on its assessments", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    const router = start(`${Q}?dues=650&increase=0.045&assessment=2000`);
+    expect(
+      (
+        (await screen.findByRole("textbox", {
+          name: "Dues per unit per month in 2027",
+        })) as HTMLInputElement
+      ).value,
+    ).toBe("650");
+    await userEvent.click(screen.getByRole("link", { name: "Start a scenario from these" }));
+    const card = await screen.findByRole("radio", { name: "These quick-check figures" });
+    expect((card as HTMLInputElement).checked).toBe(true);
+    const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+    expect(name.value).toBe("$650 a month, +4.5% a year, $2,000 assessment");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(at(router)).toMatch(/\/assessments$/));
+    const made = savedScenario("$650 a month, +4.5% a year, $2,000 assessment");
+    expect(made?.dues).toEqual({
+      mode: "rate",
+      first_value: "650",
+      increases: [{ first_year: null, last_year: null, rate: "0.045" }],
+      overrides: {},
+    });
+    expect(made?.assessments).toEqual([
+      { year: 2027, amount: "2000", note: "From the quick check – adjust or split as needed" },
+    ]);
+    expect(made?.description).toBe(
+      "From the quick check – $650 a month from 2027, +4.5% a year, a $2,000 assessment per unit in 2027",
+    );
+  });
+
+  it("can still start from another scenario when it came from the figures", async () => {
+    start(`${P}/scenarios/new?dues=650&increase=0.045&assessment=0`);
+    await userEvent.click(await screen.findByRole("radio", { name: "Plan B" }));
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe(
+      "Plan B – copy",
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "These quick-check figures" }));
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe(
+      "$650 a month, +4.5% a year",
+    );
+  });
+
+  it("falls back to the defaults for figures in the address that are not numbers", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    // more decimal places than any input takes is not a figure either
+    start(`${Q}?dues=lots&increase=&assessment=1.00000000001`);
+    const dues = await screen.findByRole("textbox", { name: "Dues per unit per month in 2027" });
+    expect((dues as HTMLInputElement).value).toBe("500");
+    expect(
+      (screen.getByRole("textbox", { name: "Yearly increase" }) as HTMLInputElement).value,
+    ).toBe("3");
+    expect(
+      (screen.getByRole("textbox", { name: "Special assessments per unit" }) as HTMLInputElement)
+        .value,
+    ).toBe("0");
+  });
+});
+
+describe("the quick check's other paths", () => {
+  const Q = `${P}/quick-check`;
+  const blank = async (name: string, dues: string) =>
+    scenario(name, {
+      dues: {
+        mode: "rate",
+        first_value: dues,
+        increases: [{ first_year: null, last_year: null, rate: "0.03" }],
+        overrides: {},
+      },
+    });
+  const lastRun = (): Scenario => mocked.run.mock.calls.at(-1)?.[0] as Scenario;
+
+  it("keeps a negative figure as typed and lists the server's problem with it", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    mocked.run.mockImplementation(async (s: Scenario) => {
+      if (s.assessments.some((a) => a.amount.startsWith("-")))
+        throw new ApiError(422, "the inputs have problems", ["the 2027 assessment is negative"]);
+      return ok(s).result;
+    });
+    start(Q);
+    const assessment = await screen.findByRole("textbox", { name: "Special assessments per unit" });
+    await waitFor(() => expect(screen.getAllByText("$1 (2027)")).toHaveLength(1));
+    await userEvent.clear(assessment);
+    await userEvent.type(assessment, "-5");
+    expect((assessment as HTMLInputElement).value).toBe("-5");
+    expect(await screen.findByText("the 2027 assessment is negative")).toBeTruthy();
+    expect(lastRun().assessments[0]?.amount).toBe("-5");
+    // the figures of other inputs are not left beside the problem
+    expect(screen.queryByText("$1 (2027)")).toBeNull();
+  });
+
+  it("offers no scenario while an entry is not a number", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    start(Q);
+    const dues = await screen.findByRole("textbox", { name: "Dues per unit per month in 2027" });
+    await userEvent.type(dues, "x");
+    const button = screen.getByRole("button", { name: "Start a scenario from these" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: "Start a scenario from these" })).toBeNull();
+  });
+
+  it("starts a scenario with no assessment on its dues", async () => {
+    mocked.blankScenario.mockImplementation(blank);
+    const router = start(`${P}/scenarios/new?dues=650&increase=0.045&assessment=0`);
+    await userEvent.click(await screen.findByRole("button", { name: "Create" }));
+    await waitFor(() => expect(at(router)).toMatch(/\/dues$/));
+    const made = savedScenario("$650 a month, +4.5% a year");
+    expect(made?.assessments).toEqual([]);
+    expect(made?.description).toBe(
+      "From the quick check – $650 a month from 2027, +4.5% a year, no assessment",
+    );
+  });
+
+  it("copies another scenario when that is chosen instead", async () => {
+    const router = start(`${P}/scenarios/new?dues=650&increase=0.045&assessment=2000`);
+    await userEvent.click(await screen.findByRole("radio", { name: "Plan B" }));
+    expect(router.state.location.search).toContain("dues=650");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(savedScenario("Plan B – copy")).toBeTruthy());
+    expect(savedScenario("Plan B – copy")?.dues).toEqual(scenario("Plan B").dues);
+    expect(savedScenario("Plan B – copy")?.assessments).toEqual([]);
+    expect(mocked.blankScenario).not.toHaveBeenCalled();
+  });
+});
+
 describe("a new scenario", () => {
   it("starts blank from the server's defaults and the current dues, and opens on Dues", async () => {
     mocked.blankScenario.mockImplementation(async (name: string) => scenario(name));
@@ -982,6 +1187,7 @@ describe("the project's screens", () => {
       "Facts and assumptions",
       "Expenses",
       "Fully Funded Balance",
+      "Quick check",
       "Compare",
       "Charts",
       "Export",

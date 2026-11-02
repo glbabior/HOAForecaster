@@ -724,6 +724,36 @@ table.expenses td.row-buttons > * + * {
   align-items: start;
 }
 
+/* the quick check – three figures in a row, and four results as tiles beneath */
+.quick-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 24px;
+}
+
+.quick-results dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.quick-results dt {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.quick-results dd {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-results .negative {
+  color: var(--warn-text);
+}
+
 /* every scenario's key results below the project's inputs – folded away until opened */
 .outcomes > summary {
   cursor: pointer;
