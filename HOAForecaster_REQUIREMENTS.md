@@ -1,6 +1,10 @@
 # HOAForecaster – Application Requirements
 
-Version 2.1 – November 2, 2026 (v2.0 November 1, v1.9 October 31, v1.8 October 28, v1.7 and v1.6 October 27, v1.5 October 24, v1.4 October 20, v1.0–v1.3 October 19, 2026) – the brief for a Claude Code build.
+Version 3.0 – November 29, 2026 (v2.1 November 2, v2.0 November 1, v1.9 October 31, v1.8 October 28, v1.7 and v1.6 October 27, v1.5 October 24, v1.4 October 20, v1.0–v1.3 October 19, 2026) – the brief for a Claude Code build.
+
+This file is the one copy of the requirements. Versions 1.0 and 1.1 were written outside this repository, in Gregory's own notes, and v1.2 onward were made here; v3.0 brings in the hosting plan worked out with Gregory on November 28 and 29, 2026 (section 14 marks what was decided), until now kept in those notes, whose copies this file supersedes. Everything in v1.1 is carried here or was deliberately replaced since – the confirmation before saving a changed baseline and the explicit save of versions gave way to saving every edit as it is made (v1.6), and its real figures moved to the private appendix (v1.3).
+
+Changes in v3.0 – a **hosted version** for an association's board is planned beside the local app, which keeps working as it is (section 2) – an association (HOA) with its users, each with a role – user, HOA administrator – and an operator role for whoever runs the service; each user owns the scenarios they make and reads everyone else's; the HOA administrator changes the shared facts, adopts and un-adopts plans, imports, and manages the users; every user can vote for or against adopting a scenario, and the votes are recorded and logged; an activity log for the HOA administrator; hosting on Google Cloud Run with a Postgres database, Docker, Terraform, CI/CD, observability and blue/green releases; the guardrails on real data, secrets and cost (section 14, with sections 2, 3, 5.2, 8, 10, 11 and 12 brought in line). Section 14 marks each point Decided, Recommended or Open; nothing of it is built yet.
 
 Changes in v2.1 – a **Quick check** screen tries a funding plan of three figures – first-year dues, one yearly increase and a special assessment per unit – on the project's facts and expenses, and starts a scenario from them (section 7.1).
 
@@ -32,9 +36,10 @@ The calculation logic is defined by the reference workbook's formulas and descri
 
 ## 2. Users and context
 
-- Single-user local application – one person (a board member or prospective owner) on their own computer. No login, no server, no multi-user editing. A shared or hosted version is a possible later phase; nothing in the data model should prevent it, but nothing in v1 should be built for it.
+- **Local** – a single-user application for one person (a board member or prospective owner) on their own computer. No login, no multi-user editing; its server listens on this computer only. It keeps working as it does today, from the same code as the hosted version (v3.0).
+- **Hosted** (v3.0, planned – section 14) – one service an association's board signs in to, each person with a role, each user seeing only their own association's projects.
 - Secondary use – printing or exporting results to share with a board.
-- Data is small (tens of scenarios, 15–30 year horizons). Nothing here needs a server-side database beyond a local file store.
+- Data is small (tens of scenarios, 15–30 year horizons). The local app needs no database beyond a local file store; the hosted one keeps its data in Postgres (section 14.5).
 
 ## 3. Domain model
 
@@ -48,6 +53,7 @@ Project            – one building / association – its facts and assumptions 
 - The facts and assumptions, the expenses and the Fully Funded Balance are the project's, and every scenario uses them – so scenarios differ only in how the board pays, and comparing them compares funding plans on the same building. A fact that changes later (a new reserve study, a contractor estimate, an updated balance) is changed once, for every scenario. The one exception is an adopted plan, which keeps the facts and expenses it was adopted with (section 5.2).
 - Expense sets keep alternative views of the expenses – a new reserve study, a contractor's estimate, a roof delayed – to load in turn and see every scenario under them. "Export project" (section 8) is the way to keep a snapshot of everything before a large change.
 - Everything has a name, free-text notes, created and modified timestamps.
+- In the hosted version (section 14.2) the projects belong to an association (HOA) that has users, each with a role, and each scenario has an owner – at first the person who made it (section 14.2).
 
 ## 4. Facts and assumptions (the project's)
 
@@ -144,6 +150,7 @@ The board's decision is the **adopted plan** – a scenario that has been adopte
 - An adopted plan is read-only and cannot be renamed or deleted. To revise it, start a new scenario from it (section 7.2), edit that and adopt it – the new scenario takes its funding inputs and uses the project's current facts and expenses. Its frozen expenses can be saved as an expense set, to load them as the project's.
 - Adopting another scenario makes it the current adopted plan – the current plan is always the one adopted most recently, whatever adoption date was entered. Earlier adopted plans stay, read-only, as a record of past decisions, each with its adoption date.
 - The current adopted plan can be un-adopted to correct a mistake – it becomes an ordinary, editable scenario again, with its funding inputs as they were, and the plan adopted before it becomes current. Its frozen facts and expenses are dropped and it uses the project's again, so its figures change if the project's have changed since it was adopted – the app says so before un-adopting. Earlier adopted plans cannot be un-adopted.
+- In the hosted version only the HOA administrator adopts and un-adopts, and every user can vote for or against a scenario being adopted; the votes are recorded with the scenario and in the activity log, and do not adopt anything themselves (section 14.3).
 
 ## 6. Calculation engine
 
@@ -190,6 +197,8 @@ Scenario summary measures (used by the Compare view) –
 All percentages are stored as fractions; money as decimal or integer cents, never binary floats in storage. Display rounding only at the UI layer.
 
 ## 7. Screens
+
+In the hosted version, which of these screens' actions each person can use follows section 14.2.
 
 ### 7.1 Project
 
@@ -255,13 +264,14 @@ Charts view (the equivalent of the Charts tab) – chart 1 for each selected sce
   - **HOAForecaster** (public) – code, this spec, the fictional demo project and its fixtures. It must never contain a real association's name, figures, documents or workbook.
   - **HOAForecaster-data** (private, cloned beside the code) – real projects, the reference workbook and handoff notes, the private appendix and the private acceptance fixtures.
 - `HOA_PRIVATE_DIR` names the private repository for the private acceptance tests and the commit guard; it is never the app's data folder.
-- The app reads and writes projects in a data folder set by the `HOA_DATA_DIR` environment variable or a setting, defaulting to the bundled demo folder. No path into the private repo is hard-coded.
+- The local app reads and writes projects in a data folder set by the `HOA_DATA_DIR` environment variable or a setting, defaulting to the bundled demo folder. No path into the private repo is hard-coded.
 - No plugin system in v1 – the data folder is the seam. Importers for other reserve-study formats are a possible later use for one.
 
 ### 8.2 Storage
 
 
 - Local file store – one JSON file per project in a user-chosen folder (or app data directory), human-readable, with a schema version field. SQLite is acceptable instead if simpler for the chosen stack.
+- The hosted version keeps its data in Postgres (section 14.5); the project's JSON (schema 4) is the same in both, so "Export project" from one imports into the other.
 - Schema version 4 (v2.0) moves the facts, expenses and Fully Funded Balance from the scenarios to the project, adds the project's expense sets (each with its name and timestamps) and the name of the set the expenses came from with whether they have been edited since, and gives each adopted plan its frozen copy (section 5.2). A version 3 file still opens –
   - The project's facts and expenses are those of the first scenario in the project's order that is not an adopted plan (the first scenario, if every one is adopted), and they came from the expense set made from that scenario.
   - Each different set of scenario expenses (section 4.3's sameness – adopted plans' included) is saved as an expense set named after the first scenario that has it ("Expenses from Insurance shock", shortened and numbered to stay unique), recording that scenario's reserve inflation; scenarios with the same expenses share one set.
@@ -286,29 +296,32 @@ Also – a round-trip export → re-import reproduces the same results for both 
 
 ### 10.1 Non-functional
 
-- Runs locally on Windows and macOS from a single command (`npm start` or equivalent); no cloud dependency.
-- Results recalculate in under 100 ms for a 30-year horizon so the editor feels live.
+- The local app runs on Windows and macOS from a single command (`npm start` or equivalent), with no cloud dependency. The hosted version's own requirements are in section 14.
+- Results recalculate in under 100 ms for a 30-year horizon so the editor feels live. Hosted, this is the engine's time on a warm service; the first request after the service and database have scaled to zero may take a few seconds (section 14.4).
 - Accessible tables (real `<table>` markup) and charts with text alternatives.
 - US number formatting; en-dashes in generated text; no colons in generated prose (match the spreadsheet's Method tab style).
 - Code – TypeScript throughout if a web stack is chosen; calculation engine in its own package with 100% unit-test coverage of section 6; lint and format on commit.
 
 ### 10.2 Agents
 
-Define three Claude Code subagents in `.claude/agents/` and use them as gates –
+Define these Claude Code subagents in `.claude/agents/` and use them as gates (the math-auditor was added with v1.9) –
 
 - **code-reviewer** – runs on every pull request or before each commit to main. Checks the change against this document (section by section), the engine formulas in section 6, test coverage, type safety, naming and dead code. Output is a findings list ranked by severity with file and line; blocking findings must be resolved before merge.
-- **security-reviewer** – runs before each release and on any change touching file I/O, import/export, dependencies or the local server. Checks file-path handling on import and export (no path traversal, no writing outside the chosen folder), parsing of untrusted CSV and XLSX input (size limits, no formula injection into exported cells from user text, safe handling of malformed files), dependency audit (`npm audit` or equivalent, no known critical vulnerabilities), no network calls, no secrets in the repo, that the local server binds to localhost only, and that nothing from a real association (names, figures, documents, workbooks) is committed to the public repo – checked on every change, not only releases.
+- **security-reviewer** – runs before each release and on any change touching file I/O, import/export, dependencies or the local server – and, for the hosted version, sign-in, roles and permissions, the Dockerfile, Terraform, the CI/CD pipeline and secrets. Checks file-path handling on import and export (no path traversal, no writing outside the chosen folder), parsing of untrusted CSV and XLSX input (size limits, no formula injection into exported cells from user text, safe handling of malformed files), dependency audit (`npm audit` or equivalent, no known critical vulnerabilities), no network calls, no secrets in the repo, that the local server binds to localhost only, and that nothing from a real association (names, figures, documents, workbooks) is committed to the public repo – checked on every change, not only releases. For the hosted version (section 14) it also checks sign-in and roles (every API call checked on the server against the caller's role and the scenario's owner, one association never reaching another's data), sessions and CSRF, the network calls the hosted server makes (only to its database, sign-in service and logging), secrets kept out of git and out of the image, the Docker image, the Terraform and the CI/CD pipeline's permissions, and that logs carry no project content (section 14.6). The local app's checks – listening on this computer only, no network calls – still apply to the local app.
+- **math-auditor** – runs on any change to the engine, the workbook's formulas or a figure the screens work out themselves, and before each release, in parallel with the code-reviewer. It works examples by hand from this document before reading the code, and its disagreements become section 9 acceptance tests.
 - **documentation-writer** – runs when a feature is complete and before each release. Maintains `README.md` (install, run, test), `docs/user-guide.md` (each screen, with the workflow from seeding a project through comparing scenarios and exporting), `docs/engine.md` (the formulas as implemented, with the acceptance figures), and `CHANGELOG.md`. Documentation is a deliverable – a release is not done until it passes.
 
 ### 10.3 Working method for the build
 
 - Build the engine first, with the section 9 fixtures as failing tests, then the exporter, then the UI.
-- Keep a `CLAUDE.md` in the repo that points at this document, names the three agents and when to invoke them, and records stack decisions as they are made.
+- Keep a `CLAUDE.md` in the repo that points at this document, names the agents and when to invoke them, and records stack decisions as they are made.
 - Commit after each green test run; do not batch unrelated changes.
 
 ## 11. Stack
 
-Decided in v1.2 – **Python FastAPI backend + React/TypeScript front end**, running locally. The engine and the Excel exporter are both Python, so the math has one source of truth and the exporter reuses the openpyxl chart technique from the reference script. The UI calls the engine over a localhost API (bound to 127.0.0.1); recalculation must still meet the 100 ms target round trip. Section 10.1's "TypeScript throughout" applies to the front end; the engine package is Python with 100% test coverage of section 6.
+Decided in v1.2 – **Python FastAPI backend + React/TypeScript front end**, running locally. The engine and the Excel exporter are both Python, so the math has one source of truth and the exporter reuses the openpyxl chart technique from the reference script. The local app's UI calls the engine over a localhost API (bound to 127.0.0.1); recalculation must still meet the 100 ms target round trip. Section 10.1's "TypeScript throughout" applies to the front end; the engine package is Python with 100% test coverage of section 6.
+
+The hosted version (section 14) adds, decided November 28, 2026 – Docker, Terraform, Google Cloud Run, Postgres on Neon and CI/CD from GitHub, with observability (the platform's own logging and monitoring are Recommended – 14.6). The engine and the workbook stay as they are; the screens gain what section 14 adds; the hosted server is the same FastAPI app with sign-in in front of it (14.4).
 
 Original suggestions, kept for context –
 
@@ -316,10 +329,140 @@ Original suggestions, kept for context –
 - Vite + React + TypeScript single-page app, running from a local Node process. State in a store (Zustand or similar). Charts with Recharts or ECharts (secondary axis and dashed reference lines required). Excel export with ExcelJS (supports formulas, comments, number formats and charts are the weak point – if ExcelJS cannot write the charts, fall back to a small Python helper using openpyxl, reusing `build_reserve_model.py`, invoked by the app).
 - Alternative – Python FastAPI backend reusing the openpyxl code directly, with the same React front end. Choose whichever makes the workbook export faithful with the least effort; the export is the hardest requirement.
 
-## 12. Out of scope for v1
+## 12. Out of scope
 
-Partial start years, version history (section 8.2), a scenario with facts or expenses of its own (section 3 – an expense set is loaded for every scenario at once), comparing one scenario under two expense sets side by side (a possible later Compare option), unequal ownership shares, multiple reserve funds, loan financing of projects, tax, multi-user editing and permissions, hosting, mobile layout.
+Partial start years, version history (section 8.2), a scenario with facts or expenses of its own (section 3 – an expense set is loaded for every scenario at once), comparing one scenario under two expense sets side by side (a possible later Compare option), unequal ownership shares, multiple reserve funds, loan financing of projects, tax, mobile layout. Hosting and multi-user editing with permissions, out of scope until v2.1, are now section 14. Still out of scope there – payments, selling the service to other associations, mobile apps, and editing one scenario by two people at the same moment.
 
 ## 13. Reference files
 
 The reference workbook, its v1.0 generator script and the handoff notes are kept in the private data repository under `ReferenceFiles/`, with the private appendix. The public repo carries the demo project and the demo workbook built from the same formulas.
+
+## 14. Hosted version (v3.0 – planned)
+
+Each point is marked **Decided** (Gregory said so), **Recommended** (proposed, not yet confirmed by Gregory) or **Open**. Nothing in this section is built yet.
+
+### 14.1 Purpose
+
+- Two aims at once – to work with a cloud platform first-hand, with Claude Code doing much of the work, and to give an association's board a real application. Decided (November 28, 2026).
+- Each significant choice is explained as it is built, so that it can be defended. Decided.
+- Whether the service is also for other associations, or shown publicly as a demonstration, is Open (section 12 keeps selling it out of scope).
+
+### 14.2 Associations, users and roles
+
+```
+Operator             – whoever runs the service, across every association
+HOA (association)    – its users, its projects and its activity log
+  ├─ Users           – each with one role in the association – user or HOA administrator
+  └─ Projects        – as section 3; each scenario has an owner, the user who made it
+```
+
+- **User** – reads everything in the association's projects; creates scenarios, which they own, and changes, renames and deletes only their own; votes on adoption. Decided (November 29, 2026).
+- **HOA administrator** – reads and changes everything in the association's projects – the shared facts, the expenses, the Fully Funded Balance and the expense sets, and anyone's scenario; adopts and un-adopts; imports; creates and deletes projects; invites and removes users and sets their roles. Decided. Reads the association's activity log – Decided in outline (14.6).
+- **Operator** – reads and changes everything, in every association, and reads the service's logs, its monitoring dashboards and the test results of every build. Decided. Whether the operator also votes, and also adopts and un-adopts, is Open – Gregory said both that the operator changes everything and that only the HOA administrator adopts; this document reads it as the HOA administrator only, adoption being the board's decision.
+- What each role can do –
+
+| Action | User | HOA administrator | Operator |
+|---|---|---|---|
+| See every project, scenario and adopted plan; Results, Compare, Charts, Quick check; download the workbook, CSV and print | yes | yes | yes |
+| Create a scenario (which they then own); change, rename or delete their own | yes | yes | yes |
+| Change, rename or delete another person's scenario | no | yes | yes |
+| Change the project's facts and assumptions, expenses, Fully Funded Balance, expense sets (save, load, rename, delete), name and notes, and the scenario order | no | yes | yes |
+| Vote for or against a scenario being adopted | yes | yes | Open |
+| Adopt and un-adopt | no | yes | no (Open – see above) |
+| Import a project file or workbook; create and delete projects | no | yes | yes |
+| Export project (the whole project file) – Recommended | no | yes | yes |
+| Invite and remove users, set roles | no | yes, in their association | yes |
+| Read the association's activity log | no | yes | yes |
+| Read the service's logs, dashboards and test results | no | no | yes |
+
+- Import is shown only to the HOA administrator and the operator. Decided. Export project (the whole project file) follows import – Recommended.
+- Every check is made on the server, for every call, against the caller's role and the scenario's owner; hiding a button is never the control. Recommended (section 10.2's security review checks it).
+- Open –
+  - what happens to a removed user's scenarios (kept, owned by the HOA administrator, is Recommended);
+  - whether a user may start a scenario from someone else's (yes is Recommended – it is a copy they then own, section 7.2);
+  - whether scenario names stay unique in a project across all its users (yes is Recommended – the workbook names a sheet after each);
+  - who owns the scenarios of an imported project and of the demo (the HOA administrator who imports it is Recommended), and whether owners and votes travel in an exported project file;
+  - who creates an association and its first HOA administrator (the operator is Recommended);
+  - saving – a save sends the whole project today, so the server must compare it with the stored copy to see what changed (14.11), and the screens' automatic retry after a refused save could put one person's edit over another's; saves of one scenario at a time are the likely way.
+
+### 14.3 Votes on adoption
+
+- Any user can vote for or against a scenario being adopted; the votes are recorded with the scenario and in the activity log. Votes never adopt anything – only the HOA administrator adopts or un-adopts (section 5.2). Decided, except whether the operator may also adopt (Open, 14.2).
+- Recommended, for Gregory to confirm – one vote per person per scenario, which they can change or withdraw (each change logged); the tally and who voted which way are shown to everyone on the scenario and on Compare; adopting a scenario keeps the tally at that moment with its adoption record; a vote cast before the scenario was last changed is marked as such, since it was a vote on different figures.
+
+### 14.4 Platform
+
+- **Google Cloud Run** runs the Docker image. Decided. It scales to zero when unused, and each deploy is a revision that traffic can be shifted to by percentage, which gives blue/green releases (section 14.8). Not AWS (a load-balanced container service running all the time was estimated at $30–50 a month – not worth it) and not Cloudflare's free tier (no Docker host there). Decided.
+- **Postgres on Neon's Free plan** holds the data. Decided. The new data is relational – associations, users, roles, scenario owners, votes – and the database can enforce ownership. Cloud SQL would keep everything in Google but is not free; Cloud Run has no lasting local disk, so neither the JSON files nor SQLite would survive there.
+- **Sign-in** – a managed sign-in service, not passwords stored by the app. Recommended – Google's Identity Platform, free at a board's size (email and social sign-in are free well beyond a board's number of monthly users; text-message codes are charged per message beyond a small daily allowance), with an authenticator-app second factor required for HOA administrators and the operator. Open until Gregory confirms; re-check the price before relying on it.
+- **Docker** – one image for the hosted service, built in stages (the screens built with npm, then a Python image serving them), listening on the port Cloud Run gives it. Decided (the image); the details are Recommended.
+- **Terraform** describes everything in the cloud – the Cloud Run service, its service account and permissions, secrets, the image registry, logging and monitoring, the budget alert, and the Neon database. Decided.
+- The first request after the service and the database have scaled to zero may take a few seconds; that is accepted for a board tool (Recommended), rather than paying to keep an instance running.
+
+### 14.5 Storage
+
+- The hosted version stores the project's schema 4 JSON in a JSON column at first, with its revision, so a save based on a stale copy is still refused (section 8.2) – the database makes that check, since several copies of the server may run at once. Then associations, users, roles, scenario owners, votes and the activity log in tables of their own, with ownership enforced by the database. Recommended (the order of work in 14.9).
+- The local app keeps its file store (section 8.2); both sit behind the same storage interface, so the engine, the workbook and the screens do not know which is in use. Recommended – revisit if keeping the two in step costs more than it saves.
+- Backups – the database platform's restore window, and a regular export of every project file kept outside it. Open (the Neon Free plan's restore window is to be checked).
+- Per-user settings – the light or dark screens, kept in the browser today, become a setting of the signed-in user. Recommended.
+
+### 14.6 Activity log and observability
+
+- **Activity log** – who did what and when, for each association – sign-ins, saves (which project and scenario), creating, renaming and deleting, loading and saving expense sets, adoptions and un-adoptions, votes, imports, and users invited, removed or given a new role. The HOA administrator reads their association's; the operator reads all. Kept in the database. Decided in outline (Gregory expects some logging shown to the HOA administrator, likely a log of user actions); its exact contents are Recommended.
+- **Service logs and metrics** – structured logs of requests, errors and timings, with no project content in them (no names, notes or figures – ids and the kind of action only – Recommended, so real data never reaches a log even once it is allowed in the database; 14.11); alerts on errors and on the service being down; a dashboard for the operator only, with the test results of every build. Decided (observability and a dashboard); the platform's own logging and monitoring are Recommended over a service of their own. The dashboard is opened to other developers only if any join.
+
+### 14.7 Guardrails
+
+1. **Demo data only** in the hosted service – in the database, the logs and the test fixtures – until Gregory says the board has agreed to its figures being hosted. Decided. The service cannot tell real figures from the demo's, whether imported or typed in, so this is a rule for everyone who signs in. As a backstop, an operator-set flag on each association – demo only, or cleared for real data – keeps import off until the operator clears it, and the change is logged (Recommended).
+2. Real data, if and when the board agrees, goes in as a **new project**. Decided.
+3. Real data is **never committed to git** – section 8.1 stands. Decided.
+4. **No secrets in git or in the image** – the database connection, sign-in keys and cloud credentials live in the platform's secret store and GitHub's encrypted secrets. Decided (section 10.2 has required no secrets in the repository since v1.0); the stores named are Recommended.
+5. **Stay inside the free allowances** – a billing budget and alert on the Google Cloud account before anything is deployed, and Gregory told before any resource that bills while idle is added (a load balancer, a NAT gateway, a minimum instance count, Cloud SQL). Decided in substance; the exact budget is Open.
+6. **Gregory signs off each milestone** (section 14.9) after being told what was built and why. Recommended.
+7. **The local app keeps working** – the local, single-user mode stays, from the same code, with no sign-in. Decided (November 29, 2026). Its one person can do everything an HOA administrator can; votes and the activity log are hosted-only. Recommended.
+
+### 14.8 CI/CD and releases
+
+- **CI/CD from GitHub** – every push runs the checks that run before a commit today (ruff, mypy, pytest with coverage, the screens' tests, types and lint, with LibreOffice for the workbook tests; the Excel check stays a Windows-only local test), then builds the image; a release deploys it. Decided (CI/CD); the steps are Recommended.
+- **Blue/green** – a release deploys a new Cloud Run revision with no traffic, checks it at its own address, then moves all traffic to it at once; going back is moving the traffic back. Decided in outline – Gregory said likely, to confirm; the steps are Recommended.
+- The reviewer agents (section 10.2) stay gates run in Claude Code before a commit. Running them in CI as well would need an API key and costs money per run – Open.
+- The real-data guard's deny-list lives in the private repository; how CI on the public repository can use it without exposing it is Open (an encrypted secret is the likely way).
+- The private acceptance tests stay local – the hosted service holds demo data only – and still pass before every release (section 9), whether or not CI deploys it.
+
+### 14.9 Order of work
+
+Recommended (from Gregory's November 28 notes, now carried here), each step signed off by Gregory –
+
+1. Compare the repository with the hosting plan (done November 28, 2026).
+2. Settle users and roles and write them up (this version – votes, sign-in and the Open points above still to confirm).
+3. Dockerfile – the existing app running locally in a container, with the demo data.
+4. Storage in Postgres, still local (section 14.5).
+5. Terraform for Cloud Run and the Neon database; first deploy, with the demo data – not open to the public until step 7 (14.11).
+6. CI/CD from GitHub – tests, build, deploy.
+7. Sign-in, invitations, roles, scenario owners and votes.
+8. The activity log, observability and the operator's dashboard.
+9. Blue/green releases using Cloud Run revisions and traffic splitting.
+
+### 14.10 Still open
+
+- The licence – the public repository has none, so it is all rights reserved; PolyForm Noncommercial is the leaning, not decided.
+- Whether the hosted service is for other associations, or a public demonstration (section 14.1).
+- The board's agreement to hosting the association's real figures – Gregory's to raise with the board (section 14.7).
+
+### 14.11 Security requirements
+
+Recommended (from the security review of v3.0), to be confirmed before the steps of 14.9 they bear on are built –
+
+- **Private until sign-in** – from the first deploy until sign-in is built (14.9 steps 5–7), the service accepts no unauthenticated traffic (Cloud Run's own authentication, only Gregory's account allowed), with a cap on the number of instances from the first deploy, written into the Terraform.
+- **Each mode fails closed** – the local mode (no sign-in) refuses to start unless it listens on this computer only, and its launcher keeps no host option; the hosted mode refuses to start without its sign-in settings; a container run locally publishes its port to this computer only. The local app keeps every guarantee it has today – the per-launch token, the Host check, no CORS, its Content-Security-Policy, no outbound calls – and its restart and stop calls exist only in the local mode.
+- **Saves are authorised part by part** – while a save sends the whole project, the server compares it with the stored copy and refuses any part the caller may not change (the facts, someone else's scenario, the order), as it already refuses a change to an adopted plan. A scenario's owner, the votes, adoptions and timestamps are set by the server, never taken from the request. Ownership follows a scenario id the server assigns, not its name.
+- **One association never reaches another's data** – every query is scoped by the association of the signed-in person, taken from their session, never from the request; one data-access layer that cannot be called without it, or the database's row-level security; a project's id is never the control. A test shows that a user of one association gets "not found" for every call naming another's ids. This holds from the first data with more than one association.
+- **No project content in addresses** – the platform logs every request's address, so in the hosted version no address (path or query) carries a name, a note or a figure; ids in paths, the rest in request bodies. Error logs never record request bodies or entered values.
+- **Sessions** – cookies marked Secure, HttpOnly and SameSite, with idle and absolute timeouts; a CSRF token bound to the session replaces the per-launch token; the Host check allows only the service's own names, with HSTS; the role and membership are read from the database on every call, so a removal or a new role takes effect at once; an HOA administrator's or the operator's action is refused unless this session's sign-in used the second factor.
+- **Invitations** – single use, expiring (7 days, say), revocable, stored hashed, bound to an email address the sign-in service has verified, never in logs or a Referer, and granting no role above the inviter's; the operator role is never granted from inside an association. Invitation emails are rate limited.
+- **Removal and roles** – an association always keeps at least one HOA administrator; removing someone ends their sessions at once; a removed person's email and name can be deleted while the activity log keeps their id, with a retention period to be set.
+- **The activity log cannot be changed** – the app's database role may only add to it and read it; its times come from the server; the operator's reads and changes inside an association are logged where its HOA administrator sees them; refused permission checks and failed second factors are logged; the operator works from an account separate from their own user or HOA administrator account.
+- **Pipeline and accounts** – GitHub reaches Google Cloud through workload identity federation, never a stored key; no workflow runs for pull requests from forks with secrets, actions are pinned to a commit, and deploying sits behind a protected environment; Terraform's state, which holds the database password, lives in a private, encrypted bucket, never in git; the service's account has only the permissions it needs; the Google Cloud, Neon, GitHub and domain accounts all require a second factor; the real-data guard in CI never prints a matched line, since a public repository's CI logs are public.
+- **Limits** – per person and per association, on imports (with a cap on imports at once in each copy of the server), runs, saves, votes and invitations; per association, on the number and total size of its projects, to protect the free database and the budget.
+- **Backups are real data too** – the exported copies of 14.5 are kept encrypted, readable only by the operator, never in the public repository or a public bucket.
+- **Smaller points** – retired revisions' test addresses are removed after a release; the hosted server's outbound calls are limited to its database, sign-in service and logging; one vote per person per scenario is a database constraint, and "cast before the scenario last changed" compares against a version the server keeps.
