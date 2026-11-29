@@ -250,7 +250,14 @@ def create_app(
     is started again – asked with `stop_key`, which only the launcher has."""
     if (stop_key is None) != (on_stop is None):
         raise ValueError("a stop key and what stopping does are given together, or neither")
-    app = FastAPI(title="HOAForecaster", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(
+        title="HOAForecaster",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        # FastAPI's own telemetry stays off, even where the environment asks for it
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
+    )
 
     @app.middleware("http")
     async def guard(

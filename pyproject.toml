@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "openpyxl>=3.1",
     "defusedxml>=0.7",
-    "fastapi>=0.115",
+    "fastapi>=0.143",
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
 ]
@@ -35,6 +35,8 @@ packages = ["src/hoa_engine", "src/hoa_workbook", "src/hoa_store", "src/hoa_app"
 [tool.uv]
 # a cooldown – only releases at least a week old, so a compromised release has time to be caught
 exclude-newer = "1 week"
+# FastAPI allows older ones – 1.45.1 has CVE-2026-126360
+constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

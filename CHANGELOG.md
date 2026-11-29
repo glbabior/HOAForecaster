@@ -4,6 +4,11 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### November 29, 2026 – security
+
+- **The web framework's telemetry is off, whatever its environment variables say.** The framework the app is built on can send traces, metrics and logs elsewhere when environment variables ask for it. The app now turns that off itself. Until now, where it was asked for, only the absence of the packages that do the sending stopped it.
+- **A package with a known vulnerability replaced.** opentelemetry-api, which the framework needs, goes from 1.45.1 to 1.45.2 (CVE-2026-126360, a denial of service). The app never called the vulnerable code. This came from the audit of the Python packages that 2.1's security review had not been able to run – it found nothing else.
+
 ### November 29, 2026 – a hosted version specified (requirements v3.0)
 
 - **Specification only – nothing new to use.** Section 14 of the requirements plans a hosted version for an association's board, beside the local app – members who sign in, each owning the scenarios they make, votes on adopting a plan, an HOA administrator who looks after the shared facts, and an activity log. None of it is built. HOAForecaster still runs only on your own computer, exactly as in release 2.1.

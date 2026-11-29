@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -12,7 +14,9 @@ from typing import Any
 
 import openpyxl
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from opentelemetry import _logs, metrics, propagate, trace
 
 from hoa_app import api as api_module
 from hoa_app.api import STOP_HEADER, TOKEN_HEADER, TOKEN_PLACEHOLDER, create_app
@@ -57,6 +61,86 @@ def demo_id(client: TestClient) -> str:
 
 
 # ---------------------------------------------------------------- protection
+
+
+PLAIN = pytest.mark.parametrize("plain", [True, False], ids=["plain-fastapi", "this-app"])
+
+
+@PLAIN
+def test_telemetry_cannot_be_turned_on_from_the_environment(
+    plain: bool,
+    store: ProjectStore,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for name in [n for n in os.environ if n.startswith("OTEL_")]:
+        monkeypatch.delenv(name)
+    exporter = "opentelemetry.exporter.otlp.proto.http._log_exporter"
+    monkeypatch.setitem(sys.modules, exporter, None)  # cannot be imported, even if installed
+    monkeypatch.setenv("FASTAPI_OTEL_AUTO_CONFIGURE", "true")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:9")
+    app = FastAPI() if plain else create_app(store, TOKEN, None)
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={TOKEN_HEADER: TOKEN}) as c:
+        assert c.get("/api/projects").status_code == (404 if plain else 200)
+    # with no exporter to import, an attempt to set it up leaves a warning
+    warned = any("telemetry configuration failed" in r.getMessage() for r in caplog.records)
+    assert (warned, app._telemetry["auto_configure"]) == (plain, plain)
+
+
+class Tracing(trace.TracerProvider):
+    """Somebody else's tracing set-up, which notes being asked for a tracer – as Metering and
+    Logging below do for theirs."""
+
+    def __init__(self, asked: set[str]) -> None:
+        self.asked = asked
+
+    def get_tracer(self, *args: Any, **kwargs: Any) -> trace.Tracer:
+        self.asked.add("traces")
+        return trace.NoOpTracer()
+
+
+class Metering(metrics.MeterProvider):
+    def __init__(self, asked: set[str]) -> None:
+        self.asked = asked
+
+    def get_meter(self, *args: Any, **kwargs: Any) -> metrics.Meter:
+        self.asked.add("metrics")
+        return metrics.NoOpMeter("test")
+
+
+class Logging(_logs.LoggerProvider):
+    def __init__(self, asked: set[str]) -> None:
+        self.asked = asked
+
+    def get_logger(self, *args: Any, **kwargs: Any) -> _logs.Logger:
+        self.asked.add("logs")
+        return _logs.NoOpLogger("test")
+
+
+@PLAIN
+def test_requests_leave_no_telemetry_even_where_it_is_set_up(
+    plain: bool, store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Traces record whole addresses and logs carry exception messages; reading trace headers
+    runs a parser that had a denial of service (CVE-2026-126360)."""
+    asked: set[str] = set()
+    extract = propagate.extract
+
+    def recorded(*args: Any, **kwargs: Any) -> Any:
+        asked.add("trace headers")
+        return extract(*args, **kwargs)
+
+    monkeypatch.setattr(trace, "get_tracer_provider", lambda: Tracing(asked))
+    monkeypatch.setattr(metrics, "get_meter_provider", lambda: Metering(asked))
+    monkeypatch.setattr(_logs, "get_logger_provider", lambda: Logging(asked))
+    # FastAPI asks for its logger here, which would look the provider up again for itself
+    monkeypatch.setattr(_logs, "get_logger", Logging(asked).get_logger)
+    monkeypatch.setattr(propagate, "extract", recorded)
+    app = FastAPI() if plain else create_app(store, TOKEN, None)
+    client = TestClient(app, base_url="http://127.0.0.1:8765", headers={TOKEN_HEADER: TOKEN})
+    status = client.get("/api/projects", headers={"traceparent": "00-x"}).status_code
+    assert status == (404 if plain else 200)
+    assert asked == ({"traces", "metrics", "logs", "trace headers"} if plain else set())
 
 
 def test_api_calls_without_the_launch_token_are_refused(client: TestClient) -> None:
