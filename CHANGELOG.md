@@ -11,7 +11,7 @@ Newest first. Each entry describes what users can now do differently.
 
 ### November 29, 2026 – a hosted version specified (requirements v3.0)
 
-- **Specification only – nothing new to use.** Section 14 of the requirements plans a hosted version for an association's board, beside the local app – members who sign in, each owning the scenarios they make, votes on adopting a plan, an HOA administrator who looks after the shared facts, and an activity log. None of it is built. HOAForecaster still runs only on your own computer, exactly as in release 2.1.
+- **Specification only – nothing new to use.** Section 14 of the requirements plans a hosted version for an association's board, beside the local app – members who sign in, each owning the scenarios they make, votes on adopting a plan, an HOA administrator who looks after the shared facts, and an activity log. Section 5.3 plans new rules for the adopted plan, for the local app too. None of it is built. HOAForecaster still runs only on your own computer, exactly as in release 2.1.
 
 ## 2.1 – November 29, 2026
 
