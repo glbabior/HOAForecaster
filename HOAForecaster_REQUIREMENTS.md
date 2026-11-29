@@ -389,17 +389,18 @@ HOA (association)    – its users, its projects and its activity log
 
 Decided (November 29, 2026) –
 
+- A vote is only ever on promoting a scenario to the adopted plan. Its purpose is a later audit – that the promotion was agreed to, and the decision memorialized.
 - Every user and HOA administrator can vote for or against a scenario being adopted; the operator does not. The votes are recorded with the scenario and in the activity log. Votes never adopt anything – only the HOA administrator adopts or un-adopts (section 5.2).
 - One vote per person per scenario, which they can change.
 - Everyone sees the tally and who voted which way – the aim is a record, not a secret ballot.
-- When a scenario changes, its votes are cleared and it is as if no one had voted on it – it is in effect a new scenario. The cleared votes stay in the activity log.
+- When a scenario changes, its votes are cleared and it is as if no one had voted on it – the votes were for a different set of circumstances, so it is in effect a new scenario. The cleared votes stay in the activity log.
+- Adopting a scenario keeps the votes as they stand, with its adoption record, and voting on it closes. The adopted plan is read-only for everyone, the operator included (section 5.2), until the HOA administrator un-adopts it – and an earlier adopted plan, which cannot be un-adopted, stays read-only for good – so its votes cannot go stale.
 
-Recommended –
+Recommended, reading Gregory's "the votes were for a different set of circumstances" –
 
-- A vote can also be withdrawn; every vote, change and withdrawal is logged.
-- A change is a change to the scenario's funding – its dues path, special assessments or rounding – the inputs its figures come from; renaming it or changing its description keeps its votes.
-- Adopting a scenario keeps the tally at that moment with its adoption record.
-- Open – whether a change to the project's facts or expenses, which changes every scenario's figures, clears every scenario's votes too. Recommended – it does not (every edit to the facts would otherwise wipe every vote), and each scenario shows that the facts have changed since its votes were cast.
+- Any change to the scenario clears its votes – its dues path, special assessments, rounding, name or description – and so does any change to the project's facts, expenses or Fully Funded Balance, which every scenario that is not adopted runs on; such a change clears every open vote in the project. Moving a scenario in the board's order, or changing only a source note on the project's facts, keeps the votes – neither changes the scenario or any figure it runs on.
+- A vote can also be withdrawn; every vote, change, withdrawal and clearing is logged.
+- Un-adopting a plan makes it an ordinary scenario again with no votes. Un-adopting removes its adoption record today (section 5.2), so the votes it was adopted with stay in the activity log; keeping a history of past adoptions, with their votes, would be a new requirement – Open.
 
 ### 14.4 Platform
 
@@ -419,7 +420,7 @@ Recommended –
 
 ### 14.6 Activity log and observability
 
-- **Activity log** – who did what and when, for each association – sign-ins, saves (which project and scenario), creating, renaming and deleting, loading and saving expense sets, adoptions and un-adoptions, votes, imports, and users invited, removed or given a new role. The HOA administrator reads their association's; the operator reads all. Kept in the database. Decided in outline (Gregory expects some logging shown to the HOA administrator, likely a log of user actions); its exact contents are Recommended.
+- **Activity log** – who did what and when, for each association – sign-ins, saves (which project and scenario), creating, renaming and deleting, loading and saving expense sets, adoptions and un-adoptions, votes cast, changed, withdrawn and cleared, imports, and users invited, removed or given a new role. The HOA administrator reads their association's; the operator reads all. Kept in the database. Decided in outline (Gregory expects some logging shown to the HOA administrator, likely a log of user actions); its exact contents are Recommended.
 - **Service logs and metrics** – structured logs of requests, errors and timings, with no project content in them (no names, notes or figures – ids and the kind of action only – Recommended, so real data never reaches a log even once it is allowed in the database; 14.11); alerts on errors and on the service being down; a dashboard for the operator only, with the test results of every build. Decided (observability and a dashboard); the platform's own logging and monitoring are Recommended over a service of their own. The dashboard is opened to other developers only if any join.
 
 ### 14.7 Guardrails
