@@ -17,6 +17,8 @@ Newest first. Each entry describes what users can now do differently.
 
 Requirements v2.1 – the Quick check, built November 2 and released after its release review, with two fixes to expense sets.
 
+*Correction, November 29 –* the `v2.1` tag's message says the release had been reviewed by all four reviewers. The audit of its Python packages was run only after it was published (see Unreleased), the four reviewed the code before the two fixes below, and of them only the code-reviewer then checked the fixes.
+
 - **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Under its title it names the years and the expense set it runs on. Nothing is saved – the figures stay in the page's address.
 - **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them, such as "$650 a month, +4.5% a year, $2,000 assessment". The scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
 - **Fixed – loading the set already loaded keeps your edits.** Editing the expenses, then loading the set they came from and choosing to save the changes first, saved the edits into the set but then put the set's old copy back on screen. It now loads the set with the changes just saved.
