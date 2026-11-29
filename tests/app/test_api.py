@@ -17,6 +17,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from opentelemetry import _logs, metrics, propagate, trace
+from opentelemetry.context import Context
 
 from hoa_app import api as api_module
 from hoa_app.api import STOP_HEADER, TOKEN_HEADER, TOKEN_PLACEHOLDER, create_app
@@ -124,11 +125,10 @@ def test_requests_leave_no_telemetry_even_where_it_is_set_up(
     """Traces record whole addresses and logs carry exception messages; reading trace headers
     runs a parser that had a denial of service (CVE-2026-126360)."""
     asked: set[str] = set()
-    extract = propagate.extract
 
-    def recorded(*args: Any, **kwargs: Any) -> Any:
+    def recorded(*args: Any, **kwargs: Any) -> Context:
         asked.add("trace headers")
-        return extract(*args, **kwargs)
+        return Context()  # not the real one – it depends on OTEL_PROPAGATORS at import
 
     monkeypatch.setattr(trace, "get_tracer_provider", lambda: Tracing(asked))
     monkeypatch.setattr(metrics, "get_meter_provider", lambda: Metering(asked))
