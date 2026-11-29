@@ -358,7 +358,7 @@ HOA (association)    – its users, its projects and its activity log
 
 - **User** – reads everything in the association's projects; creates scenarios, which they own, and changes, renames and deletes only their own; votes on adoption. Decided (November 29, 2026).
 - **HOA administrator** – reads and changes everything in the association's projects – the shared facts, the expenses, the Fully Funded Balance and the expense sets, and anyone's scenario; adopts and un-adopts; imports; creates and deletes projects; invites and removes users and sets their roles. Decided. Reads the association's activity log – Decided in outline (14.6).
-- **Operator** – reads and changes everything, in every association, and reads the service's logs, its monitoring dashboards and the test results of every build. Decided. Whether the operator also votes, and also adopts and un-adopts, is Open – Gregory said both that the operator changes everything and that only the HOA administrator adopts; this document reads it as the HOA administrator only, adoption being the board's decision.
+- **Operator** – reads and changes everything, in every association, and reads the service's logs, its monitoring dashboards and the test results of every build. Decided. The operator is the service's overall administration and application support, not a member of the board – it neither votes nor adopts nor un-adopts. Decided (November 29, 2026).
 - What each role can do –
 
 | Action | User | HOA administrator | Operator |
@@ -367,8 +367,8 @@ HOA (association)    – its users, its projects and its activity log
 | Create a scenario (which they then own); change, rename or delete their own | yes | yes | yes |
 | Change, rename or delete another person's scenario | no | yes | yes |
 | Change the project's facts and assumptions, expenses, Fully Funded Balance, expense sets (save, load, rename, delete), name and notes, and the scenario order | no | yes | yes |
-| Vote for or against a scenario being adopted | yes | yes | Open |
-| Adopt and un-adopt | no | yes | no (Open – see above) |
+| Vote for or against a scenario being adopted | yes | yes | no |
+| Adopt and un-adopt | no | yes | no |
 | Import a project file or workbook; create and delete projects | no | yes | yes |
 | Export project (the whole project file) – Recommended | no | yes | yes |
 | Invite and remove users, set roles | no | yes, in their association | yes |
@@ -387,14 +387,25 @@ HOA (association)    – its users, its projects and its activity log
 
 ### 14.3 Votes on adoption
 
-- Any user can vote for or against a scenario being adopted; the votes are recorded with the scenario and in the activity log. Votes never adopt anything – only the HOA administrator adopts or un-adopts (section 5.2). Decided, except whether the operator may also adopt (Open, 14.2).
-- Recommended, for Gregory to confirm – one vote per person per scenario, which they can change or withdraw (each change logged); the tally and who voted which way are shown to everyone on the scenario and on Compare; adopting a scenario keeps the tally at that moment with its adoption record; a vote cast before the scenario was last changed is marked as such, since it was a vote on different figures.
+Decided (November 29, 2026) –
+
+- Every user and HOA administrator can vote for or against a scenario being adopted; the operator does not. The votes are recorded with the scenario and in the activity log. Votes never adopt anything – only the HOA administrator adopts or un-adopts (section 5.2).
+- One vote per person per scenario, which they can change.
+- Everyone sees the tally and who voted which way – the aim is a record, not a secret ballot.
+- When a scenario changes, its votes are cleared and it is as if no one had voted on it – it is in effect a new scenario. The cleared votes stay in the activity log.
+
+Recommended –
+
+- A vote can also be withdrawn; every vote, change and withdrawal is logged.
+- A change is a change to the scenario's funding – its dues path, special assessments or rounding – the inputs its figures come from; renaming it or changing its description keeps its votes.
+- Adopting a scenario keeps the tally at that moment with its adoption record.
+- Open – whether a change to the project's facts or expenses, which changes every scenario's figures, clears every scenario's votes too. Recommended – it does not (every edit to the facts would otherwise wipe every vote), and each scenario shows that the facts have changed since its votes were cast.
 
 ### 14.4 Platform
 
 - **Google Cloud Run** runs the Docker image. Decided. It scales to zero when unused, and each deploy is a revision that traffic can be shifted to by percentage, which gives blue/green releases (section 14.8). Not AWS (a load-balanced container service running all the time was estimated at $30–50 a month – not worth it) and not Cloudflare's free tier (no Docker host there). Decided.
 - **Postgres on Neon's Free plan** holds the data. Decided. The new data is relational – associations, users, roles, scenario owners, votes – and the database can enforce ownership. Cloud SQL would keep everything in Google but is not free; Cloud Run has no lasting local disk, so neither the JSON files nor SQLite would survive there.
-- **Sign-in** – a managed sign-in service, not passwords stored by the app. Recommended – Google's Identity Platform, free at a board's size (email and social sign-in are free well beyond a board's number of monthly users; text-message codes are charged per message beyond a small daily allowance), with an authenticator-app second factor required for HOA administrators and the operator. Open until Gregory confirms; re-check the price before relying on it.
+- **Sign-in** – Google's Identity Platform, a managed sign-in service, so the app never stores or sees a password; a second factor from an authenticator app is required for HOA administrators and the operator. Decided (November 29, 2026). It is free at a board's size – email and social sign-in are free well beyond a board's number of monthly users, and authenticator-app codes cost nothing (text-message codes would be charged per message beyond a small daily allowance, so they are not used); re-check the price before relying on it.
 - **Docker** – one image for the hosted service, built in stages (the screens built with npm, then a Python image serving them), listening on the port Cloud Run gives it. Decided (the image); the details are Recommended.
 - **Terraform** describes everything in the cloud – the Cloud Run service, its service account and permissions, secrets, the image registry, logging and monitoring, the budget alert, and the Neon database. Decided.
 - The first request after the service and the database have scaled to zero may take a few seconds; that is accepted for a board tool (Recommended), rather than paying to keep an instance running.
@@ -434,7 +445,7 @@ HOA (association)    – its users, its projects and its activity log
 Recommended (from Gregory's November 28 notes, now carried here), each step signed off by Gregory –
 
 1. Compare the repository with the hosting plan (done November 28, 2026).
-2. Settle users and roles and write them up (this version – votes, sign-in and the Open points above still to confirm).
+2. Settle users and roles and write them up (v3.0 – the Open points above still to confirm).
 3. Dockerfile – the existing app running locally in a container, with the demo data.
 4. Storage in Postgres, still local (section 14.5).
 5. Terraform for Cloud Run and the Neon database; first deploy, with the demo data – not open to the public until step 7 (14.11).
@@ -465,4 +476,4 @@ Recommended (from the security review of v3.0), to be confirmed before the steps
 - **Pipeline and accounts** – GitHub reaches Google Cloud through workload identity federation, never a stored key; no workflow runs for pull requests from forks with secrets, actions are pinned to a commit, and deploying sits behind a protected environment; Terraform's state, which holds the database password, lives in a private, encrypted bucket, never in git; the service's account has only the permissions it needs; the Google Cloud, Neon, GitHub and domain accounts all require a second factor; the real-data guard in CI never prints a matched line, since a public repository's CI logs are public.
 - **Limits** – per person and per association, on imports (with a cap on imports at once in each copy of the server), runs, saves, votes and invitations; per association, on the number and total size of its projects, to protect the free database and the budget.
 - **Backups are real data too** – the exported copies of 14.5 are kept encrypted, readable only by the operator, never in the public repository or a public bucket.
-- **Smaller points** – retired revisions' test addresses are removed after a release; the hosted server's outbound calls are limited to its database, sign-in service and logging; one vote per person per scenario is a database constraint, and "cast before the scenario last changed" compares against a version the server keeps.
+- **Smaller points** – retired revisions' test addresses are removed after a release; the hosted server's outbound calls are limited to its database, sign-in service and logging; one vote per person per scenario is a database constraint, and the server clears a scenario's votes in the same transaction as the change that clears them.

@@ -129,7 +129,7 @@ Requirements v3.0 (November 29, 2026) plan a hosted version beside the local app
 Next, roughly in this order –
 
 1. **Release reviews owed for the `v2.0` and `v2.1` tags** – code-reviewer, security-reviewer, math-auditor and documentation-writer, and the private acceptance tests (spec 9, 10.2); the tags stay unpushed until they pass, or are moved to the commit that passes.
-2. **Hosting (spec section 14)** – settle the Open points of 14.2–14.4 and the security requirements of 14.11 with Gregory (sign-in service, vote details, the operator and adoption), then the order of work in 14.9, each step signed off by Gregory.
+2. **Hosting (spec section 14)** – settle the Open points of 14.2–14.4 and the security requirements of 14.11 with Gregory (sign-in is Identity Platform with an authenticator app for administrators and the operator; the operator neither votes nor adopts; a changed scenario's votes are cleared), then the order of work in 14.9, each step signed off by Gregory.
 3. **Choosing a data set in the app** – open either the demo or the real data held in the private `HOAForecaster-data` repository from the screens, not only through `HOA_DATA_DIR` before launch. The app starts on the data set chosen last time, and can switch to another one, or to the demo, whenever wanted.
 4. **Look and feel** – Gregory finds the plain black-and-white screens "not great"; a colour, type and layout pass across every screen.
 5. **Documentation** – brought up to v2.0 on November 1, 2026: README, user guide, engine.md, workbook.md, the CHANGELOG and this file match the code. Refresh with each feature; required before calling anything a release (section 10.2), with a security review.
