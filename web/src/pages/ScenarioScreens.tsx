@@ -41,7 +41,8 @@ import {
   factsWithHorizon,
   horizonOf,
   plausibleHorizon,
-  uniqueName,
+  setNameProblem,
+  uniqueSetName,
   type FactKey,
 } from "../template";
 import type {
@@ -1486,14 +1487,7 @@ function SaveFrozenAsSet({ plan }: { plan: Scenario }) {
   if (!plan.facts || !stored) return null;
   const facts = plan.facts;
   const taken = stored.project.expense_sets.map((s) => s.name);
-  const problem =
-    name === null
-      ? null
-      : !name.trim()
-        ? "A set needs a name."
-        : taken.includes(name.trim())
-          ? `There is already a set called “${name.trim()}”.`
-          : null;
+  const problem = name === null ? null : setNameProblem(name, taken);
   return (
     <section className="panel expense-sets" aria-label="Expense sets">
       <p>
@@ -1506,7 +1500,10 @@ function SaveFrozenAsSet({ plan }: { plan: Scenario }) {
           {done}
         </p>
       )}
-      <button type="button" onClick={() => setName(uniqueName(`Expenses of ${plan.name}`, taken))}>
+      <button
+        type="button"
+        onClick={() => setName(uniqueSetName(`Expenses of ${plan.name}`, taken))}
+      >
         Save these expenses as a set…
       </button>
       <Confirm

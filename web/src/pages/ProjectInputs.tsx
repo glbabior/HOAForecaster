@@ -6,7 +6,14 @@ import { api } from "../api";
 import { Confirm, ErrorBanner, Field, Problems, useInvalidFields } from "../components/ui";
 import { money, percent } from "../format";
 import { useAutosave, useDebounced, useUnsavedGuard } from "../hooks";
-import { duesWithHorizon, expensesOf, sameExpenses, uniqueName, withExpenses } from "../template";
+import {
+  duesWithHorizon,
+  expensesOf,
+  sameExpenses,
+  setNameProblem,
+  uniqueName,
+  withExpenses,
+} from "../template";
 import { num } from "../decimal";
 import type {
   ExpenseSet,
@@ -258,14 +265,7 @@ function ExpenseSets({
   const sets = project.expense_sets;
   const from = project.expenses_from;
   const names = sets.map((s) => s.name);
-  const nameProblem = (name: string, except?: string) =>
-    !name.trim()
-      ? "A set needs a name."
-      : name.trim().length > 100
-        ? "A set's name may be at most 100 characters."
-        : names.some((n) => n === name.trim() && n !== except)
-          ? `There is already a set called “${name.trim()}”.`
-          : null;
+  const nameProblem = (name: string, except?: string) => setNameProblem(name, names, except);
 
   async function act(change: (p: Project) => Project): Promise<StoredProject | null> {
     setError(null);

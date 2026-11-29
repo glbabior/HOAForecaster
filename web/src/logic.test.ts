@@ -15,7 +15,9 @@ import {
   moveScenario,
   plausibleHorizon,
   sameExpenses,
+  setNameProblem,
   startFrom,
+  uniqueSetName,
   withExpenses,
 } from "./template";
 import { withAnother } from "./pages/ScenarioScreens";
@@ -637,5 +639,25 @@ describe("moving a scenario in the project's order", () => {
   });
   it("leaves the order alone for a name it does not have", () => {
     expect(moveScenario(list, "A", "after", "Z")).toBe(list);
+  });
+});
+
+describe("expense set names", () => {
+  it("cut a long name to fit and number it to stay unique, as the upgrade does", () => {
+    const long = "x".repeat(200);
+    const first = uniqueSetName(long, []);
+    const second = uniqueSetName(long, [first]);
+    const third = uniqueSetName(long, [first, second]);
+    expect([first.length, second.length, third.length]).toEqual([100, 100, 100]);
+    expect([second.endsWith(" (2)"), third.endsWith(" (3)")]).toEqual([true, true]);
+    expect(new Set([first, second, third]).size).toBe(3);
+    expect(uniqueSetName("Study", ["Study"])).toBe("Study (2)");
+  });
+  it("say what is wrong with a name, or nothing", () => {
+    expect(setNameProblem("  ", [])).toBe("A set needs a name.");
+    expect(setNameProblem("x".repeat(101), [])).toBe("A set's name may be at most 100 characters.");
+    expect(setNameProblem(" Study ", ["Study"])).toBe("There is already a set called “Study”.");
+    expect(setNameProblem("Study", ["Study"], "Study")).toBeNull(); // renaming it to itself
+    expect(setNameProblem("x".repeat(100), [])).toBeNull();
   });
 });

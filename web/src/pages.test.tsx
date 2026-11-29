@@ -2153,6 +2153,32 @@ describe("an adopted plan's frozen expenses", () => {
     await userEvent.click(screen.getByRole("button", { name: "Un-adopt…" }));
     expect(screen.getByText(/drops the facts and expenses it was adopted with/)).toBeTruthy();
   });
+
+  it("suggest a set name that fits, and refuse one too long, for a plan with a long name", async () => {
+    const long = `Plan ${"x".repeat(95)}`; // 100 characters – "Expenses of …" would be 112
+    const plan = frozen(
+      scenario(long, { adoption: { date: "2026-11-03", note: "", sequence: 1 } }),
+    );
+    serve(projectOf(plan, scenario("Plan B")));
+    start(`/projects/abcdefabcdef/scenarios/${encodeURIComponent(long)}/expenses`);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save these expenses as a set…" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Save the adopted plan's expenses as a set",
+    });
+    const name = within(dialog).getByRole("textbox", { name: "Name of the set" });
+    const suggested = (name as HTMLInputElement).value;
+    expect(suggested.length).toBe(100);
+    expect(suggested.startsWith("Expenses of Plan xxx")).toBe(true);
+    await userEvent.type(name, "y");
+    expect(within(dialog).getByText("A set's name may be at most 100 characters.")).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(mocked.saveProject).not.toHaveBeenCalled();
+    await userEvent.type(name, "{Backspace}");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(lastSaved().expense_sets.map((s) => s.name)).toEqual([suggested]));
+  });
 });
 
 describe("the project's facts screens and old scenario addresses", () => {

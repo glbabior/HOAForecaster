@@ -189,6 +189,32 @@ export function uniqueName(base: string, taken: string[]): string {
   return name;
 }
 
+/** The longest name an expense set may have – the server's `MAX_SET_NAME`. */
+export const MAX_SET_NAME = 100;
+
+/** A name for a new expense set from `base`, cut to fit and numbered to stay unique, as the
+ * schema 3 upgrade names the sets it makes (`_unique` in upgrade.py). */
+export function uniqueSetName(base: string, taken: string[]): string {
+  const cut = base.slice(0, MAX_SET_NAME);
+  let name = cut;
+  for (let n = 2; taken.includes(name); n += 1) {
+    const tail = ` (${n})`;
+    name = cut.slice(0, MAX_SET_NAME - tail.length) + tail;
+  }
+  return name;
+}
+
+/** What is wrong with `name` for an expense set, or null – `except` is the set being renamed. */
+export function setNameProblem(name: string, taken: string[], except?: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return "A set needs a name.";
+  if (trimmed.length > MAX_SET_NAME)
+    return `A set's name may be at most ${MAX_SET_NAME} characters.`;
+  if (taken.some((n) => n === trimmed && n !== except))
+    return `There is already a set called “${trimmed}”.`;
+  return null;
+}
+
 // ---------------------------------------------------------------- the quick check (spec 7.1)
 
 /** The quick check's three figures – the first year's dues per unit per month, one yearly
