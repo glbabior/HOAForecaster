@@ -661,6 +661,36 @@ describe("expense sets", () => {
     expect(await within(sets).findByText("From the set “Study B”.")).toBeTruthy();
   });
 
+  it("load the set already loaded, saving the changes first, and keep the changes", async () => {
+    serve(fromStudyA(true)); // the expenses have the operating line Study A lacks
+    start(`${P}/expenses`);
+    await userEvent.click(within(await panel()).getByRole("button", { name: "Load Study A" }));
+    const dialog = screen.getByRole("dialog", { name: "Load “Study A”?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Load" }));
+    await waitFor(() => expect(mocked.saveProject).toHaveBeenCalled());
+    const saved = lastSaved();
+    // the changes went into the set, and loading it gives them back – not the copy it held before
+    expect(saved.expense_sets[0]?.expense_lines.map((l) => l.id)).toEqual(["operating", "roof"]);
+    expect(saved.facts.expense_lines.map((l) => l.id)).toEqual(["operating", "roof"]);
+    expect([saved.expenses_from, saved.expenses_edited]).toEqual(["Study A", false]);
+  });
+
+  it("load the set already loaded, saving the changes first, and keep the rate changed since", async () => {
+    const p = fromStudyA(true); // Study A was saved at 3%; the project now runs at 4%
+    p.facts = { ...p.facts, expense_inflation: "0.04" };
+    serve(p);
+    start(`${P}/expenses`);
+    await userEvent.click(within(await panel()).getByRole("button", { name: "Load Study A" }));
+    const dialog = screen.getByRole("dialog", { name: "Load “Study A”?" });
+    // saving the changes first gives the set the project's rate, so there is nothing to switch to
+    expect(within(dialog).queryByRole("checkbox", { name: /This set was saved with/ })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Load" }));
+    await waitFor(() => expect(mocked.saveProject).toHaveBeenCalled());
+    const saved = lastSaved();
+    expect(saved.expense_sets[0]?.saved_inflation).toBe("0.04");
+    expect(saved.facts.expense_inflation).toBe("0.04");
+  });
+
   it("load a set, saving the changes to the set they came from and keeping the rate", async () => {
     serve(fromStudyA(true));
     start(`${P}/expenses`);

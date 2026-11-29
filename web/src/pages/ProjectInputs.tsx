@@ -299,9 +299,12 @@ function ExpenseSets({
           s.name === p.expenses_from ? expensesOf(p.facts, s.name) : s,
         );
       if (keepCurrent === "new") expense_sets = [...expense_sets, expensesOf(p.facts, newName)];
-      let facts = withExpenses(p.facts, set);
-      if (switchRate && set.saved_inflation !== null)
-        facts = { ...facts, expense_inflation: set.saved_inflation };
+      // the set as it now stands – with the changes just saved into it – not the copy the dialog
+      // opened with
+      const target = expense_sets.find((s) => s.name === set.name) ?? set;
+      let facts = withExpenses(p.facts, target);
+      if (switchRate && target.saved_inflation !== null)
+        facts = { ...facts, expense_inflation: target.saved_inflation };
       return {
         ...withProjectFacts(p, facts),
         expense_sets,
@@ -321,7 +324,11 @@ function ExpenseSets({
   const keep = from === null ? "new" : project.expenses_edited || !saved ? "ask" : "none";
   const suggested = uniqueName(`Expenses of ${new Date().toISOString().slice(0, 10)}`, names);
   const [keepAs, setKeepAs] = useState(suggested);
+  // saving the changes into the set being loaded first gives it the project's rate – nothing to
+  // switch to
+  const savesIntoIt = loading?.name === from && keep === "ask" && keepChoice === "save";
   const rateDiffers =
+    !savesIntoIt &&
     loading?.saved_inflation != null &&
     num(loading.saved_inflation) !== num(facts.expense_inflation); // 0.03 is 0.030
   return (
