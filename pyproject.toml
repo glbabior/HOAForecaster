@@ -1,6 +1,6 @@
 [project]
 name = "hoaforecaster"
-version = "0.1.0"
+version = "2.1.0"
 description = "Local reserve funding planner for homeowners associations"
 readme = "README.md"
 requires-python = ">=3.12"

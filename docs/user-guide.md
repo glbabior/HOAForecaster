@@ -142,7 +142,7 @@ There is a box for the source note. Which way the figure comes, the typed figure
 
 ### Quick check
 
-A fast way to try a funding plan before making it a scenario. Under the title, it says which years it covers and which expense set the project's expenses came from – or that they are not saved as a set – and whether they were edited since it was loaded. Type three figures:
+A fast way to try a funding plan before making it a scenario. Under the title, it says which years it covers ("For 2027 to 2042" in the demo) and which expense set the project's expenses came from – or that they are not saved as a set – and whether they were edited since it was loaded. There are three figures to type.
 
 - **Dues per unit per month** in the first year.
 - **Yearly increase** – the same rise every year after.
@@ -150,7 +150,11 @@ A fast way to try a funding plan before making it a scenario. Under the title, i
 
 They start at the current dues, rising 3% a year, with no assessment. A moment after you stop typing, four figures show how the plan comes out on the project's facts and expenses – the lowest year-end balance and its year, the years below the cushion, and the reserve balance and percent funded at the end of the last year.
 
-Nothing on this screen is saved, but the figures stay in the page's address, so going back finds them. When a plan looks promising, **Start a scenario from these** opens New scenario with the figures chosen and a name that describes them. When there is an assessment, the new scenario opens on Special assessments, where you will most likely split it into installments or move it to the year it is needed; otherwise it opens on Dues. A figure that cannot be used – a negative assessment, say – is listed as a problem in place of the results.
+In the demo the screen opens at $560 a month rising 3% a year, and the balance falls to -$698,062 by the end of 2042, below the cushion in 14 of its 16 years. Type Dues only's $650 and 4.5% and the figures are Dues only's – the lowest balance $57,739 in 2031. Add a $2,000 assessment and the lowest balance is $108,685 in 2031, with no year below the cushion and 28.5% funded at the end of 2042.
+
+Nothing on this screen is saved, but the figures stay in the page's address, so going back finds them. When a plan looks promising, **Start a scenario from these** opens New scenario with the figures chosen and a name that describes them – "$650 a month, +4.5% a year, $2,000 assessment". The scenario it creates has those dues, each later year rounded to whole dollars, and the assessment as one row in the first year with the note "From the quick check – adjust or split as needed". When there is an assessment, the new scenario opens on Special assessments, where you will most likely split it into installments or move it to the year it is needed; otherwise it opens on Dues.
+
+An entry that is not a number is listed under "These entries are not usable numbers yet", and Start a scenario from these waits until it is fixed. A figure the projection cannot use – a negative assessment, say – is listed as a problem in place of the results.
 
 ### New scenario
 

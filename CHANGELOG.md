@@ -4,29 +4,36 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
-Nothing has been released yet. The entries below follow the app as it was built, newest first, each dated and named for the version of the requirements it brought in.
+### November 29, 2026 – a hosted version specified (requirements v3.0)
 
-### November 2, 2026 – Quick check (requirements v2.1)
+- **Specification only – nothing new to use.** Section 14 of the requirements plans a hosted version for an association's board, beside the local app – members who sign in, each owning the scenarios they make, votes on adopting a plan, an HOA administrator who looks after the shared facts and the users, and an activity log. None of it is built. HOAForecaster still runs only on your own computer, exactly as in release 2.1.
 
-- **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Under its title it names the years and the expense set it runs on. Nothing is saved; the figures stay in the page's address.
-- **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them; the scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
+## 2.1 – November 29, 2026
 
-### November 2, 2026 – one row of navigation
+Requirements v2.1 – the Quick check, built November 2 and released after its release review, with two fixes to expense sets.
 
-- **A scenario's screens are in the bar across the top.** Opening a scenario puts Results, Dues and Special assessments in the project's bar, after **‹ All scenarios**, in place of a second row of tabs under its name.
-- **Every scenario's results fold away on the project's facts screens.** On Facts and assumptions, Expenses and Fully Funded Balance, the table of every scenario's key results is now a panel below the inputs – "How each scenario comes out with these figures" – closed until you open it. Your browser remembers whether you left it open.
+- **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Under its title it names the years and the expense set it runs on. Nothing is saved – the figures stay in the page's address.
+- **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them, such as "$650 a month, +4.5% a year, $2,000 assessment". The scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
+- **Fixed – loading the set already loaded keeps your edits.** Editing the expenses, then loading the set they came from and choosing to save the changes first, saved the edits into the set but then put the set's old copy back on screen. It now loads the set with the changes just saved.
+- **Fixed – a long name for an adopted plan's expense set.** Saving an adopted plan's expenses as a set suggested a name that could be over the 100-character limit, which the save then refused. The suggestion now fits, and a name that is too long is pointed out before saving.
 
-### November 1, 2026 – requirements v2.0
+## 2.0 – November 2, 2026
+
+The first release, bringing in requirements v2.0 (November 1 and 2). Everything under [History before the first release](#history-before-the-first-release) is part of it too.
 
 - **One set of facts for every scenario.** The facts and assumptions, the expenses and the Fully Funded Balance belong to the project now, and every scenario uses them. Scenarios differ only in how the board pays – dues, special assessments and rounding – so Compare always compares funding plans on the same building, and a new reserve study or balance is entered once. This replaces v1.6's scenarios that each held every input, which could drift apart unnoticed.
-- **The project's own screens.** The bar across the top of a project is Scenarios, Facts and assumptions, Expenses, Fully Funded Balance, Compare, Charts and Export. The three facts screens show every scenario's key results beside the inputs – the lowest balance, percent funded at the end and the years below the cushion – so you see what a change does to every plan at once.
-- **A scenario is its funding.** A scenario has three tabs – Results, Dues and Special assessments – and its name and description are on Dues. A new scenario copies another's dues, assessments, rounding and description, or starts blank at the current dues rising 3% a year.
+- **The project's own screens.** The bar across the top of a project is Scenarios, Facts and assumptions, Expenses, Fully Funded Balance, Compare, Charts and Export. Below the inputs on the three facts screens, a panel – "How each scenario comes out with these figures" – gives every scenario's key results, the lowest balance, percent funded at the end and the years below the cushion, so you can see what a change does to every plan at once. It starts closed, and your browser remembers whether you left it open.
+- **A scenario is its funding.** Opening a scenario puts its screens – Results, Dues and Special assessments – in the bar across the top, in place of the project's sections and after **‹ All scenarios**, so there is only ever one row of navigation. Its name and description are on Dues. A new scenario copies another's dues, assessments, rounding and description, or starts blank at the current dues rising 3% a year.
 - **Expense sets.** Save the expenses, the Fully Funded Balance and the base year as a named set, load a saved set in their place, save changes back to the set they came from, and rename or delete sets – all on the project's Expenses screen. Before loading, the app offers to save the expenses on screen, as changes to their set, as a new set, or not at all. A set records the reserve inflation it was saved with and offers to switch to it. The Expenses screen and Compare say which set the expenses came from and whether they have been edited since.
-- **Adopted plans keep their facts.** Adopting freezes a copy of the project's facts and expenses with the plan, and its own Facts and assumptions, Expenses and Fully Funded Balance tabs show them read-only. Its expenses can be saved as a set, to load as the project's. Un-adopting drops the frozen copy, so the plan uses the project's facts again, with its dues carried on to the project's start year.
+- **Adopted plans keep their facts.** Adopting freezes a copy of the project's facts and expenses with the plan, and its own Facts and assumptions, Expenses and Fully Funded Balance screens show them read-only. Its expenses can be saved as a set, to load as the project's. Un-adopting drops the frozen copy, so the plan uses the project's facts again, with its dues carried on to the project's start year.
 - **No more Copy to….** With nothing per-scenario to copy, "Copy to…" on facts, expense lines and the Fully Funded Balance is gone.
 - **Older projects move over by themselves.** A project saved by an earlier version is upgraded the first time it opens. Its first scenario that is not adopted gives the project its facts, each different set of scenario expenses is saved as an expense set, and adopted plans keep their figures. A panel lists every scenario whose figures change and why, until you dismiss it, and the original file is kept in the data folder's `backups` folder.
 - **The workbook carries the facts once.** The Project sheet holds the project's facts and assumptions, and a new Expenses sheet its Fully Funded Balance and expenses. Every scenario sheet's formulas read them, so a fact changed in Excel changes every scenario. An adopted plan's sheet keeps its own facts and expenses below its charts. Workbooks exported from v1.6 to v1.9 still import, each scenario's different expenses kept as a set.
 - **Project files at schema 4.** Export project now carries the expense sets too.
+
+## History before the first release
+
+HOAForecaster was built from October 19 to November 1, 2026 before any of it was called a release, and all of it is in release 2.0. The entries below follow the app as it was built, newest first, each dated and named for the version of the requirements it brought in. Some describe screens that later changes replaced.
 
 ### November 1, 2026 – Compare's extra cost, and fixes
 

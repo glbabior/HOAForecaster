@@ -280,7 +280,6 @@ From v1.6 to v1.9 every scenario held its own facts and expenses, and a workbook
 - The project's facts and expenses are those of the first scenario that is not an adopted plan.
 - Adopted plans keep the facts and expenses on their sheets.
 - Every other scenario uses the project's, with its grown dues carried onto the project's start year.
-
 - Each different set of scenario expenses is kept as an expense set named after the first scenario that had it, as for a project file, and the project's expenses come from its first scenario's set.
 
 Unlike a project file of that time, no list of what changed is shown – a scenario whose other facts differed from the first one's simply takes the project's. A scenario named "Expenses" in such a workbook is still read as a scenario.

@@ -2,7 +2,7 @@
 
 The engine in `src/hoa_engine/` turns one scenario into a year-by-year projection and a set of summary measures. A scenario holds its funding – its dues path, its special assessments and its rounding. The facts and assumptions, the expenses and the Fully Funded Balance it runs on are the project's, or for an adopted plan the frozen copy it was adopted with. The engine is pure Python with no I/O, and every amount is a `Decimal`. This page describes it exactly as implemented, in the order it works, with the demo project's acceptance figures at the end.
 
-The specification is [HOAForecaster_REQUIREMENTS.md](../HOAForecaster_REQUIREMENTS.md) (v2.0) – section 6 for the formulas, section 4 for the facts and assumptions, 4.1 for expense frequencies, 4.2 for a worked-out Fully Funded Balance, 4.3 for expense sets, 5 and 5.1 for the dues path, 5.2 for adopted plans and 8.2 for the file format and its upgrades. Where the specification leaves a choice open, this page says what the engine does and marks it **Choice**.
+The specification is [HOAForecaster_REQUIREMENTS.md](../HOAForecaster_REQUIREMENTS.md) (v2.1) – section 6 for the formulas, section 4 for the facts and assumptions, 4.1 for expense frequencies, 4.2 for a worked-out Fully Funded Balance, 4.3 for expense sets, 5 and 5.1 for the dues path, 5.2 for adopted plans and 8.2 for the file format and its upgrades. Where the specification leaves a choice open, this page says what the engine does and marks it **Choice**.
 
 ## Entry point
 
@@ -22,7 +22,7 @@ result.summary  # Summary
 result.ffb  # {year: Decimal} – the Fully Funded Balance used, start year to end year + 1
 ```
 
-`run(scenario)` is the only entry point. The formulas are the same as before v2.0 – only where the facts come from changed. It does five things, in this order.
+`run(scenario)` is the only entry point. The formulas are the same as before v2.0 – only where the facts come from changed. The Quick check screen (v2.1) has no arithmetic of its own – it builds a scenario from its three figures and runs it here, on the project's facts. `run` does five things, in this order.
 
 1. Checks the scenario's inputs (see [Input checks](#input-checks)). If anything is wrong it raises `InvalidInputs`, whose `problems` attribute lists every problem found in plain language – not just the first. A scenario with no facts to run on gets the one problem "Dues only has no facts to run on".
 2. Settles the Fully Funded Balance for each year – typed, or worked out from the expenses ([step 1](#step-1--the-fully-funded-balance)).
@@ -249,11 +249,16 @@ Adopting and un-adopting are done by the store (`hoa_store`), not the engine.
 
 ## Moving a dues path to another start year
 
-`rebase_dues(scenario, old, start_year)` (in `dues.py`) moves a scenario from the horizon of the facts `old` to one starting `start_year` (spec 5). A grown path's `first_value` becomes the dues it charged in `start_year` – resolved with its rounding, so a whole-dollar path stays in whole dollars. Pinned years, periods, explicit dues and assessments keep their years. Years now outside the horizon are kept, and are problems or ignored as [Input checks](#input-checks) says.
+`rebase_dues(scenario, old, start_year)` (in `dues.py`) moves a scenario from the horizon of the facts `old` to one starting `start_year` (spec 5). A grown path's `first_value` becomes the dues it charged in `start_year` – resolved with its rounding, so a whole-dollar path stays in whole dollars. Its yearly increases and pinned years are then tidied to the new years, so the path carries on as it was.
 
-It is used when un-adopting a plan whose facts started in another year, and in the schema 3 upgrade for a scenario whose own start year was not the project's. The new-scenario screen does the same for a copy of an adopted plan of another time, taking the dues the plan's results charged in the project's start year.
+- A period that ends in or before the new start year is dropped – none of its years are raised any more.
+- A period that began in or before the new start year and runs past it now starts with it (a blank From).
+- A pinned year in or before the new start year is dropped – its effect is already in the new first-year value.
+- Later periods and pinned years, and the scenario's assessments, keep their years. An assessment before the new start year is then outside the horizon and listed as a problem ([Input checks](#input-checks)).
 
-In the demo, moving Stepped increases to a 2029 start gives a first-year value of $744, its 2029 dues. Its 2028–2030 period still names 2028, now outside the horizon, so that period is listed as a problem until it is changed.
+It is used when un-adopting a plan whose facts started in another year, and in the schema 3 upgrade for a scenario whose own start year was not the project's. The new-scenario screen does the same for a copy of an adopted plan of another time, taking the dues the plan's results charged in the project's start year (`carriedOn` in `template.ts`).
+
+In the demo, moving Stepped increases to a 2029 start gives a first-year value of $744, its 2029 dues. Its +7% period for 2028–2030 now runs from the start, raising only 2030 – $744 × 1.07 = $796.08, so $796, as before. The +3.5% period from 2031 and the $900 pinned in 2034 are kept, so every year from 2029 on is charged what it was.
 
 **Choice** – the path is left as it was when it is typed dues (`EXPLICIT`), when the start year has not moved, when the new start year is outside the old horizon (there is no figure to carry on), or when the path has problems on its old horizon.
 
