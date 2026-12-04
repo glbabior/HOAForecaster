@@ -4,7 +4,7 @@ Version 3.0 – November 29, 2026, amended December 3, 2026 (v2.1 November 2, v2
 
 This file is the one copy of the requirements. Versions 1.0 and 1.1 were written outside this repository, in Gregory's own notes, and v1.2 onward were made here; v3.0 brings in the hosting plan worked out with Gregory from November 28 to December 3, 2026 (section 14 marks what was decided), until now kept in those notes, whose copies this file supersedes. Everything in v1.1 is carried here or was deliberately replaced since – the confirmation before saving a changed baseline and the explicit save of versions gave way to saving every edit as it is made (v1.6), and its real figures moved to the private appendix (v1.3).
 
-Changes in v3.0 – a **hosted version** for an association's board is planned beside the local app, which keeps working as it is (section 2) – an association (HOA) with its users, each with a role – user, HOA administrator – and an operator role for whoever runs the service; each user owns the scenarios they make and reads everyone else's; the HOA administrator changes the shared facts, adopts plans, flags the plan of record invalid, and imports; users and HOA administrators vote on adopting a scenario, and the votes are recorded and logged; an activity log for the HOA administrator; hosting on Google Cloud Run with a Postgres database, Docker, Terraform, CI/CD, observability and blue/green releases; the guardrails on real data, secrets and cost (section 14, with sections 2, 3, 5.2, 8, 10, 11 and 12 brought in line). The **plan of record** gets new rules in the local app too (section 5.3) – it can be flagged invalid, no older plan automatically takes its place and the screens say it is missing, and it is marked for review when the shared facts change. Settled with Gregory from November 30 to December 3, 2026, among other points – a $1 budget alert, a nightly copy of the database, how releases and database changes go live, sign-off at every increment of a staged plan, the security requirements as the baseline, a demo association for invited guests, the real data uploaded only once validation is through, the licence (section 8.1), a note on each expense set and a warning when a loaded set's lines start late (section 4.3). Sections 4.3, 5, 5.3, 8.1 and 14 mark each point Decided, Recommended or Open; nothing new in them is built yet.
+Changes in v3.0 – a **hosted version** for an association's board is planned beside the local app, which keeps working as it is (section 2) – an association (HOA) with its users, each with a role – user, HOA administrator – and an operator role for whoever runs the service; each user owns the scenarios they make and reads everyone else's; the HOA administrator changes the shared facts, adopts plans, flags the plan of record invalid, and imports; users and HOA administrators vote on adopting a scenario, and the votes are recorded and logged; an activity log for the HOA administrator; hosting on Google Cloud Run with a Postgres database, Docker, Terraform, CI/CD, observability and blue/green releases; the guardrails on real data, secrets and cost (section 14, with sections 2, 3, 5.2, 8, 10, 11 and 12 brought in line). The **plan of record** gets new rules in the local app too (section 5.3) – it can be flagged invalid, no older plan automatically takes its place and the screens say it is missing, and it is marked for review when the shared facts change. Settled with Gregory from November 30 to December 3, 2026, among other points – a $1 budget alert, a nightly copy of the database, how releases and database changes go live, sign-off at every increment of a staged plan, the security requirements as the baseline, a private demo for each invited guest, the real data uploaded only once validation is through, the licence (section 8.1), a note on each expense set and a warning when a loaded set's lines start late (section 4.3), the local app collecting edits behind a Save button whenever there is a plan of record, at least one vote before a plan is adopted, and archiving projects and bringing them back (sections 5.3, 14.2 and 14.3). Sections 4.3, 5, 5.3, 8.1 and 14 mark each point Decided, Recommended or Open; nothing new in them is built yet.
 
 Changes in v2.1 – a **Quick check** screen tries a funding plan of three figures – first-year dues, one yearly increase and a special assessment per unit – on the project's facts and expenses, and starts a scenario from them (section 7.1).
 
@@ -142,7 +142,7 @@ A scenario uses the project's facts, expenses and Fully Funded Balance (section 
 
 The dues path must be shown resolved (the actual number for every year) next to the inputs so the user sees what mode b produced.
 
-When a dues path moves onto a horizon with a different start year – a scenario started from an adopted plan of another time, a plan un-adopted after the project's years moved (until section 5.3 is built), or the schema 3 upgrade – a grown path's first-year value becomes what the path charged in the new start year (when that year was in its old horizon), so the dues carry on as they were (rounded as they were charged); its yearly increases are tidied to the new years – a period over before the new start is dropped and one running into it starts with it – and years pinned up to the new start are dropped; explicit years and assessments keep their years, and any outside the new horizon are kept and shown as problems or ignored as section 6 says. Because the path grows from the rounded figure, a later rounded year can differ from what the plan charged by a dollar – accepted, Decided (December 3, 2026). Over a long horizon at a high rate the difference can reach several dollars (up to about half a dollar times the growth since the new start year) – Open, not yet put to Gregory. Recommended – a scenario started from an adopted plan of another time (and, once section 5.3 is built, a duplicated plan of record) says so ("its later years may differ from the plan's by a dollar because of rounding").
+When a dues path moves onto a horizon with a different start year – a scenario started from an adopted plan of another time, a plan un-adopted after the project's years moved (until section 5.3 is built), or the schema 3 upgrade – a grown path's first-year value becomes what the path charged in the new start year (when that year was in its old horizon), so the dues carry on as they were (rounded as they were charged); its yearly increases are tidied to the new years – a period over before the new start is dropped and one running into it starts with it – and years pinned up to the new start are dropped; explicit years and assessments keep their years, and any outside the new horizon are kept and shown as problems or ignored as section 6 says. Because the path grows from the rounded figure, a later rounded year can differ from what the plan charged by a dollar – accepted, Decided (December 3, 2026). Over a long horizon at a high rate the difference can reach several dollars (up to about half a dollar times the growth since the new start year) – accepted too, and the copy carries a note giving the largest difference, worked out exactly by comparing the two ("up to $4 a month in 2055, from rounding"). Decided (December 3, 2026). Recommended – the copies that carry it are scenarios started from an adopted plan of another time and, once section 5.3 is built, duplicated plans of record.
 
 ### 5.1 Yearly increases by period
 
@@ -164,9 +164,9 @@ The board's decision is the **adopted plan** – a scenario that has been adopte
 
 The **plan of record** (POR) is the one adopted plan now in force, if there is one – the plan adopted last, unless it has been flagged invalid or, in the hosted version, came from an imported file (14.2), when there is none. A past plan of record is one replaced by a later adoption, flagged invalid, or so imported. The labels are those of section 14. Nothing new in this section is built – until it is, section 5.2 describes the app, with sections 3, 5, 7.1, 7.2, 7.6 and 8.2 wherever they speak of the current or an earlier adopted plan, of un-adopting, of what a file keeps about an adoption, or of saving edits as they are made, and this section then replaces them there.
 
-Decided (November 29 and 30, 2026) –
+Decided (November 29 and 30, and December 3, 2026) –
 
-- These rules, apart from the collecting of edits (Open, below), apply in the local app and the hosted version alike, and are built in the local app before the hosting work, as a version of its own after 2.1.1.
+- These rules apply in the local app and the hosted version alike, and are built in the local app before the hosting work, as a version of its own after 2.1.1.
 - The board can decide that the plan of record is no longer applicable and flag it as invalid.
 - A plan flagged invalid stays in the historical record, as plans of record that were replaced do.
 - No older plan automatically takes the place of one that has been flagged. There can be no plan of record – the board is then deliberating and must choose a new one – and the screens reflect that it is missing.
@@ -177,6 +177,9 @@ Decided (November 29 and 30, 2026) –
 - What counts as a change to the shared facts is an edit to them that section 14.3 counts as one.
 - When there are open votes or a plan of record, edits to the shared facts are collected, not applied as they are made. From the first edit the screen shows that they have yet to be applied, with a Save button. Nothing is asked until an action would leave the page; then a prompt says what applying them will do to the votes and the plan of record, to be confirmed or cancelled. Facts and assumptions, Expenses and Fully Funded Balance count as one page – moving among them asks nothing, the message and the Save button stay in view, and everything is applied together.
 - The same goes for a scenario that has open votes – Results, Dues and Special assessments count as one page. A scenario without open votes saves itself as it is edited, as today.
+- The local app collects edits the same way whenever there is a plan of record; with none, they save themselves as today.
+- The message says what applying the edits will do ("Not applied yet – applying will clear 4 votes on Plan B and mark the plan of record for review"), so pressing Save applies them at once – Save is the confirmation. The prompt comes only when leaving the page with edits not yet applied.
+- Nothing comes back when an applied change is undone – votes it made stale stay stale, and people vote again; a review it asked for stays until the plan is confirmed or flagged invalid (above). In the hosted version the log shows both changes.
 
 Recommended –
 
@@ -185,8 +188,8 @@ Recommended –
 - A past plan of record cannot be changed, renamed or deleted, and keeps its frozen facts, adoption record and votes. One flagged invalid cannot be made valid again – duplicate it and adopt the duplicate. Only the plan of record can be flagged, so not one that came from an imported file.
 - Confirming changes no figure – the plan keeps its frozen facts – and the review says what has changed since it was adopted. Adopting another scenario also ends a review, the replaced plan keeping the mark.
 - Each confirmation keeps the shared facts it was confirmed against, and names the version of them the administrator saw. A later change asks for review again. What the review shows as changed is against those facts, or the plan's frozen facts if it was never confirmed.
-- The prompt offers to apply, discard or stay, and is the same prompt as today's for an entry that is not a usable number, which cannot be applied. Edits that change nothing that counts ask nothing. Closing the browser tab, and in the hosted version a session that times out, can only bring up a plain warning or none, and what was not applied is lost. Loading an expense set is itself a collected edit. Saving a set saves the expenses shown and applies nothing else; renaming or deleting one is made at once; where the expenses came from, and whether they have been edited, are applied or discarded with the rest. Where nothing is at stake the shared facts save themselves, as today.
-- The server enforces it – a save that would make votes stale or ask for review is refused unless it confirms what the prompt showed, checked in the same transaction. Open votes are those that count, on a scenario that is not adopted. Changing the horizon reshapes every scenario's typed dues, as it does today; the server does it in that transaction, and it does not count as an edit to those scenarios.
+- The prompt offers to apply, discard or stay, and is the same prompt as today's for an entry that is not a usable number, which cannot be applied. Edits that change nothing that counts ask nothing, and a figure put back before it is applied never changed. Closing the browser tab, and in the hosted version a session that times out, can only bring up a plain warning or none, and what was not applied is lost. Loading an expense set is itself a collected edit. Saving a set saves the expenses shown and applies nothing else; renaming or deleting one is made at once; where the expenses came from, and whether they have been edited, are applied or discarded with the rest. Where nothing is at stake the shared facts save themselves, as today.
+- The server enforces it – a save that would make votes stale or ask for review is refused unless it confirms what the message, or on leaving the prompt, showed, checked in the same transaction. Open votes are those that count, on a scenario that is not adopted. Changing the horizon reshapes every scenario's typed dues, as it does today; the server does it in that transaction, and it does not count as an edit to those scenarios.
 - A change is recognised by comparing values, so 3 and 3.0 are the same, ignoring descriptions, source notes, and the order and ids of lines.
 - The duplicate runs on the project's facts, as a scenario started from an adopted plan does today (section 7.2).
 - A project that has never had a plan of record says "no plan of record yet"; one that has had one, imported ones included, says that the board is deliberating. The project list, the project's screens, printing and the workbook all show it.
@@ -195,9 +198,6 @@ Recommended –
 
 Open –
 
-- Whether votes, or a review, come back when an applied change is undone, and so whether it is the edit or a comparison that decides.
-- Whether collecting edits applies in the local app too, which has a plan of record but no votes.
-- Whether pressing Save shows the prompt as well, or only leaving the page does.
 - Whether an edit to a number that alters no figure today counts – a line outside the horizon, a typed Fully Funded Balance while it is worked out, loading a set that gives the same figures.
 
 ## 6. Calculation engine
@@ -256,6 +256,7 @@ In the hosted version, which of these screens' actions each person can use follo
 - **Quick check** (v2.1) – a quick try of a funding plan before it becomes a scenario. Under its title it says what the figures run on – the years ("For 2027 to 2042") and the expenses ("Using the expense set “…”", noting when they were edited since it was loaded, or "Using expenses not saved as a set"). Three inputs: dues per unit per month in the start year, one yearly increase over every later year, and special assessments per unit, all charged in the start year. They start at the current dues, the increase a blank scenario has, and no assessment; a figure in the address that is not a number is the default, while one the run refuses (a negative assessment) is listed as a problem in place of the results. A moment after typing stops (debounced) the screen shows, on the project's facts and expenses, the lowest year-end balance and its year, the years below the cushion, and the reserve balance and percent funded at the end of the last year; problems that stop the run are listed. Nothing is saved – the figures stay in the screen's address. **Start a scenario from these** opens New scenario with the figures as its first choice, in place of a blank scenario, and a name that says what they are ("$650 a month, +4.5% a year, $2,000 assessment"); the scenario it creates has those dues, rounded as a blank scenario's, the assessment as one row in the start year noted to adjust or split, and a description of the figures, and opens on Special assessments when there is one (Dues otherwise).
 - **Import** – (a) CSV for the project's expense table and Fully Funded Balance table, its columns to be fixed when this is built – a row without a frequency is a once line; (b) a workbook in the reference layout – read Inputs and Expenses (baseline row, item rows, FFB row) into the project's facts and expenses and each Plan sheet's input rows into one scenario per Plan sheet, dropping a partial first-year column if present and using that year's ending balance as the next January 1 starting balance. Its item rows become once lines and its operating-expense input one yearly line, as in the version 1 upgrade (section 8.2).
 - **Delete project** – asks first, then moves the project file to the trash folder in the data folder (section 8); listing and restoring the trash is not built yet.
+- **Archive project** (planned, v3.0 – section 14.2) – moves the project to an Archived list, read-only, until it is brought back. Decided (December 3, 2026).
 
 ### 7.2 A scenario's screens
 
@@ -396,7 +397,7 @@ Each point is marked **Decided** (Gregory said so), **Recommended** (proposed, n
 
 - Two aims at once – to work with a cloud platform first-hand, with Claude Code doing much of the work, and to give an association's board a real application. Decided (November 28, 2026).
 - Each significant choice is explained as it is built, so that it can be defended. Recommended.
-- The service is for the board's association and a **demo association** for people Gregory invites (a recruiter or an interviewer, say), who use the demo project fully – voting, adopting, editing – and never see the board's association; the demo is reset to its original state every night. There is no public demonstration open without signing in. Decided (December 3, 2026). Other associations are not served for now, the design keeping them possible – Recommended; section 12 keeps selling out of scope. Open – an invited guest must be able to adopt, which 14.2 gives only the HOA administrator; whether guests are the demo association's administrators or have a demo role of their own, and whether they see one another, invite, import, export or read the activity log (14.11's second factor, 14.2's role-change emails and 14.3's open votes would otherwise reach them). Recommended – the nightly reset is a deliberate exception to the rules on deleting projects, on votes and on the activity log (14.2, 14.3, 14.6) – a separate job, like the one that rolls off log entries (14.11), wipes and reseeds the demo association's projects, votes, plans of record and log.
+- The service is for the board's association and a **demo association** for people Gregory invites (a recruiter or an interviewer, say), who use the demo project fully – voting, adopting, editing – and never see the board's association; the demo is reset to its original state every night. There is no public demonstration open without signing in. Decided (December 3, 2026). Other associations are not served for now, the design keeping them possible – Recommended; section 12 keeps selling out of scope. Each invited guest has a private copy of the demo association and is its administrator – editing, voting, adopting and flagging a plan invalid – filled with a few fictional board members whose votes are already cast; no guest ever sees another, a guest cannot invite anyone or import files, and each copy is reset nightly. Decided (December 3, 2026). Recommended – a guest cannot export a project file either. Open – whether a guest is asked for the second factor 14.11 asks of administrators. Recommended – the nightly reset is a deliberate exception to the rules on deleting projects, on votes and on the activity log (14.2, 14.3, 14.6) – a separate job, like the one that rolls off log entries (14.11), wipes and reseeds each guest's copy – its projects, votes, plans of record and log.
 
 ### 14.2 Associations, users and roles
 
@@ -408,7 +409,7 @@ HOA (association)    – its users, its projects and its activity log
 ```
 
 - **User** – reads everything in the association's projects; creates scenarios, which they own, and changes, renames and deletes only their own; votes on adoption. Decided (November 29, 2026).
-- **HOA administrator** – reads and changes everything in the association's projects – the shared facts, the expenses, the Fully Funded Balance and the expense sets, and anyone's scenario; adopts; imports; votes; flags the plan of record invalid, on the board's decision, or confirms that it still stands after a review (section 5.3); creates projects, and deletes one that has never had a plan of record; exports a project file; invites and removes people and gives and takes away the administrator role; has logs available to them (14.6). Decided.
+- **HOA administrator** – reads and changes everything in the association's projects – the shared facts, the expenses, the Fully Funded Balance and the expense sets, and anyone's scenario; adopts; imports; votes; flags the plan of record invalid, on the board's decision, or confirms that it still stands after a review (section 5.3); creates projects, deletes one that has never had a plan of record (an imported one, until anyone votes in it), and archives a project and brings it back; exports a project file; invites and removes people and gives and takes away the administrator role; has logs available to them (14.6). Decided.
 - **Operator** – reads and changes everything, and reads the service's logs, its monitoring dashboards and test results. Decided. That this covers every association, and the test results of every build, is Recommended. The operator is overall administrative and application support – it neither votes, nor adopts a plan, nor flags one invalid. Decided (November 29, 2026). Nor does it confirm a plan of record after a review – Recommended.
 - What each role can do –
 
@@ -424,8 +425,8 @@ HOA (association)    – its users, its projects and its activity log
 | Flag the plan of record invalid | no | yes | no |
 | Import a project file or workbook | no | yes | yes |
 | Create a project | no | yes | yes |
-| Delete a project that has never had a plan of record | no | yes | yes |
-| Archive a project – who is Open | no | yes | yes |
+| Delete a project that has never had a plan of record (an imported one, until anyone votes in it) | no | yes | yes |
+| Archive a project, and bring it back | no | yes | yes |
 | Export project (the whole project file) | no | yes | yes |
 | Invite and remove people | no | yes, in their association | yes |
 | Give and take away the administrator role (operator – Recommended) | no | yes, in their association | yes |
@@ -435,17 +436,20 @@ HOA (association)    – its users, its projects and its activity log
 | Read the association's activity log | no | yes | yes |
 | Read the service's logs, dashboards and test results | no | no | yes |
 
-Decided (November 29 and 30, 2026) –
+Decided (November 29 and 30, and December 3, 2026) –
 
 - Import is on, and shown only to the HOA administrator and the operator. The same two can export a whole project file (Export project), and create projects; other users cannot.
-- A project that has ever had a plan of record cannot be deleted, only archived – out of the way, read-only, still there. One that has never had one can be deleted by the HOA administrator.
+- A project that has ever had a plan of record cannot be deleted, only archived – out of the way, read-only, still there. One that has never had one can be deleted by the HOA administrator. An imported project can be deleted until anyone votes in it or a plan is adopted in it here – a plan of record that came only from the imported file does not count – and from the first vote on it can only be archived.
+- The HOA administrator archives a project and brings it back, and so can the operator; an archived project sits in an Archived list, read-only, until it is brought back. The local app has the same.
 - The HOA administrator invites and removes people; the operator can too, but need not be involved. An administrator can make someone else an administrator and take the role away. An association can have more than one, and the last cannot be removed, by themselves or anyone else, until there is another.
 - Whenever the administrator role is given or taken away, all the administrators and the operator are emailed, the person added or removed included.
 - Only the operator creates an association and names its first administrator, who is invited – for now. Open sign-up, or sign-up the operator approves, may come later.
 - A removed person's scenarios stay and belong to the HOA administrator, who can change them, delete them or give them to someone else. The person's name stays on them as who made them, and the votes on them stay until the scenario changes (14.3). Their own vote on a scenario still open for voting stops counting – the record still shows it, with the date they left. Votes on plans of record never change.
+- A removed person's scenarios go to the administrator who removed them; when the operator removed them, the operator chooses which administrator.
+- If a removed person asks, their name is replaced by "a former member" on the scenarios they made and where copies came from, but kept on their votes and in the activity log – the record of the board's decisions.
 - Anyone can copy any scenario. The copy belongs to whoever made it, starts with no votes, and shows where it came from ("started from Pat's Plan B").
 - Scenario names stay unique in a project, across all its users.
-- Whoever imports a project owns its scenarios – when that is the operator, the association's HOA administrator does, the operator choosing which if there is more than one. The demo's follow the same rule.
+- Whoever imports a project owns its scenarios – when that is the operator, the association's HOA administrator does, the operator choosing which if there is more than one. The demo's follow the same rule, and so does the first scenario of a project the operator creates.
 - An exported project file carries the figures and the plans of record – their frozen facts, dates, reasons and review notes – and no people and no votes.
 - Imported into the hosted version, from a project file or a workbook, a plan of record does not come in as the plan of record – Gregory's reason being that one should not be adopted without a vote. Its history as a past plan of record is kept. The local app, which has one person and no votes, keeps an imported project's plan of record.
 - Saves are of one scenario at a time, and of the shared facts separately. When two people edit the same thing, the second is told who changed it and sees both versions.
@@ -465,14 +469,12 @@ Recommended –
 
 Open –
 
-- Which administrator a removed person's scenarios go to, when there is more than one – and who owns the first scenario of a project the operator creates.
-- Who can archive a project, whether it can be brought back, and whether archiving applies in the local app.
-- Whether a plan of record that came only from an imported file keeps a project from being deleted.
-- Whether a removed person's name can be erased if they ask – from the scenarios they made, where copies came from, the votes they cast and the activity log.
+- Whether a vote keeps any project from being deleted, not only an imported one, so that no record of a vote is lost – it would narrow the Decided rule above.
+- Whether the local app limits deleting a project as the hosted version does, a project that has had a plan of record being only archived there too.
 
 ### 14.3 Votes on adoption
 
-Decided (November 29, 2026) –
+Decided (November 29 and December 3, 2026) –
 
 - A vote is only ever on promoting a scenario to the adopted plan. Its purpose is a later audit – that the promotion was agreed to, and the decision memorialized.
 - Users and HOA administrators vote on a scenario being adopted, and their votes are registered and logged within the application; the operator does not vote. Only the HOA administrator adopts a plan or flags it invalid (sections 5.2 and 5.3).
@@ -482,16 +484,14 @@ Decided (November 29, 2026) –
 - A change to the project's facts or expenses does the same to every open vote in the project.
 - An edit is a change if it alters the numbers. An edit to a scenario's name or description is one too, for that scenario's votes only. Fixing an expense's wording, the order of a list, or a source note or other note is not.
 - After promotion the plan is read-only for everyone, and when it is replaced or flagged invalid it stays in the record, still read-only (section 5.3).
+- Votes made stale stay stale if the change is undone – people vote again, and the log shows both changes (section 5.3).
+- Adopt is refused while no one has voted on the scenario; adopting shows the count ("3 for, 1 against, 3 not voted – adopt?"). No majority is needed.
 
 Recommended –
 
 - "Facts or expenses" includes the Fully Funded Balance and the expense base year. The numbers are dues, assessments, rounding, rates, balances, expense amounts and years, the number of units, the cushion, the percent-funded target and the vote limits. A scenario's place in the board's order, and saving, renaming or deleting an expense set without loading it, are not changes.
 - Votes are held with the scenario, stored with the adoption record when it is adopted, and voting then closes. Stale votes stay in the activity log, and changes of vote and votes going stale are logged too.
-
-Open –
-
-- Whether votes come back when an applied change is undone (section 5.3).
-- Whether Adopt is refused when no one has voted, or needs a count or a majority. Votes do not adopt anything (above).
+- The vote needed to adopt is hosted only; the local app, with no votes, adopts as today. No majority is asked for because the board's own rules – a quorum, a vote at a meeting – decide what counts as its decision. Each applied save is its own entry in the activity log, so both changes show.
 
 ### 14.4 Platform
 
@@ -517,7 +517,7 @@ Open –
   - It can be viewed and searched on a screen.
   - The logging will be refined over time and its richness tuned.
 
-  Gregory's thinking on keeping it, not yet a decision – what concerns the shared facts, votes and plans of record is kept, and scenario edits roll off, perhaps after 60 days. Recommended – an entry for an edit that made votes stale is kept with the votes, and a scenario's edits before it became a plan of record are kept with it; it is kept in the database, for each association; sign-ins, imports, exports of a project file, archiving, scenarios given away, creating, renaming and deleting, loading and saving expense sets, and votes gone stale are logged too; a deleted scenario's edit entries roll off with the rest, its votes' entries being kept; the HOA administrator reads their own association's log and the operator all of them.
+  Gregory's thinking on keeping it, not yet a decision – what concerns the shared facts, votes and plans of record is kept, and scenario edits roll off, perhaps after 60 days. Recommended – an entry for an edit that made votes stale is kept with the votes, and a scenario's edits before it became a plan of record are kept with it; it is kept in the database, for each association; sign-ins, imports, exports of a project file, archiving and bringing back, scenarios given away, a name replaced at a former member's request, creating, renaming and deleting, loading and saving expense sets, and votes gone stale are logged too; a deleted scenario's edit entries roll off with the rest, its votes' entries being kept; the HOA administrator reads their own association's log and the operator all of them.
 - **Service logs and metrics** – structured logs of requests, errors and timings, with no project content in them (no names, notes or figures – ids and the kind of action only – Recommended, so real data never reaches a service log even once it is allowed in the database; 14.11); alerts on errors and on the service being down; a dashboard for the operator only, with the test results of every build. Decided – observability and a dashboard, that these logs carry no figures, and that the operator reviews the logs, dashboards and test results. The rest is Recommended; the platform's own logging and monitoring are Recommended over a service of their own. The dashboard is opened to other developers only if any join.
 
 ### 14.7 Guardrails
@@ -544,7 +544,7 @@ Open –
 Recommended (from Gregory's November 28 notes, now carried here). Decided (December 3, 2026) – the work is too large to make at once, so these steps are split into smaller increments, a staged implementation plan written once the open questions are answered, each validated and signed off by Gregory (14.7). The plan of record's new rules are built in the local app, as a version of their own, before step 3 (section 5.3 – Decided) –
 
 1. Compare the repository with the hosting plan (done November 28, 2026).
-2. Settle users and roles and write them up (v3.0 – the Open points above still to confirm).
+2. Settle users and roles and write them up (v3.0, settled by December 3, 2026, apart from the Open points of 14.1 and 14.2).
 3. Dockerfile – the existing app running locally in a container, with the demo data.
 4. Storage in Postgres, still local (section 14.5).
 5. Terraform for Cloud Run and the Neon database; first deploy, with the demo data – not open to the public until step 7 (14.11).
@@ -555,7 +555,7 @@ Recommended (from Gregory's November 28 notes, now carried here). Decided (Decem
 
 ### 14.10 Still open
 
-The Open points of 5.3 and 14.2 to 14.11 are not repeated here.
+The Open points of 4.3, 5.3, 14.1 and 14.2 are not repeated here.
 
 - Parked by Gregory (December 3, 2026), to be discussed before it is designed – a read-only role for HOA members, making four roles – the operator (the application's owner), HOA administrator, HOA board member (today's user) and HOA member.
 
@@ -570,7 +570,7 @@ From the security review of v3.0. Decided (December 3, 2026) – they are the ba
 - **No project content in addresses** – the platform logs every request's address, so in the hosted version no address (path or query) carries a name, a note or a figure; ids in paths, the rest in request bodies. Error logs never record request bodies or entered values. The web framework's own telemetry stays off unless it has been made to meet this – its traces record whole addresses and read the caller's trace headers, and its logs carry exception messages (added after the November 29 package audit).
 - **Sessions** – cookies marked Secure, HttpOnly and SameSite, with idle and absolute timeouts; a CSRF token bound to the session replaces the per-launch token; the Host check allows only the service's own names, with HSTS; the role and membership are read from the database on every call, so a removal or a new role takes effect at once; an HOA administrator's or the operator's action is refused unless this session's sign-in used the second factor.
 - **Invitations** – single use, expiring (7 days, say), revocable, stored hashed, bound to an email address the sign-in service has verified, never in logs or a Referer, and granting no role above the inviter's; the operator role is never granted from inside an association. Invitation emails are rate limited.
-- **Removal and roles** – an association always keeps at least one HOA administrator; removing someone ends their sessions at once; a removed person's email can be deleted, with a retention period to be set. The activity log, votes and scenarios hold their id, the name being looked up, so that whether it can be erased (Open, 14.2) is not settled by how it is stored.
+- **Removal and roles** – an association always keeps at least one HOA administrator; removing someone ends their sessions at once; a removed person's email can be deleted, with a retention period to be set. The activity log, votes and scenarios hold their id, the name being looked up, so that it can be replaced by "a former member" where section 14.2 says.
 - **The activity log cannot be changed** – the app's database role may only add to it and read it, and entries, if any roll off (14.6), are removed by a separate role and job, which the log records; its times come from the server; the operator's reads and changes inside an association are logged where its HOA administrator sees them; refused permission checks and failed second factors are logged; the operator works from an account separate from their own user or HOA administrator account.
 - **Pipeline and accounts** – GitHub reaches Google Cloud through workload identity federation, never a stored key; no workflow runs for pull requests from forks with secrets, actions are pinned to a commit, and deploying sits behind a protected environment; Terraform's state, which holds the database password, lives in a private, encrypted bucket, never in git; the service's account has only the permissions it needs; the Google Cloud, Neon, GitHub and domain accounts all require a second factor; the real-data guard on GitHub runs in the private repository (14.8) and never prints a matched line, even there, since a workflow's log is a lasting copy kept outside the repository.
 - **Limits** – per person and per association, on imports (with a cap on imports at once in each copy of the server), runs, saves, votes and invitations; per association, on the number and total size of its projects, to protect the free database and the budget.
