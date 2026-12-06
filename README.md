@@ -26,9 +26,9 @@ The app opens in your browser at http://127.0.0.1:8765/. The first start builds 
 
 On Windows you can double-click **`HOAForecaster.bat`** in the project folder instead (or a shortcut to it on your desktop). It starts the same app, opens the browser once it is ready, and keeps its window open if the app stops with a problem, so the message stays readable. Close the window or press Ctrl+C to stop the app. It passes options on, so `HOAForecaster.bat --port 8766` works from a terminal too.
 
-Starting the app while it is already running – double-clicking `HOAForecaster.bat` again, say – first stops the running copy cleanly (its window closes by itself), waits until it has ended, and then starts as usual. A copy started before this version cannot be stopped this way; close its window first.
+Starting the app while it is already running – double-clicking `HOAForecaster.bat` again, say – first stops the running copy cleanly (its window closes by itself), waits until it has ended, and then starts as usual. After an update on Windows, stop the running copy yourself first – see [Update](#update). A copy started before this version cannot be stopped this way; close its window first.
 
-The **Restart** button at the top right of every screen stops the server and starts a fresh one, rebuilding the screens first if they changed, then reloads the page – use it after updating the code. It appears only when the app was started this way, through `uv run hoaforecaster` or `HOAForecaster.bat`. Every edit is already saved, apart from an entry that is not yet a usable number.
+The **Restart** button at the top right of every screen stops the server and starts a fresh one, rebuilding the screens first if they changed, then reloads the page. It picks up changed code, but does not install upgraded packages – to install a new release, see [Update](#update). It appears only when the app was started this way, through `uv run hoaforecaster` or `HOAForecaster.bat`. Every edit is already saved, apart from an entry that is not yet a usable number.
 
 ### Where projects are kept
 
@@ -44,6 +44,20 @@ HOA_DATA_DIR=~/my-hoa-data uv run hoaforecaster
 ```
 
 The folder is created if it does not exist, and the demo project is copied into it the first time. Only one copy of the app can use a data folder at a time.
+
+## Update
+
+Stop the app first – Ctrl+C, or close its window – then get the new code and start it again.
+
+```
+git pull
+cd web
+npm ci
+cd ..
+uv run hoaforecaster
+```
+
+`npm ci` installs the screens' packages as the new release lists them, `uv run` installs any changed Python packages before it starts, and the screens are rebuilt if they changed. The app runs `npm ci` by itself only when the `web/node_modules` folder is missing, so after an update it is yours to run. On Windows the running copy holds files that an update has to replace, so starting the new version while the old one runs stops with "The process cannot access the file because it is being used by another process".
 
 ## Test
 

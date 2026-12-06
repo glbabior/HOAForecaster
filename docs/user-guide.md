@@ -35,7 +35,7 @@ Facts and expenses can have other problems – a missing Fully Funded Balance, s
 Across the top of every screen is the **HOAForecaster** name, which takes you back to your projects, and on the right two controls.
 
 - **Dark screens** – a switch for light text on a dark background. Your browser remembers the choice.
-- **Restart** – stops the app and starts it again, then reloads the page. You only need it after the app's code has been updated. Your edits are already saved.
+- **Restart** – stops the app and starts it again, then reloads the page. Your edits are already saved. It picks up changed code and screens, but it does not install a new release's packages – for that, stop the app and start it again (the README's Update section says how).
 
 Inside a project, a second bar shows the project's name and its sections – **Scenarios**, **Facts and assumptions**, **Expenses**, **Fully Funded Balance**, **Quick check**, **Compare**, **Charts** and **Export**. While a scenario is open, the bar holds its screens instead, after **‹ All scenarios**. A line of links above each screen's title (Projects › Maple Row Condominiums › Scenarios) takes you back up.
 

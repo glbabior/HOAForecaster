@@ -2,7 +2,7 @@
 
 The engine in `src/hoa_engine/` turns one scenario into a year-by-year projection and a set of summary measures. A scenario holds its funding – its dues path, its special assessments and its rounding. The facts and assumptions, the expenses and the Fully Funded Balance it runs on are the project's, or for an adopted plan the frozen copy it was adopted with. The engine is pure Python with no I/O, and every amount is a `Decimal`. This page describes it exactly as implemented, in the order it works, with the demo project's acceptance figures at the end.
 
-The specification is [HOAForecaster_REQUIREMENTS.md](../HOAForecaster_REQUIREMENTS.md) (v2.1) – section 6 for the formulas, section 4 for the facts and assumptions, 4.1 for expense frequencies, 4.2 for a worked-out Fully Funded Balance, 4.3 for expense sets, 5 and 5.1 for the dues path, 5.2 for adopted plans and 8.2 for the file format and its upgrades. Where the specification leaves a choice open, this page says what the engine does and marks it **Choice**.
+The specification is [HOAForecaster_REQUIREMENTS.md](../HOAForecaster_REQUIREMENTS.md) – section 6 for the formulas, section 4 for the facts and assumptions, 4.1 for expense frequencies, 4.2 for a worked-out Fully Funded Balance, 4.3 for expense sets, 5 and 5.1 for the dues path, 5.2 for adopted plans and 8.2 for the file format and its upgrades. This page describes the engine as built for release 2.1.1, which implements the specification's v2.1. None of v3.0's additions is built yet; those touching these sections are a note on each expense set and a warning when a loaded set's lines start late (4.3), a note on a copied dues path giving its largest rounding difference (5), and the plan of record, which is to replace un-adopting (5.2 and 5.3). Where the specification leaves a choice open, this page says what the engine does and marks it **Choice**.
 
 ## Entry point
 
@@ -260,6 +260,8 @@ It is used when un-adopting a plan whose facts started in another year, and in t
 
 In the demo, moving Stepped increases to a 2029 start gives a first-year value of $744, its 2029 dues. Its +7% period for 2028–2030 now runs from the start, raising only 2030 – $744 × 1.07 = $796.08, so $796, as before. The +3.5% period from 2031 and the $900 pinned in 2034 are kept, so every year from 2029 on is charged what it was.
 
+Because the moved path grows from a rounded figure, a later rounded year can come out a dollar different from what the path charged before – over a long horizon at a high rate, several dollars. The specification accepts this (section 5). Moved to 2028 instead, the demo's Stepped increases starts at $696 and charges $745 rather than $744 in 2029, and a dollar more in each year to 2032. The note on a copy giving its largest difference is planned, not built.
+
 **Choice** – the path is left as it was when it is typed dues (`EXPLICIT`), when the start year has not moved, when the new start year is outside the old horizon (there is no figure to carry on), or when the path has problems on its old horizon.
 
 ## Expense sets
@@ -272,7 +274,7 @@ These functions in `model.py` work on them.
 |---|---|
 | `expenses_of(facts, name)` | The facts' expenses as a set named `name`. A monthly or yearly line with no first year is written with the start year as its first year |
 | `with_expenses(facts, set)` | The facts with the set's lines, base year, Fully Funded Balance mode and notes in place of their own. The set's Fully Funded Balance years replace the facts' years, and years the set lacks are kept. Every other fact, the reserve inflation rate included, is as it was |
-| `same_set(a, b)` | Whether two sets hold the same expenses – the same lines in any order (by id), base year, Fully Funded Balance and notes – whatever their names or saved inflation |
+| `same_set(a, b)` | Whether two sets hold the same expenses – the same lines in any order (by id), base year, Fully Funded Balance and source notes, line notes included – whatever their names or saved inflation |
 | `same_expenses(a, b)` | `same_set` for the expenses of two sets of facts |
 
 **Choice** – pinning a blank first year means the set gives the figures it was saved with when it is loaded after the start year has moved. The project's own facts keep the blank, so an operating line without a first year still follows the project's start year until it is saved in a set.

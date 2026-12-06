@@ -2,22 +2,31 @@
 
 Newest first. Each entry describes what users can now do differently.
 
-## Unreleased
+## 2.1.1 – December 6, 2026
+
+A security release. The app works exactly as in 2.1.
+
+To update, stop the app first – Ctrl+C, or close its window – then get the new code, run `npm ci` in the `web` folder to install the screens' upgraded packages, and start the app as usual with `uv run hoaforecaster` or `HOAForecaster.bat`, which installs the Python ones (the README's Update section). The **Restart** button installs neither, and on Windows starting the new version while the old one is still running stops with "The process cannot access the file because it is being used by another process".
+
+### December 6, 2026 – security
+
+- **The screens' packages upgraded.** react-router goes from 7.18.4 to 7.18.6, past two advisories (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj) that affect only its framework (server-rendering) modes, which the app does not use. Tools used only to build, test and check the screens are upgraded too – vite to 8.3.3, and undici and zod, which the test and lint tools use. Three advisories in cross-spawn, about how a build tool starts commands on Windows, wait for their fixed release to be two weeks old (December 12) – the build never starts a command from untrusted input – and two moderate ones in minimatch, used by the linter, wait for new releases of the linter.
 
 ### November 29, 2026 – security
 
 - **The web framework's telemetry is off, whatever its environment variables say.** The framework the app is built on can send traces, metrics and logs elsewhere when environment variables ask for it. The app now turns that off itself. Until now, where it was asked for, only the absence of the packages that do the sending stopped it.
 - **A package with a known vulnerability replaced.** opentelemetry-api, which the framework needs, goes from 1.45.1 to 1.45.2 (CVE-2026-126360, a denial of service). The app never called the vulnerable code. This came from the audit of the Python packages that 2.1's security review had not been able to run – it found nothing else.
 
-### November 29, 2026 – a hosted version specified (requirements v3.0)
+### November 29 to December 6, 2026 – a hosted version specified (requirements v3.0)
 
 - **Specification only – nothing new to use.** Section 14 of the requirements plans a hosted version for an association's board, beside the local app – members who sign in, each owning the scenarios they make, votes on adopting a plan, an HOA administrator who looks after the shared facts, and an activity log. Section 5.3 plans new rules for the adopted plan, for the local app too. None of it is built. HOAForecaster still runs only on your own computer, exactly as in release 2.1.
+- **Its questions settled, and a plan to build it.** Every open question in sections 5.3 and 14 was answered between November 30 and December 4. On December 6 a plan was approved that builds it in stages of small increments, each tried and signed off before the next (section 14.9). The next release, 2.2, brings section 5.3's plan of record to the local app.
 
 ## 2.1 – November 29, 2026
 
 Requirements v2.1 – the Quick check, built November 2 and released after its release review, with two fixes to expense sets.
 
-*Correction, November 29 –* the `v2.1` tag's message says the release had been reviewed by all four reviewers. The audit of its Python packages was run only after it was published (see Unreleased), the four reviewed the code as it was before the two fixes below, and of them only the code-reviewer then checked the fixes.
+*Correction, November 29 –* the `v2.1` tag's message says the release had been reviewed by all four reviewers. The audit of its Python packages was run only after it was published (see 2.1.1), the four reviewed the code as it was before the two fixes below, and of them only the code-reviewer then checked the fixes.
 
 - **Try a funding plan in three figures.** The new **Quick check** screen takes first-year dues, a yearly increase and a special assessment per unit, and shows at once how they come out on the project's facts and expenses – the lowest year-end balance, the years below the cushion, and the balance and percent funded at the end. Under its title it names the years and the expense set it runs on. Nothing is saved – the figures stay in the page's address.
 - **Start a scenario from them.** **Start a scenario from these** opens New scenario with the figures ready and a name that describes them, such as "$650 a month, +4.5% a year, $2,000 assessment". The scenario opens on Special assessments, to split or move the assessment (on Dues when there is none).
