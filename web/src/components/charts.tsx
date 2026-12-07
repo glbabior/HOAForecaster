@@ -15,7 +15,7 @@ import { saveFile } from "../api";
 import { num } from "../decimal";
 import { money, percent } from "../format";
 import type { Grid } from "../scale";
-import type { ScenarioResult } from "../types";
+import type { ScenarioResult, YearResult } from "../types";
 import { DownloadIcon } from "./ui";
 
 // Colours chosen for contrast in both light and dark themes; percent lines are dotted or
@@ -30,24 +30,61 @@ const COLOURS = {
 };
 
 export interface LegendEntry {
+  /** the chart data's field */
+  key: string;
   name: string;
   colour: string;
   dash?: string;
+  /** the dollar axis on the left or the percent axis on the right */
+  axis: "money" | "pct";
 }
 
+// The target is drawn in dollars beside the balance it is measured against – a year meets it
+// where the balance line is on or above it. As a percentage on the right axis it was read
+// against the balance, and seemed to move with income.
 export const BALANCE_LEGEND: LegendEntry[] = [
-  { name: "Reserve expenses", colour: COLOURS.expenses },
-  { name: "Dues + assessments collected", colour: COLOURS.owners },
-  { name: "Year-end reserve balance", colour: COLOURS.balance },
-  { name: "Percent funded", colour: COLOURS.pf, dash: "2 3" },
-  { name: "Percent-funded target", colour: COLOURS.target, dash: "8 5" },
+  { key: "expenses", name: "Reserve expenses", colour: COLOURS.expenses, axis: "money" },
+  {
+    key: "owners",
+    name: "Dues + assessments collected",
+    colour: COLOURS.owners,
+    axis: "money",
+  },
+  { key: "balance", name: "Year-end reserve balance", colour: COLOURS.balance, axis: "money" },
+  {
+    key: "target_balance",
+    name: "Target balance",
+    colour: COLOURS.target,
+    dash: "8 5",
+    axis: "money",
+  },
+  { key: "pf", name: "Percent funded", colour: COLOURS.pf, dash: "2 3", axis: "pct" },
 ];
 
 export const OWNER_LEGEND: LegendEntry[] = [
-  { name: "Dues per unit per year", colour: COLOURS.owners },
-  { name: "Special assessment per unit", colour: COLOURS.assessment },
-  { name: "Percent funded", colour: COLOURS.pf, dash: "2 3" },
-  { name: "Percent-funded target", colour: COLOURS.target, dash: "8 5" },
+  { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
+  {
+    key: "assessment",
+    name: "Special assessment per unit",
+    colour: COLOURS.assessment,
+    axis: "money",
+  },
+  { key: "pf", name: "Percent funded", colour: COLOURS.pf, dash: "2 3", axis: "pct" },
+  {
+    key: "target",
+    name: "Percent-funded target",
+    colour: COLOURS.target,
+    dash: "8 5",
+    axis: "pct",
+  },
+];
+
+/** Chart 1's dollar lines for a year – what a shared dollar scale must reach. */
+export const balanceChartDollars = (y: YearResult): number[] => [
+  num(y.expenses),
+  num(y.total_from_owners),
+  num(y.ending_balance),
+  num(y.target_balance),
 ];
 
 /** −$200k, $0, $250k, $1.2M – US style, minus sign before the dollar sign. */
@@ -106,8 +143,8 @@ export function ChartFrame({
   );
 }
 
-/** Chart 1 – expenses, collections and year-end balance on the left; percent funded and the
- * target on the right, 0–100% unless a shared grid extends it below zero. */
+/** Chart 1 – expenses, collections, year-end balance and the target balance on the left;
+ * percent funded on the right, 0–100% unless a shared grid extends it below zero. */
 export function BalanceChart({
   result,
   grid,
@@ -123,8 +160,8 @@ export function BalanceChart({
     expenses: num(y.expenses),
     owners: num(y.total_from_owners),
     balance: num(y.ending_balance),
+    target_balance: num(y.target_balance),
     pf: num(y.percent_funded),
-    target: num(y.target),
   }));
   return (
     <ResponsiveContainer width="100%" height={340}>
@@ -153,7 +190,7 @@ export function BalanceChart({
         <ReferenceLine yAxisId="money" y={0} stroke="currentColor" strokeOpacity={0.5} />
         <Tooltip formatter={tooltipValue} />
         <Legend />
-        {lines(BALANCE_LEGEND, ["expenses", "owners", "balance", "pf", "target"])}
+        {lines(BALANCE_LEGEND)}
       </LineChart>
     </ResponsiveContainer>
   );
@@ -183,18 +220,18 @@ export function OwnerCostChart({ result }: { result: ScenarioResult }) {
         />
         <Tooltip formatter={tooltipValue} />
         <Legend />
-        {lines(OWNER_LEGEND, ["dues", "assessment", "pf", "target"])}
+        {lines(OWNER_LEGEND)}
       </LineChart>
     </ResponsiveContainer>
   );
 }
 
-function lines(legend: LegendEntry[], keys: string[]) {
-  return legend.map((entry, i) => (
+function lines(legend: LegendEntry[]) {
+  return legend.map((entry) => (
     <Line
-      key={keys[i]}
-      yAxisId={entry.name.startsWith("Percent") ? "pct" : "money"}
-      dataKey={keys[i] ?? ""}
+      key={entry.key}
+      yAxisId={entry.axis}
+      dataKey={entry.key}
       name={entry.name}
       stroke={entry.colour}
       strokeDasharray={entry.dash}

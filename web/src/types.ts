@@ -179,6 +179,7 @@ export interface YearResult {
   ffb_next: Dec;
   percent_funded: Dec;
   target: Dec;
+  target_balance: Dec;
   low_flag: boolean;
   target_met: boolean;
   needs_vote: boolean;

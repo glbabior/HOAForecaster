@@ -136,6 +136,10 @@ PLAN_ROWS: dict[str, tuple[int, str]] = {
     "cum_extra": (29, "Cumulative extra cost vs current dues"),
     "extra": (30, "Extra vs current dues, with assessment (per unit per year)"),
     "target": (31, "Percent-funded target (this scenario)"),
+    "target_balance": (
+        32,
+        "Target balance – the target × Fully Funded Balance (start of next year)",
+    ),
     "mode": (33, "How dues are set"),
     "first": (34, "First-year dues (grown dues only)"),
     "rate": (35, "Yearly dues increase (grown dues only)"),  # per year, from the list below

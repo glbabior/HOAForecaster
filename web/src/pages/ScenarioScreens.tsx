@@ -701,7 +701,7 @@ const FACTS: { title: string; facts: Fact[] }[] = [
       {
         key: "target",
         label: "Percent-funded target",
-        hint: "The share of the Fully Funded Balance the board aims to hold – drawn as the target line on charts",
+        hint: "The share of the Fully Funded Balance the board aims to hold – drawn on the charts in dollars, as the target balance",
         example: "e.g. Reserve study recommendation",
         unit: "%",
       },

@@ -21,7 +21,7 @@ from opentelemetry.context import Context
 
 from hoa_app import api as api_module
 from hoa_app.api import STOP_HEADER, TOKEN_HEADER, TOKEN_PLACEHOLDER, create_app
-from hoa_engine import project_from_dict, project_to_dict
+from hoa_engine import project_from_dict, project_to_dict, run
 from hoa_store.store import ProjectStore
 from hoa_workbook.export import export_workbook
 
@@ -404,6 +404,22 @@ def test_download_names_survive_any_project_name() -> None:
 
 def test_dollar_axis_is_none_without_scenarios() -> None:
     assert api_module.dollar_axis(DEMO, []) is None
+
+
+def test_dollar_axis_reaches_every_dollar_line_the_balance_chart_draws() -> None:
+    # a Fully Funded Balance ten times the demo's, so the target balance is the tallest line
+    big = {y: v * 10 for y, v in DEMO.facts.ffb.items()}
+    project = replace(DEMO, facts=replace(DEMO.facts, ffb=big))
+    names = [s.name for s in project.scenarios]
+    low, high = api_module.dollar_axis(project, names) or (None, None)
+    years = [y for s in project.runnable_scenarios() for y in run(s).years]
+    assert max(y.target_balance for y in years) > max(y.ending_balance for y in years)
+    for y in years:
+        for v in (y.expenses, y.total_from_owners, y.ending_balance, y.target_balance):
+            assert low is not None and high is not None and low <= v <= high
+    assert high == max(
+        max(y.expenses, y.total_from_owners, y.ending_balance, y.target_balance) for y in years
+    )
 
 
 # ---------------------------------------------------------------- the front end

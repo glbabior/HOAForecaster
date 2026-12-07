@@ -181,11 +181,11 @@ Dues and Special assessments show key results beside the inputs – the lowest b
 The year-by-year Plan table, the same figures as a scenario's sheet in the workbook, in two parts.
 
 - **Headline figures** – dues per unit per month, the special assessment per unit, operating and reserve expenses, the ending reserve balance, percent funded, the owner's dues for the year and "Below cushion ($75,000)?" – named with the project's cushion.
-- **Details** (click to open) – total dues collected, the reserve contribution from dues, the assessment to reserves, the total from owners, interest, the starting balance, next year's Fully Funded Balance, "Meets target (60.0% funded)?", "Needs owner vote?", "Operating shortfall?", the owner's dues and assessment together, the increase over current dues, the running totals and the target.
+- **Details** (click to open) – total dues collected, the reserve contribution from dues, the assessment to reserves, the total from owners, interest, the starting balance, next year's Fully Funded Balance, "Meets target (60.0% funded)?", "Needs owner vote?", "Operating shortfall?", the owner's dues and assessment together, the increase over current dues, the running totals, the target and the target balance.
 
 Dues and assessments are shaded like the spreadsheet's blue-on-yellow inputs. LOW, a needed owner vote and an operating shortfall are shaded as warnings. "Meets target?" shows yes in green and no plainly – not yet reaching the target is normal for years. Hover over a year's operating or reserve expenses to see the lines behind it, or click the figure to list them with their sources. Download CSV saves every row of both tables.
 
-Below the table are two charts – expenses, dues, the reserve balance and percent funded, and owner cost per unit (dues and any assessment as separate lines) with percent funded. The target is the dashed line. Hover for a year's values.
+Below the table are two charts – expenses, dues, the reserve balance and percent funded, and owner cost per unit (dues and any assessment as separate lines) with percent funded. On the first, the dashed line is the target balance – the target's share of next year's Fully Funded Balance, so the balance a year must reach to meet the target. It depends only on the target and the Fully Funded Balance, so dues and assessments never move it. While the Fully Funded Balance is above zero, a year meets the target where the balance line is on or above it. In the demo's Two-part assessment, the 2029 balance of $409,727 falls just short of the $411,000 target balance (60% of $685,000), and the 2030 balance of $460,888 clears that year's $427,200. On the second chart, the dashed line is the target as a percentage, beside percent funded. Hover for a year's values.
 
 #### Dues
 
@@ -238,7 +238,7 @@ A scenario with problems in its inputs is left out, and the page names it.
 
 ### Charts
 
-Charts stacks the first chart of each chosen scenario – reserve expenses, dues and assessments collected, the year-end balance and percent funded with the dashed target line. Every chart uses the same dollar scale, so the scenarios compare at a glance. When the scenarios cover different years, they share one year axis and each is drawn over its own years.
+Charts stacks the first chart of each chosen scenario – reserve expenses, dues and assessments collected, the year-end balance with the dashed target balance, and percent funded. Every chart uses the same dollar scale, so the scenarios compare at a glance. When the scenarios cover different years, they share one year axis and each is drawn over its own years.
 
 Hover for a year's values. Each chart has Download PNG, and Print prints the page.
 

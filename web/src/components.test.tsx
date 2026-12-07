@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { BALANCE_LEGEND, OWNER_LEGEND, balanceChartDollars } from "./components/charts";
 import { PlanTable } from "./components/PlanTable";
 import { printAs } from "./print";
 import { ScenarioPicker } from "./components/ScenarioPicker";
@@ -46,6 +47,7 @@ function year(y: number, change: Partial<YearResult> = {}): YearResult {
     ffb_next: "634000",
     percent_funded: "0.3328",
     target: "0.6",
+    target_balance: "380400",
     low_flag: false,
     target_met: false,
     needs_vote: true,
@@ -86,14 +88,17 @@ describe("the plan table", () => {
       "Owner cost – dues per year",
       "Below cushion?",
     ]);
-    // the rest of the spec's 23 rows, in its order, in the details beneath
+    // the rest of the spec's 24 rows, in its order, in the details beneath
     const details = screen.getByRole("table", { name: "Dues only – year by year – details" });
     const more = within(details)
       .getAllByRole("rowheader")
       .map((h) => h.textContent);
     expect(more[0]).toBe("Total dues collected");
-    expect(more.at(-1)).toBe("Percent-funded target");
-    expect(rows.length + more.length).toBe(23);
+    expect(more.slice(-2)).toEqual([
+      "Percent-funded target",
+      "Target balance (target × next year's fully funded balance)",
+    ]);
+    expect(rows.length + more.length).toBe(24);
   });
 
   it("names the scenario's cushion and target in their rows", () => {
@@ -121,8 +126,8 @@ describe("the plan table", () => {
         expect(labels[0]).toBe("Year");
         expect(labels[1]).toBe("Dues per unit per month");
         expect(labels[3]).toBe("Total dues collected"); // the spec's order, not the screen's
-        expect(labels.at(-1)).toBe("Percent-funded target");
-        expect(labels).toHaveLength(24);
+        expect(labels.at(-1)).toBe("Target balance (target × next year's fully funded balance)");
+        expect(labels).toHaveLength(25);
         done();
       }),
     );
@@ -324,6 +329,27 @@ describe("errors", () => {
   it("are shown even with no list of problems", () => {
     render(<ErrorBanner error={new Error("the project was saved elsewhere")} />);
     expect(screen.getByRole("alert").textContent).toBe("The project was saved elsewhere");
+  });
+});
+
+describe("the charts' target", () => {
+  it("draws the target in dollars beside the balance, never as a percentage over it", () => {
+    const target = BALANCE_LEGEND.find((e) => e.key === "target_balance");
+    expect(target).toMatchObject({ axis: "money", name: "Target balance" });
+    expect(target?.dash).toBeTruthy();
+    // the percent axis holds percent funded alone, so the balance is never read against it
+    expect(BALANCE_LEGEND.filter((e) => e.axis === "pct").map((e) => e.key)).toEqual(["pf"]);
+  });
+
+  it("keeps the percentage target beside percent funded on the owner-cost chart", () => {
+    expect(OWNER_LEGEND.filter((e) => e.axis === "pct").map((e) => e.key)).toEqual([
+      "pf",
+      "target",
+    ]);
+  });
+
+  it("puts every dollar line of the balance chart in the shared scale", () => {
+    expect(balanceChartDollars(year(2027))).toEqual([14000, 187200, 210975, 380400]);
   });
 });
 

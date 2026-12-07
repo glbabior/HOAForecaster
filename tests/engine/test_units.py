@@ -33,6 +33,7 @@ from hoa_engine import (
     run,
     scenario_from_dict,
     scenario_to_dict,
+    with_expenses,
 )
 from hoa_engine.dues import resolve_dues
 from hoa_engine.model import current_adoption
@@ -136,6 +137,87 @@ def test_operating_shortfall_is_flagged_and_not_taken_from_reserves() -> None:
 def test_zero_ffb_gives_zero_percent_funded() -> None:
     ffb = {y: D(0) for y in range(2030, 2036)}
     assert on(baseline(ffb=ffb), rate("200", "0")).years[0].percent_funded == 0
+
+
+def test_target_balance_is_the_target_share_of_next_years_ffb() -> None:
+    ffb = {y: D(200000 + 10000 * (y - 2030)) for y in range(2030, 2036)}
+    years = on(baseline(ffb=ffb, target=D("0.6")), rate("200", "0")).years
+    assert [y.target_balance for y in years] == [D("0.6") * ffb[y.year + 1] for y in years]
+    assert years[0].target_balance == D(126000)  # 60% of 2031's 210 000
+
+
+def test_the_target_is_met_exactly_when_the_balance_reaches_the_target_balance() -> None:
+    for dues in ("50", "200", "2000"):
+        for y in on(baseline(), rate(dues, "0")).years:
+            assert y.target_met == (y.ending_balance >= y.target_balance)
+
+
+def test_the_target_balance_does_not_move_with_funding() -> None:
+    low = on(baseline(), rate("50", "0")).years
+    high = on(baseline(), rate("2000", "0")).years
+    assert [y.ending_balance for y in low] != [y.ending_balance for y in high]
+    assert [y.target_balance for y in low] == [y.target_balance for y in high]
+
+
+def test_a_negative_balance_never_meets_the_target() -> None:
+    ffb = {y: D(0) if y == 2032 else D(200000) for y in range(2030, 2036)}
+    years = on(baseline(starting_balance=D(1000), ffb=ffb), explicit([0, 0, 0, 0, 0])).years
+    y2031, y2032 = years[1], years[2]
+    assert y2031.ending_balance == D("-14979.90")  # 1 010 + 10.10 interest - 16 000
+    assert y2031.target_balance == 0 and not y2031.target_met  # 2032's FFB is 0
+    assert y2032.ending_balance == D("-14979.90")  # no interest while negative
+    assert y2032.target_balance == D(100000) and not y2032.target_met
+
+
+def _demo_years(project: Project, name: str) -> dict[int, Any]:
+    scenario = next(s for s in project.scenarios if s.name == name)
+    return {y.year: y for y in run(project.runnable(scenario)).years}
+
+
+def test_the_demo_target_balances_worked_by_hand() -> None:
+    # from the math audit of December 6, 2026 – the target × next year's Fully Funded Balance
+    project = project_from_dict(json.loads(DEMO.read_text(encoding="utf-8")))
+    dues_only = _demo_years(project, "Dues only")
+    assert [dues_only[y].target_balance for y in (2027, 2029, 2042)] == [
+        D(380400),
+        D(411000),
+        D(684000),
+    ]
+    # the adopted plan runs on its frozen facts – a lower target balance, a higher balance
+    adopted = _demo_years(project, "Adopted – two-part assessment")
+    assert [adopted[y].target_balance for y in (2027, 2029, 2042)] == [
+        D(371400),
+        D(390000),
+        D(675000),
+    ]
+    assert adopted[2029].ending_balance.quantize(D("0.01")) == D("399942.85")
+    assert adopted[2029].target_met
+    two_part = _demo_years(project, "Two-part assessment")[2029]
+    assert two_part.target_balance == D(411000)
+    assert two_part.ending_balance.quantize(D("0.01")) == D("409727.42")
+    assert not two_part.target_met
+
+
+def test_the_demo_target_balance_on_a_worked_out_ffb() -> None:
+    project = project_from_dict(json.loads(DEMO.read_text(encoding="utf-8")))
+    worked = next(s for s in project.expense_sets if s.name == "Worked out from useful lives")
+    project = replace(project, facts=with_expenses(project.facts, worked))
+    years = _demo_years(project, "Dues only")
+    cents = D("0.01")
+    assert years[2031].target_balance.quantize(cents) == D("57185.55")  # 60% of 95 309.26
+    assert years[2031].ending_balance.quantize(cents) == D("57739.07")
+    assert years[2031].target_met
+    assert years[2037].target_balance.quantize(cents) == D("119334.31")
+    assert years[2037].ending_balance.quantize(cents) == D("108899.39")
+    assert not years[2037].target_met
+    assert years[2042].target_balance.quantize(cents) == D("163885.45")
+
+
+def test_zero_ffb_gives_a_zero_target_balance_that_is_never_met() -> None:
+    ffb = {y: D(0) for y in range(2030, 2036)}
+    year = on(baseline(ffb=ffb), rate("200", "0")).years[0]
+    assert year.target_balance == 0
+    assert not year.target_met  # percent funded is 0 then (spec 6), so the target is not met
 
 
 def test_needs_vote_on_dues_jump_from_current_dues() -> None:

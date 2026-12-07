@@ -94,6 +94,11 @@ const ROWS: Row[] = [
   { label: "Cumulative owner cost", value: (y) => y.cumulative_owner_cost, kind: "money" },
   { label: "Cumulative extra cost", value: (y) => y.cumulative_extra, kind: "money" },
   { label: "Percent-funded target", value: (y) => y.target, kind: "percent" },
+  {
+    label: "Target balance (target × next year's fully funded balance)",
+    value: (y) => y.target_balance,
+    kind: "money",
+  },
 ];
 
 function cell(row: Row, y: YearResult): { text: string; csv: string; className: string } {

@@ -72,7 +72,7 @@ These are the project's, used by every scenario that is not an adopted plan (sec
 | 9 | Number of units | integer | Assessments and dues are per unit, equal shares (v1) |
 | 10 | Current dues per unit per month | currency | The "no change" reference for extra-cost measures |
 | 11 | Minimum working cushion | currency | Year-end balance below this is flagged LOW |
-| 12 | Percent-funded target | percent | Default 70%. Drawn as the target line on charts |
+| 12 | Percent-funded target | percent | Default 70%. Drawn on the charts – in dollars, as the target balance, on chart 1; as a percentage on chart 2 (7.5) |
 | 13 | Governance limits (optional) | percent, percent | Max dues increase per year without an owner vote (default 20%); max special assessment as a share of the annual budget without a vote (default 5%). Used only for warnings |
 
 Validation – FFB present for every year from the start year to end year + 1 (unless it is worked out), a useful life of at least 1 year, rates between 0 and 50% (each expense line's own rate too), currency non-negative, units ≥ 1.
@@ -216,6 +216,7 @@ ffb_next            = FFB for year + 1 (typed, or worked out – section 4.2)
 percent_funded      = ending_balance / ffb_next
 low_flag            = ending_balance < cushion
 target_met          = percent_funded ≥ target
+target_balance      = target × ffb_next   (the balance the target asks for – met when ending_balance reaches it, unless ffb_next is 0)
 owner_dues_year     = dues_per_unit_per_month × 12
 owner_cost_year     = owner_dues_year + assessment_per_unit
 extra_vs_current    = (dues_per_unit_per_month − current_dues) × 12 + assessment_per_unit
@@ -270,7 +271,7 @@ In the hosted version, which of these screens' actions each person can use follo
 
 A year-by-year table, years as columns, with these rows in this order – on screen the headline rows (dues per unit per month, special assessment per unit, operating expenses, reserve expenses, ending reserve balance, percent funded, owner cost – dues per year, below cushion?) come first – an owner's dues and any assessment so on separate lines – in a table of their own and the rest follow in a details table, each collapsible; a CSV of the table keeps this order –
 
-dues per unit per month · special assessment per unit · total dues collected · operating expenses · reserve contribution from dues · special assessment to reserves · total collected from owners · interest earned · reserve expenses · starting reserve balance · **ending reserve balance** · fully funded balance (start of next year) · **percent funded** · below cushion? · meets target? · needs owner vote? · operating shortfall? · owner cost – dues per year · owner cost – dues + assessment · increase vs current dues · cumulative owner cost · cumulative extra cost · percent-funded target.
+dues per unit per month · special assessment per unit · total dues collected · operating expenses · reserve contribution from dues · special assessment to reserves · total collected from owners · interest earned · reserve expenses · starting reserve balance · **ending reserve balance** · fully funded balance (start of next year) · **percent funded** · below cushion? · meets target? · needs owner vote? · operating shortfall? · owner cost – dues per year · owner cost – dues + assessment · increase vs current dues · cumulative owner cost · cumulative extra cost · percent-funded target · target balance (the target × the fully funded balance, start of next year).
 
 Input rows visually distinct (the spreadsheet uses blue on yellow). LOW and "no"/"yes" flags colour-coded. The two charts (7.5) below the table. Expense lines for a year visible on hover or expand (the free-text descriptions) – the operating lines under operating expenses, the reserve lines under reserve expenses.
 
@@ -287,7 +288,7 @@ Input rows visually distinct (the spreadsheet uses blue on yellow). LOW and "no"
 
 Two charts per scenario, over the whole horizon –
 
-1. **Expenses, dues and reserve balance** – lines for reserve expenses (year), dues + assessments collected (year, all units) and year-end reserve balance on the left dollar axis; percent funded as a line and the target as a dashed horizontal line on the right 0–100% axis.
+1. **Expenses, dues and reserve balance** – lines for reserve expenses (year), dues + assessments collected (year, all units), year-end reserve balance and the target balance – the target × next year's Fully Funded Balance, the balance a year must reach to meet the target – as a dashed line, on the left dollar axis; percent funded as a line on the right 0–100% axis. The target is drawn in dollars because, as a dashed line on the percent axis, it was read against the balance and seemed to move with income – while the Fully Funded Balance is above zero, a year meets the target where the balance line is on or above the target balance line. Decided (December 6, 2026) – Gregory chose to draw it on the dollar axis at the target's share of each year's Fully Funded Balance. Recommended – the Plan table's and the workbook's target balance row, which the charts draw from; the owner-cost chart (2) keeping the target as a percentage, beside percent funded on the same axis.
 2. **Owner cost** – dues per unit per year and special assessment per unit, as separate lines, on the left axis; percent funded and the target line on the right.
 
 Charts view (the equivalent of the Charts tab) – chart 1 for each selected scenario, stacked with a shared year axis and the same dollar scale across scenarios so they compare visually (when scenarios cover different years, the shared axis runs over every year any of them covers, each drawn over its own years); the same scenario multi-select as Compare. Hover shows the year's values. Each chart downloadable as PNG.

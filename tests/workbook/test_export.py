@@ -51,6 +51,7 @@ from hoa_workbook.layout import (
     PLAN_FIRST_COL,
     PLAN_OPERATING_LABEL,
     PLAN_RESERVE_LABEL,
+    PLAN_ROWS,
     PROJECT,
     PROJECT_EXPENSES_HEADING,
     PROJECT_FACTS_HEADING,
@@ -722,6 +723,56 @@ def test_every_chart_axis_states_whether_it_is_shown() -> None:
         assert xml.count("<c:delete") == xml.count("<c:catAx>") + xml.count("<c:valAx>")
 
 
+def _series_rows(chart: Any) -> list[tuple[int, bool]]:
+    """Each series' Plan row and whether it is dashed."""
+    out = []
+    for s in chart.series:
+        ref = s.val.numRef.f
+        out.append(
+            (int(re.search(r"\$(\d+)$", ref)[1]), s.graphicalProperties.line.dashStyle == "dash")
+        )
+    return out
+
+
+def test_the_balance_chart_draws_the_target_in_dollars_on_the_dollar_axis() -> None:
+    wb = build_workbook(DEMO)
+    for sheet in ("Dues only", "Charts"):
+        balance = wb[sheet]._charts[0]
+        dollars, percent = balance._charts
+        # the target balance is a dashed dollar line beside the balance; the percent axis holds
+        # percent funded alone, so the balance is never read against a percentage
+        assert (ROW["target_balance"], True) in _series_rows(dollars), sheet
+        assert _series_rows(percent) == [(ROW["pf"], False)], sheet
+    # the owner-cost chart has no balance to misread – the target stays beside percent funded
+    owner = wb["Dues only"]._charts[1]
+    assert _series_rows(owner._charts[1]) == [(ROW["pf"], False), (ROW["target"], True)]
+
+
+def test_an_older_workbook_without_the_target_balance_row_still_imports() -> None:
+    def older(wb: openpyxl.Workbook) -> None:
+        for ws in wb.worksheets:
+            if ws.cell(ROW["target_balance"], 1).value == PLAN_ROWS["target_balance"][1]:
+                for c in range(1, ws.max_column + 1):
+                    ws.cell(ROW["target_balance"], c).value = None
+
+    again = read_workbook(_broken(older))
+    assert [s.name for s in again.scenarios] == [s.name for s in DEMO.scenarios]
+    for before, after in zip(DEMO.scenarios, again.scenarios, strict=True):
+        assert run(DEMO.runnable(before)).summary == run(again.runnable(after)).summary
+
+
+def test_a_note_worded_like_the_target_balance_row_is_not_taken_for_it() -> None:
+    def older_with_note(wb: openpyxl.Workbook) -> None:
+        ws = wb["Two-part assessment"]
+        for c in range(1, ws.max_column + 1):
+            ws.cell(ROW["target_balance"], c).value = None
+        ws.cell(ASSESS_FIRST_ROW, 1).value = PLAN_ROWS["target_balance"][1]
+
+    again = read_workbook(_broken(older_with_note))
+    plan = next(s for s in again.scenarios if s.name == "Two-part assessment")
+    assert plan.assessments[0].note == PLAN_ROWS["target_balance"][1]
+
+
 @pytest.mark.parametrize(
     ("low", "high", "expected"),
     [
@@ -1037,6 +1088,7 @@ def test_a_sheet_from_before_periods_reads_its_one_rate() -> None:
     [
         ("Dues only", "dues", "pin that year's dues"),
         ("Dues only", "end", "change the inputs it is calculated from"),
+        ("Dues only", "target_balance", "change the inputs it is calculated from"),
         ("Hold then catch up", "sa", "change the inputs"),
     ],
 )

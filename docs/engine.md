@@ -166,7 +166,8 @@ needs_vote          = (see below)
 operating_shortfall = total_dues < operating
 owner_cost_year     = owner_dues_year + assessment_per_unit
 extra_vs_current    = dues_increase_vs_current + assessment_per_unit
-target              = the percent-funded target, repeated each year for charts
+target              = the percent-funded target, repeated each year
+target_balance      = target × ffb_next – the balance that meets the target; when ffb_next is 0 it is 0, but percent funded is 0 too, so the target is not met whatever the balance
 ```
 
 Each year's result also carries its operating lines and its reserve lines (`operating_lines`, `expense_lines`), each with its amount for that year, so a screen can show what made up the year's operating and reserve expenses.
@@ -584,6 +585,7 @@ Some of the formulas and open choices show up directly in these figures.
 - Hold then catch up has operating shortfalls in 2027 and 2028, when dues do not cover operating expenses. It needs votes in 2029 (a 28.3% rise) and 2033 (its assessment). Its balance goes negative – 2032 starts at -$51,170.04, so it earns no interest that year – and its percent funded at the end of 2035 is negative too.
 - Steady increase keeps cents, so its 2030 dues are the unrounded $640 × 1.042³ = $724.07429632.
 - Stepped increases shows periods, a pin and half-up rounding – see [step 2](#step-2--the-dues-path).
+- The target balance is the same in every scenario on the project's facts – $380,400 in 2027 (60% of the study's $634,000 for the start of 2028), rising to $684,000 in 2042 – because it comes from the target and the Fully Funded Balance alone. The adopted plan's frozen figures give $371,400 in 2027. Two-part assessment's 2029 balance, $409,727.42, is just under that year's $411,000 (59.81% funded), and its 2030 balance, $460,887.52, is over $427,200 – the year it first meets the target.
 
 Loading a set changes every scenario but the adopted plan. Under "Worked out from useful lives", Dues only's Fully Funded Balance at the start of 2027 is $234,170.80 – the repaint $43,987.50 (4 of 8 years, at $85,000 × 1.035), the gutters $3,105.00 (2 of 3 years), the 2029 study total $130,691.50 (28 of 30 years, already in 2029 dollars, so moved back two years), the railings $19,126.80 (21 of 25 years) and the boiler $37,260.00 (12 of 20 years). The clubhouse roof, due in 2050 with a 10-year life, is not yet in service and counts 0. Its balances do not change, its percent funded at the end of 2042 is 96.79%, and it first meets the target in 2027. Under "Expenses from Insurance shock" its balance falls to -$219,839.98 by the end of 2042, and under "Older study, in 2024 dollars" its lowest balance is $47,947.93 in 2031 – its reserve costs grow from 2024, two years more. These figures were worked out with the engine for this page – `expected.json` covers only the expenses as loaded, and no test holds these.
 

@@ -742,6 +742,8 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
             ),
             "extra": (f"={D['increase']}+{D['sa']}", CUR, BLACK),
             "target": (f"={ref['target']}", PCT, BLACK),
+            # the balance meets the target when it reaches this – drawn in dollars on chart 1
+            "target_balance": (f"={ref['target']}*{D['ffb']}", CUR, BLACK),
         }
         for key, (formula, fmt, color) in formulas.items():
             _formula(ws[D[key]], formula, fmt, color=color, bold=key in ("end", "pf"))

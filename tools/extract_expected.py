@@ -45,6 +45,7 @@ PLAN_ROWS = [
     ("Cumulative owner cost", "cumulative_owner_cost"),
     ("Cumulative extra cost", "cumulative_extra"),
     ("Extra vs current dues", "extra_vs_current"),
+    ("Target balance", "target_balance"),
 ]
 FLAG_TRUE = {
     "low_flag": "LOW",

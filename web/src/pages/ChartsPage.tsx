@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 
 import { Loading, ProjectNav, useProject } from "../App";
 import { api } from "../api";
-import { BALANCE_LEGEND, BalanceChart, ChartFrame, balanceSummary } from "../components/charts";
+import {
+  BALANCE_LEGEND,
+  BalanceChart,
+  ChartFrame,
+  balanceChartDollars,
+  balanceSummary,
+} from "../components/charts";
 import { ScenarioPicker } from "../components/ScenarioPicker";
 import { ErrorBanner } from "../components/ui";
-import { num } from "../decimal";
 import { sharedGrid } from "../scale";
 import type { ProjectResults, ScenarioResult } from "../types";
 
@@ -28,9 +33,7 @@ export function ChartsPage() {
       const o = results.scenarios[n];
       return o && "result" in o ? [[n, o.result] as [string, ScenarioResult]] : [];
     });
-  const values = shown.flatMap(([, r]) =>
-    r.years.flatMap((y) => [num(y.expenses), num(y.total_from_owners), num(y.ending_balance)]),
-  );
+  const values = shown.flatMap(([, r]) => r.years.flatMap(balanceChartDollars));
   const grid = values.length ? sharedGrid(Math.min(...values), Math.max(...values)) : undefined;
   const allYears = shown.flatMap(([, r]) => r.years.map((y) => y.year));
   const spans = new Set(shown.map(([, r]) => `${r.years[0]?.year}–${r.years.at(-1)?.year}`));
@@ -51,7 +54,8 @@ export function ChartsPage() {
       </div>
       <p className="hint">
         Every chart uses the same dollar scale, so the scenarios compare at a glance. Dollar lines
-        on the left axis; percent funded and the target on the right. Hover for a year's values.
+        on the left axis – the dashed one is the target balance, the balance that meets the
+        percent-funded target – and percent funded on the right. Hover for a year's values.
       </p>
       {shown.map(([n, r]) => (
         <ChartFrame

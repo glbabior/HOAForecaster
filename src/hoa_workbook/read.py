@@ -275,20 +275,31 @@ def _summed_rows(formula: Any, what: str) -> range:
     return range(int(match[1]), int(match[2]) + 1)
 
 
+# rows only drawn from, never read – a workbook from before them still imports
+_OPTIONAL_ROWS = {"target_balance"}
 # a Plan sheet's name, description and note above its rows, never read as labels
 _TITLE_ROWS = 3
 
 
 def _plan_rows(ws: Worksheet) -> dict[str, int]:
     """Plan rows by label, so a row a board member inserts moves nothing out of reach. A sheet
-    exported before yearly increases had periods has its one rate under the old label."""
+    exported before yearly increases had periods has its one rate under the old label, and one
+    exported before the target balance row has none – nothing is read from it, and it counts
+    only between the target row and the dues settings, where the export puts it."""
     rows = _first_rows(ws, _TITLE_ROWS)
     if OLD_RATE_LABEL in rows and PLAN_ROWS["rate"][1] not in rows:
         rows[PLAN_ROWS["rate"][1]] = rows[OLD_RATE_LABEL]
-    missing = [label for _, label in PLAN_ROWS.values() if label not in rows]
+    missing = [
+        label
+        for key, (_, label) in PLAN_ROWS.items()
+        if label not in rows and key not in _OPTIONAL_ROWS
+    ]
     if missing:
         raise WorkbookFormatError(f"{ws.title} is missing the row '{missing[0]}'")
-    return {key: rows[label] for key, (_, label) in PLAN_ROWS.items()}
+    found = {key: rows[label] for key, (_, label) in PLAN_ROWS.items() if label in rows}
+    if not found["target"] < found.get("target_balance", 0) < found["mode"]:
+        found.pop("target_balance", None)  # a note worded like it, lower down
+    return found
 
 
 def _is_plan(ws: Worksheet, shared: bool) -> bool:
@@ -577,7 +588,7 @@ def _scenario(ws: Worksheet, project: dict[str, Any] | None) -> dict[str, Any]:
 
     old_rate = OLD_RATE_LABEL in _first_rows(ws, _TITLE_ROWS)
     grown = ["dues", "grown"] + ([] if old_rate else ["rate"])
-    calculated = _CALCULATED + (grown if mode == MODE_GROWN else [])
+    calculated = [k for k in _CALCULATED + (grown if mode == MODE_GROWN else []) if k in row]
     for key in calculated:
         for y, c in years.items():
             if not _is_formula(at(key, c)):

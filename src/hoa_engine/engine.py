@@ -37,6 +37,7 @@ class YearResult:
     ffb_next: Decimal
     percent_funded: Decimal
     target: Decimal
+    target_balance: Decimal  # the target's share of next year's FFB – met when reached
     low_flag: bool
     target_met: bool
     needs_vote: bool
@@ -207,6 +208,7 @@ def project_years(b: Facts, s: Scenario, ffb: dict[int, Decimal]) -> tuple[YearR
                 ffb_next=ffb_next,
                 percent_funded=percent_funded,
                 target=b.target,
+                target_balance=b.target * ffb_next,
                 low_flag=ending < b.cushion,
                 target_met=percent_funded >= b.target,
                 needs_vote=_needs_vote(b, dues, prior_dues, assessment, operating + contribution),
