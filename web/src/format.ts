@@ -33,6 +33,18 @@ export function dues(value: string | null | undefined): string {
   return Number.isInteger(n) ? whole.format(n) : cents.format(n);
 }
 
+const shareFormat = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
+/** A target as a share – "70%", or "62.6%" when it has a tenth – rounded as `percent` is,
+ * so a legend and the Plan table's label always agree. */
+export function share(value: string | null | undefined): string {
+  const n = num(value);
+  return Number.isNaN(n) ? "–" : shareFormat.format(n);
+}
+
 export function percent(value: string | null | undefined): string {
   const n = num(value);
   return Number.isNaN(n) ? "–" : pct.format(n);

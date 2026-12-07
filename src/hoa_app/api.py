@@ -158,14 +158,20 @@ def _project_run(project: Project) -> dict[str, Any]:
 
 
 def dollar_axis(project: Project, names: list[str]) -> tuple[Decimal, Decimal] | None:
-    """The shared dollar range for the Charts sheet – expenses, collections, balances and the
-    target balance, every dollar line chart 1 draws."""
+    """The shared dollar range for the Charts sheet – expenses, collections, balances, the
+    Fully Funded Balance and the target balance, every dollar line chart 1 draws."""
     values: list[Decimal] = []
     for s in project.runnable_scenarios():
         if s.name in names:
             try:
                 for y in run(s).years:
-                    values += [y.expenses, y.total_from_owners, y.ending_balance, y.target_balance]
+                    values += [
+                        y.expenses,
+                        y.total_from_owners,
+                        y.ending_balance,
+                        y.ffb_next,
+                        y.target_balance,
+                    ]
             except InvalidInputs:
                 return None
     return (min(values), max(values)) if values else None

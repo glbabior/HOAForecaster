@@ -9,7 +9,7 @@ import subprocess
 import zipfile
 from dataclasses import fields, replace
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -254,11 +254,17 @@ def _projects() -> list[Any]:
             ),
             id="worked",
         ),
+        pytest.param(_odd_targets(), id="half-tenth target"),
     ]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
         out.append(pytest.param(_load(Path(data_dir) / "fixtures" / "project.json"), id="private"))
     return out
+
+
+def _odd_targets() -> Project:
+    """The demo with a target on a half-tenth of a percent – the legends' rounding."""
+    return replace(DEMO, facts=replace(FACTS, target=D("0.6255")), scenarios=DEMO.scenarios[:3])
 
 
 def _libreoffice() -> bool:
@@ -286,6 +292,17 @@ def test_exported_workbook_recalculates_to_the_engines_figures(
     for s in project.runnable_scenarios():
         problems += [f"{s.name} {p}" for p in mismatches(run(s), expected["scenarios"][s.name])]
     assert not problems, "\n".join(problems)
+    # the target balance's legend, worked out by the sheet from its own target
+    legends = openpyxl.load_workbook(workbook, data_only=True)
+    for s in project.runnable_scenarios():
+        assert s.facts is not None
+        ws = next(w for w in legends.worksheets if w["A1"].value == s.name)
+        # rounded half up, as Excel and LibreOffice round
+        share = str((s.facts.target * 100).quantize(D("0.1"), ROUND_HALF_UP)).removesuffix(".0")
+        assert ws.cell(ROW["target_balance"], 2).value == (
+            f"Target balance ({share}% of fully funded)"
+        ), s.name
+        assert ws.cell(ROW["target"], 2).value == f"Target ({share}% of full funding)", s.name
     # a worked-out Fully Funded Balance, every year the screen shows – the start year too – on
     # the Expenses sheet, or below an adopted plan's charts
     wb = openpyxl.load_workbook(workbook, data_only=True)
@@ -742,10 +759,23 @@ def test_the_balance_chart_draws_the_target_in_dollars_on_the_dollar_axis() -> N
         # the target balance is a dashed dollar line beside the balance; the percent axis holds
         # percent funded alone, so the balance is never read against a percentage
         assert (ROW["target_balance"], True) in _series_rows(dollars), sheet
+        # and the Fully Funded Balance the percentages are a share of
+        assert (ROW["ffb"], False) in _series_rows(dollars), sheet
         assert _series_rows(percent) == [(ROW["pf"], False)], sheet
+        assert percent.series[0].tx.v == "Percent of full funding"
+        # the target balance's legend names the sheet's own target, so it follows an edit
+        target = next(
+            s for s in dollars.series if s.val.numRef.f.endswith(f"${ROW['target_balance']}")
+        )
+        assert target.tx.strRef.f == f"'Dues only'!$B${ROW['target_balance']}"
+    ws = wb["Dues only"]
+    assert ws.cell(ROW["target_balance"], 2).value.startswith('="Target balance ("&')
     # the owner-cost chart has no balance to misread – the target stays beside percent funded
     owner = wb["Dues only"]._charts[1]
     assert _series_rows(owner._charts[1]) == [(ROW["pf"], False), (ROW["target"], True)]
+    # named, as the target balance is, from the sheet's own target
+    assert owner._charts[1].series[1].tx.strRef.f == f"'Dues only'!$B${ROW['target']}"
+    assert ws.cell(ROW["target"], 2).value.startswith('="Target ("&')
 
 
 def test_an_older_workbook_without_the_target_balance_row_still_imports() -> None:

@@ -13,7 +13,7 @@ import {
 
 import { saveFile } from "../api";
 import { num } from "../decimal";
-import { money, percent } from "../format";
+import { money, percent, share } from "../format";
 import type { Grid } from "../scale";
 import type { ScenarioResult, YearResult } from "../types";
 import { DownloadIcon } from "./ui";
@@ -27,6 +27,7 @@ const COLOURS = {
   balance: "#5d8c32",
   pf: "#7d5fa6",
   target: "#808080",
+  ffb: "#2f8f9d",
 };
 
 export interface LegendEntry {
@@ -39,51 +40,75 @@ export interface LegendEntry {
   axis: "money" | "pct";
 }
 
-// The target is drawn in dollars beside the balance it is measured against – a year meets it
-// where the balance line is on or above it. As a percentage on the right axis it was read
-// against the balance, and seemed to move with income.
-export const BALANCE_LEGEND: LegendEntry[] = [
-  { key: "expenses", name: "Reserve expenses", colour: COLOURS.expenses, axis: "money" },
-  {
-    key: "owners",
-    name: "Dues + assessments collected",
-    colour: COLOURS.owners,
-    axis: "money",
-  },
-  { key: "balance", name: "Year-end reserve balance", colour: COLOURS.balance, axis: "money" },
-  {
-    key: "target_balance",
-    name: "Target balance",
-    colour: COLOURS.target,
-    dash: "8 5",
-    axis: "money",
-  },
-  { key: "pf", name: "Percent funded", colour: COLOURS.pf, dash: "2 3", axis: "pct" },
-];
+const PERCENT_FUNDED = "Percent of full funding";
 
-export const OWNER_LEGEND: LegendEntry[] = [
-  { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
-  {
-    key: "assessment",
-    name: "Special assessment per unit",
-    colour: COLOURS.assessment,
-    axis: "money",
-  },
-  { key: "pf", name: "Percent funded", colour: COLOURS.pf, dash: "2 3", axis: "pct" },
-  {
-    key: "target",
-    name: "Percent-funded target",
-    colour: COLOURS.target,
-    dash: "8 5",
-    axis: "pct",
-  },
-];
+/** Chart 1's lines. The target is drawn in dollars beside the balance it is measured against,
+ * with the Fully Funded Balance it is a share of – a year meets it where the balance line is on
+ * or above it. As a percentage on the right axis it was read against the balance, and seemed to
+ * move with income. Its name gives the scenario's target. */
+export function balanceLegend(target: string): LegendEntry[] {
+  return [
+    { key: "expenses", name: "Reserve expenses", colour: COLOURS.expenses, axis: "money" },
+    {
+      key: "owners",
+      name: "Dues + assessments collected",
+      colour: COLOURS.owners,
+      axis: "money",
+    },
+    { key: "balance", name: "Year-end reserve balance", colour: COLOURS.balance, axis: "money" },
+    {
+      key: "ffb_next",
+      name: "Fully Funded Balance (start of next year)",
+      colour: COLOURS.ffb,
+      axis: "money",
+    },
+    {
+      key: "target_balance",
+      name: `Target balance (${share(target)} of fully funded)`,
+      colour: COLOURS.target,
+      dash: "8 5",
+      axis: "money",
+    },
+    { key: "pf", name: PERCENT_FUNDED, colour: COLOURS.pf, dash: "2 3", axis: "pct" },
+  ];
+}
+
+/** The legend of a scenario's chart 1. */
+export const balanceLegendOf = (result: ScenarioResult): LegendEntry[] =>
+  balanceLegend(result.years[0]?.target ?? "0");
+
+/** Chart 2's lines – the target stays a percentage here, beside percent funded on the same
+ * axis, since a balance-sized line has no place on a per-unit cost axis. */
+export function ownerLegend(target: string): LegendEntry[] {
+  return [
+    { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
+    {
+      key: "assessment",
+      name: "Special assessment per unit",
+      colour: COLOURS.assessment,
+      axis: "money",
+    },
+    { key: "pf", name: PERCENT_FUNDED, colour: COLOURS.pf, dash: "2 3", axis: "pct" },
+    {
+      key: "target",
+      name: `Target (${share(target)} of full funding)`,
+      colour: COLOURS.target,
+      dash: "8 5",
+      axis: "pct",
+    },
+  ];
+}
+
+/** The legend of a scenario's chart 2. */
+export const ownerLegendOf = (result: ScenarioResult): LegendEntry[] =>
+  ownerLegend(result.years[0]?.target ?? "0");
 
 /** Chart 1's dollar lines for a year – what a shared dollar scale must reach. */
 export const balanceChartDollars = (y: YearResult): number[] => [
   num(y.expenses),
   num(y.total_from_owners),
   num(y.ending_balance),
+  num(y.ffb_next),
   num(y.target_balance),
 ];
 
@@ -98,10 +123,15 @@ export function moneyTick(v: number): string {
 }
 const pctTick = (v: number) => `${Math.round(v * 100)}%`;
 
-function tooltipValue(value: unknown, name: unknown): [string, string] {
-  const label = String(name);
-  const n = Number(value);
-  return [label.startsWith("Percent") ? percent(String(n)) : money(String(n)), label];
+/** A chart's hover formatter – each line's figure as a percentage or in dollars, by the axis
+ * it is drawn on, whatever its name. */
+export function tooltipFor(legend: LegendEntry[]) {
+  const onPercent = new Set(legend.filter((e) => e.axis === "pct").map((e) => e.name));
+  return (value: unknown, name: unknown): [string, string] => {
+    const label = String(name);
+    const n = String(Number(value));
+    return [onPercent.has(label) ? percent(n) : money(n), label];
+  };
 }
 
 /** A figure with a caption, a text alternative and a PNG download (spec 7.5, 10.1). */
@@ -143,7 +173,8 @@ export function ChartFrame({
   );
 }
 
-/** Chart 1 – expenses, collections, year-end balance and the target balance on the left;
+/** Chart 1 – expenses, collections, year-end balance, the Fully Funded Balance and the target
+ * balance on the left;
  * percent funded on the right, 0–100% unless a shared grid extends it below zero. */
 export function BalanceChart({
   result,
@@ -160,6 +191,7 @@ export function BalanceChart({
     expenses: num(y.expenses),
     owners: num(y.total_from_owners),
     balance: num(y.ending_balance),
+    ffb_next: num(y.ffb_next),
     target_balance: num(y.target_balance),
     pf: num(y.percent_funded),
   }));
@@ -188,9 +220,9 @@ export function BalanceChart({
           width={48}
         />
         <ReferenceLine yAxisId="money" y={0} stroke="currentColor" strokeOpacity={0.5} />
-        <Tooltip formatter={tooltipValue} />
+        <Tooltip formatter={tooltipFor(balanceLegendOf(result))} />
         <Legend />
-        {lines(BALANCE_LEGEND)}
+        {lines(balanceLegendOf(result))}
       </LineChart>
     </ResponsiveContainer>
   );
@@ -218,9 +250,9 @@ export function OwnerCostChart({ result }: { result: ScenarioResult }) {
           domain={[0, 1]}
           width={48}
         />
-        <Tooltip formatter={tooltipValue} />
+        <Tooltip formatter={tooltipFor(ownerLegendOf(result))} />
         <Legend />
-        {lines(OWNER_LEGEND)}
+        {lines(ownerLegendOf(result))}
       </LineChart>
     </ResponsiveContainer>
   );
@@ -282,7 +314,9 @@ async function downloadPng(
     });
     const scale = 2; // a sharper picture for slides and print
     const top = 32;
-    const legendHeight = 22 * Math.ceil(legend.length / 3) + 8;
+    // as many columns as the longest names fit – three on a wide chart
+    const columns = Math.max(1, Math.min(3, Math.floor(width / 300)));
+    const legendHeight = 22 * Math.ceil(legend.length / columns) + 8;
     const canvas = document.createElement("canvas");
     canvas.width = width * scale;
     canvas.height = (top + height + legendHeight) * scale;
@@ -296,10 +330,10 @@ async function downloadPng(
     context.fillText(title, 12, 20);
     context.drawImage(image, 0, top, width, height);
     context.font = "12px system-ui, sans-serif";
-    const column = width / 3;
+    const column = width / columns;
     legend.forEach((entry, i) => {
-      const x = 12 + (i % 3) * column;
-      const y = top + height + 14 + Math.floor(i / 3) * 22;
+      const x = 12 + (i % columns) * column;
+      const y = top + height + 14 + Math.floor(i / columns) * 22;
       context.strokeStyle = entry.colour;
       context.lineWidth = 2.5;
       context.setLineDash(entry.dash ? entry.dash.split(" ").map(Number) : []);

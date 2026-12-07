@@ -127,8 +127,8 @@ The rows below the table depend on how many special assessments and yearly incre
 | 28 | Cumulative owner cost per unit | Running total of row 26 |
 | 29 | Cumulative extra cost vs current dues | Running total of row 30 |
 | 30 | Extra vs current dues, with assessment (per unit per year) | Row 27 + the assessment per unit |
-| 31 | Percent-funded target (this scenario) | The target, repeated each year for the owner-cost chart |
-| 32 | Target balance – the target × Fully Funded Balance (start of next year) | The target × row 18 – in the demo's 2027 column `=Project!$C$20*C18`, or an adopted plan's own target. The balance that meets the target, drawn on the first chart. A workbook exported before this row was added still imports |
+| 31 | Percent-funded target (this scenario) | The target, repeated each year for the owner-cost chart. B31 names it for that chart's legend |
+| 32 | Target balance – the target × Fully Funded Balance (start of next year) | The target × row 18 – in the demo's 2027 column `=Project!$C$20*C18`, or an adopted plan's own target. The balance that meets the target, drawn on the first chart. A workbook exported before this row was added still imports. B32 names it for the first chart's legend |
 
 Every rate, count and limit in these formulas comes from the Project sheet – on an adopted plan, from its own facts below its charts. In the demo, Dues only's 2027 operating expenses are `=Expenses!K$41` and its 2027 interest `=MAX(0,C16)*Project!$C$18`. The labels for operating expenses, reserve contribution and percent funded carry a cell comment explaining them. These are the same formulas the app's engine uses, described in [engine.md](engine.md). The vote formula uses nested `IF` rather than `AND`, because LibreOffice works out every argument of `AND`, and a blank limit ("no limit") must never reach the arithmetic.
 
@@ -173,8 +173,8 @@ For typed dues the list is left blank, since no increase is used.
 
 Below the increases, under the label "Charts – " and the scenario name, are two charts covering the scenario's years.
 
-1. **Expenses, dues, reserve balance and percent funded** – reserve expenses, dues + assessments collected (all units), year-end reserve balance and the target balance (row 32, dashed) on the left dollar axis – while the Fully Funded Balance is above zero, a year meets the target where the balance is on or above it. Percent funded on the right axis, which runs to 100%.
-2. **Owner cost per unit and percent funded** – dues per unit per year and the special assessment per unit, as separate lines, on the left axis. Percent funded and the target on the right.
+1. **Expenses, dues, reserve balance and percent funded** – reserve expenses, dues + assessments collected (all units), year-end reserve balance, the Fully Funded Balance (row 18) and the target balance (row 32, dashed) on the left dollar axis – while the Fully Funded Balance is above zero, a year meets the target where the balance is on or above the target balance. Percent of full funding on the right axis, which runs to 100%. The target balance's legend comes from the formula in B32, "Target balance (60% of fully funded)" in the demo, so it follows a target changed on the Project sheet.
+2. **Owner cost per unit and percent funded** – dues per unit per year and the special assessment per unit, as separate lines, on the left axis. Percent of full funding and the target on the right, the target's legend from the formula in B31 – "Target (60% of full funding)" in the demo.
 
 The charts draw from the Plan sheet's cells, so they redraw when the workbook recalculates. On a Plan sheet, Excel picks each chart's dollar scale.
 
@@ -238,15 +238,15 @@ Below the summary, two tables give year-end reserve balance and percent funded f
 
 ## Charts sheet and the shared dollar scale
 
-The Charts sheet stacks the first chart from each Plan sheet – expenses, dues, reserve balance, the target balance and percent funded – in scenario order. Each chart covers its own scenario's years.
+The Charts sheet stacks the first chart from each Plan sheet – expenses, dues, reserve balance, the Fully Funded Balance, the target balance and percent of full funding – in scenario order. Each chart covers its own scenario's years.
 
-When the app exports, it gives all of these charts the same dollar scale so they compare at a glance. The scale reaches every dollar line drawn – reserve expenses, collections, balances and target balances. The scale is chosen so that its gridlines line up with the percent axis's 0%, 20%, 40%, 60%, 80% and 100%.
+When the app exports, it gives all of these charts the same dollar scale so they compare at a glance. The scale reaches every dollar line drawn – reserve expenses, collections, balances, Fully Funded Balances and target balances. The scale is chosen so that its gridlines line up with the percent axis's 0%, 20%, 40%, 60%, 80% and 100%.
 
 - The step is the smallest round figure – 1, 2, 2.5, 5 or 10 times a power of ten – that reaches the highest value in five steps.
 - The top of the dollar axis is five steps.
 - If any value is below zero, whole steps are added beneath zero on both axes, so the two zero lines stay level. The percent axis then starts below 0% by 20% for each step.
 
-For the demo project, the values run from about −$55,201 (the lowest balance in Hold then catch up) to about $808,669 (the 2042 balance of the adopted plan). The step is $200,000, so the dollar axis runs from −$200,000 to $1,000,000 and the percent axis from −20% to 100%.
+For the demo project, the values run from about −$55,201 (the lowest balance in Hold then catch up) to $1,140,000 (the Fully Funded Balance at the start of 2043, drawn at 2042). The step is $250,000, so the dollar axis runs from −$250,000 to $1,250,000 and the percent axis from −20% to 100%.
 
 The percent axis always stops at 100%, so a percent funded above 100% runs off the top of the chart.
 
@@ -353,7 +353,7 @@ values = [
     v
     for s in project.runnable_scenarios()
     for y in run(s).years
-    for v in (y.expenses, y.total_from_owners, y.ending_balance, y.target_balance)
+    for v in (y.expenses, y.total_from_owners, y.ending_balance, y.ffb_next, y.target_balance)
 ]
 data = export_workbook(project, Path("maple-row.xlsx"), dollar_axis=(min(values), max(values)))
 

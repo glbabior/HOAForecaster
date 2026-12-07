@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Loading, ProjectNav, useProject } from "../App";
 import { api } from "../api";
 import {
-  BALANCE_LEGEND,
   BalanceChart,
   ChartFrame,
   balanceChartDollars,
+  balanceLegendOf,
   balanceSummary,
 } from "../components/charts";
 import { ScenarioPicker } from "../components/ScenarioPicker";
@@ -54,8 +54,9 @@ export function ChartsPage() {
       </div>
       <p className="hint">
         Every chart uses the same dollar scale, so the scenarios compare at a glance. Dollar lines
-        on the left axis – the dashed one is the target balance, the balance that meets the
-        percent-funded target – and percent funded on the right. Hover for a year's values.
+        on the left axis – among them the Fully Funded Balance and, dashed, the target balance, its
+        share that meets the target – and percent of full funding on the right. Hover for a year's
+        values.
       </p>
       {shown.map(([n, r]) => (
         <ChartFrame
@@ -63,7 +64,7 @@ export function ChartsPage() {
           title={n}
           summary={balanceSummary(r)}
           filename={`${n} - balance.png`}
-          legend={BALANCE_LEGEND}
+          legend={balanceLegendOf(r)}
         >
           <BalanceChart result={r} grid={grid} years={years} />
         </ChartFrame>

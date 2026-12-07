@@ -15,6 +15,7 @@ from decimal import ROUND_CEILING, Decimal
 from openpyxl import Workbook
 from openpyxl.chart import LineChart, Reference, Series
 from openpyxl.chart.axis import TextAxis
+from openpyxl.chart.data_source import StrRef
 from openpyxl.chart.layout import Layout, ManualLayout
 from openpyxl.chart.marker import Marker
 from openpyxl.chart.series import Series as ChartSeries
@@ -28,15 +29,15 @@ from hoa_workbook.layout import (
     HEADER_ROW,
     PLAN_FIRST_COL,
     ROW,
+    quote,
 )
 
 BLUE, RED, GREEN, PURPLE, GREY = "4A7EBB", "BE4B48", "98B855", "7D60A0", "7F7F7F"
+TEAL = "2F8F9D"
 ORANGE = "C98A1E"
 WIDTH_CM, HEIGHT_CM = 26, 10.5
 PERCENT_AXIS_ID, HIDDEN_CATEGORY_AXIS_ID = 200, 500
-TARGET_BALANCE = (
-    "Target balance (the percent-funded target's share of next year's Fully Funded Balance)"
-)
+PERCENT_FUNDED = "Percent of full funding"
 
 
 PERCENT_STEP = Decimal("0.2")
@@ -105,9 +106,10 @@ def _chart(
     for key, label, color in dollar_series:
         chart.series.append(_series(ws, key, n_years, label, color))
     if target_in_dollars:
-        chart.series.append(
-            _series(ws, "target_balance", n_years, TARGET_BALANCE, GREY, dashed=True)
-        )
+        target = _series(ws, "target_balance", n_years, "", GREY, dashed=True)
+        # named by the sheet's own formula, so the legend shows the target it holds
+        target.tx = SeriesLabel(strRef=StrRef(f"{quote(ws.title)}!$B${ROW['target_balance']}"))
+        chart.series.append(target)
     years = Reference(
         ws,
         min_col=PLAN_FIRST_COL,
@@ -131,13 +133,13 @@ def _chart(
         chart.y_axis.majorUnit = float(grid.dollar_step)
 
     percent = LineChart()
-    percent.series.append(_series(ws, "pf", n_years, "Percent funded", PURPLE))
+    percent.series.append(_series(ws, "pf", n_years, PERCENT_FUNDED, PURPLE))
     if not target_in_dollars:
-        percent.series.append(
-            _series(ws, "target", n_years, "Percent-funded target", GREY, dashed=True)
-        )
+        target = _series(ws, "target", n_years, "", GREY, dashed=True)
+        target.tx = SeriesLabel(strRef=StrRef(f"{quote(ws.title)}!$B${ROW['target']}"))
+        percent.series.append(target)
     percent.y_axis.axId = PERCENT_AXIS_ID
-    percent.y_axis.title = "Percent funded"
+    percent.y_axis.title = PERCENT_FUNDED
     percent.y_axis.number_format = "0%"
     percent.y_axis.scaling.min = float(grid.percent_min) if grid else 0
     percent.y_axis.majorUnit = float(PERCENT_STEP) if grid else None
@@ -171,6 +173,7 @@ def _expenses_chart(
             ("expenses", "Reserve expenses (year)", BLUE),
             ("owners", "Dues + assessments collected (year, all units)", RED),
             ("end", "Year-end reserve balance", GREEN),
+            ("ffb", "Fully Funded Balance (start of next year)", TEAL),
         ],
         n_years,
         dollar_axis,
@@ -210,8 +213,9 @@ def add_charts_sheet(
     scale = "the same dollar scale" if dollar_axis else "each its own dollar scale"
     ws["A2"] = (
         "The first chart from each scenario sheet, stacked for comparison with "
-        f"{scale}. Dollar lines on the left axis – the dashed one is the target balance, the "
-        "balance that meets the percent-funded target – and percent funded on the right. "
+        f"{scale}. Dollar lines on the left axis – among them the Fully Funded Balance and, "
+        "dashed, the target balance, its share that meets the target – and percent of full "
+        "funding on the right. "
         "Charts update with the inputs."
     )
     ws["A2"].font = Font(name="Arial", italic=True, size=9)

@@ -766,6 +766,18 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
                 operator="equal", formula=[f'"{value}"'], fill=fill
             ),
         )
+    # the names the charts' legends give the target balance and the target – "Target balance
+    # (70% of fully funded)" – from the sheet's own target, a tenth shown only when it has one
+    t = ref["target"]
+    share = f'IF(MOD(ROUND({t}*1000,0),10)=0,TEXT({t},"0%"),TEXT({t},"0.0%"))'
+    for key, name in (
+        ("target_balance", 'Target balance ("&{s}&" of fully funded)'),
+        ("target", 'Target ("&{s}&" of full funding)'),
+    ):
+        legend = ws.cell(ROW[key], 2)
+        legend.value = '="' + name.format(s=share) + '"'
+        legend.font = _font(color="7F7F7F", size=8, italic=True)
+        legend.alignment = Alignment(shrink_to_fit=True)  # the whole label in column B
     ws.freeze_panes = ws.cell(HEADER_ROW + 1, PLAN_FIRST_COL)
     for key, note in ROW_NOTES.items():
         _comment(ws.cell(ROW[key], 1), note)

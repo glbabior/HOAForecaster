@@ -8,6 +8,7 @@ import sys
 import time
 from collections.abc import Iterator
 from dataclasses import replace
+from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from hoa_app import api as api_module
 from hoa_app.api import STOP_HEADER, TOKEN_HEADER, TOKEN_PLACEHOLDER, create_app
 from hoa_engine import project_from_dict, project_to_dict, run
 from hoa_store.store import ProjectStore
+from hoa_workbook.charts import shared_grid
 from hoa_workbook.export import export_workbook
 
 DEMO_FILE = Path(__file__).resolve().parents[2] / "demo" / "fixtures" / "project.json"
@@ -406,20 +408,35 @@ def test_dollar_axis_is_none_without_scenarios() -> None:
     assert api_module.dollar_axis(DEMO, []) is None
 
 
+def test_the_demos_shared_scale_as_workbook_md_gives_it() -> None:
+    names = [s.name for s in DEMO.scenarios]
+    low, high = api_module.dollar_axis(DEMO, names) or (Decimal(0), Decimal(0))
+    assert round(low, 2) == Decimal("-55200.87") and high == Decimal(1140000)
+    grid = shared_grid(low, high)
+    assert (grid.dollar_min, grid.dollar_max, grid.dollar_step, grid.percent_min) == (
+        Decimal(-250000),
+        Decimal(1250000),
+        Decimal(250000),
+        Decimal("-0.2"),
+    )
+
+
 def test_dollar_axis_reaches_every_dollar_line_the_balance_chart_draws() -> None:
-    # a Fully Funded Balance ten times the demo's, so the target balance is the tallest line
+    # a Fully Funded Balance ten times the demo's, so it is the tallest line
     big = {y: v * 10 for y, v in DEMO.facts.ffb.items()}
     project = replace(DEMO, facts=replace(DEMO.facts, ffb=big))
     names = [s.name for s in project.scenarios]
     low, high = api_module.dollar_axis(project, names) or (None, None)
     years = [y for s in project.runnable_scenarios() for y in run(s).years]
-    assert max(y.target_balance for y in years) > max(y.ending_balance for y in years)
-    for y in years:
-        for v in (y.expenses, y.total_from_owners, y.ending_balance, y.target_balance):
+    assert max(y.ffb_next for y in years) > max(y.ending_balance for y in years)
+    lines = [
+        (y.expenses, y.total_from_owners, y.ending_balance, y.ffb_next, y.target_balance)
+        for y in years
+    ]
+    for drawn in lines:
+        for v in drawn:
             assert low is not None and high is not None and low <= v <= high
-    assert high == max(
-        max(y.expenses, y.total_from_owners, y.ending_balance, y.target_balance) for y in years
-    )
+    assert high == max(max(drawn) for drawn in lines)
 
 
 # ---------------------------------------------------------------- the front end

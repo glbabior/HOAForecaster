@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { BALANCE_LEGEND, OWNER_LEGEND, balanceChartDollars } from "./components/charts";
+import { balanceChartDollars, balanceLegend, ownerLegend, tooltipFor } from "./components/charts";
 import { PlanTable } from "./components/PlanTable";
 import { printAs } from "./print";
 import { ScenarioPicker } from "./components/ScenarioPicker";
@@ -334,22 +334,68 @@ describe("errors", () => {
 
 describe("the charts' target", () => {
   it("draws the target in dollars beside the balance, never as a percentage over it", () => {
-    const target = BALANCE_LEGEND.find((e) => e.key === "target_balance");
-    expect(target).toMatchObject({ axis: "money", name: "Target balance" });
+    const legend = balanceLegend("0.7");
+    const target = legend.find((e) => e.key === "target_balance");
+    expect(target).toMatchObject({ axis: "money", name: "Target balance (70% of fully funded)" });
     expect(target?.dash).toBeTruthy();
     // the percent axis holds percent funded alone, so the balance is never read against it
-    expect(BALANCE_LEGEND.filter((e) => e.axis === "pct").map((e) => e.key)).toEqual(["pf"]);
-  });
-
-  it("keeps the percentage target beside percent funded on the owner-cost chart", () => {
-    expect(OWNER_LEGEND.filter((e) => e.axis === "pct").map((e) => e.key)).toEqual([
-      "pf",
-      "target",
+    expect(legend.filter((e) => e.axis === "pct").map((e) => [e.key, e.name])).toEqual([
+      ["pf", "Percent of full funding"],
     ]);
   });
 
+  it("names a target that is not a whole percentage to a tenth, rounded as the table is", () => {
+    const named = (t: string) => balanceLegend(t).find((e) => e.key === "target_balance")?.name;
+    const cases: [string, string][] = [
+      ["0.625", "62.5%"],
+      ["0.6255", "62.6%"],
+      ["0.7005", "70.1%"],
+      ["0.5005", "50.1%"],
+      ["0.0045", "0.5%"],
+      ["0.1245", "12.5%"],
+      ["0.6666", "66.7%"],
+      ["0.0995", "10%"],
+      ["0.6995", "70%"],
+      ["0.005", "0.5%"],
+      ["1", "100%"],
+    ];
+    for (const [t, s] of cases) expect(named(t)).toBe(`Target balance (${s} of fully funded)`);
+    // the same share as the Plan table's "Meets target (62.6% funded)?"
+    render(<PlanTable result={result} caption="c" filename="t.csv" target="0.6255" />);
+    expect(screen.getByRole("rowheader", { name: "Meets target (62.6% funded)?" })).toBeTruthy();
+  });
+
+  it("draws the fully funded balance the percentages are a share of", () => {
+    expect(balanceLegend("0.7").find((e) => e.key === "ffb_next")).toMatchObject({
+      axis: "money",
+      name: "Fully Funded Balance (start of next year)",
+    });
+  });
+
+  it("keeps the percentage target beside percent funded on the owner-cost chart", () => {
+    expect(
+      ownerLegend("0.7")
+        .filter((e) => e.axis === "pct")
+        .map((e) => [e.key, e.name]),
+    ).toEqual([
+      ["pf", "Percent of full funding"],
+      ["target", "Target (70% of full funding)"],
+    ]);
+  });
+
+  it("shows each line's figure on hover by its axis, not its name", () => {
+    const owner = tooltipFor(ownerLegend("0.7"));
+    expect(owner(0.7, "Target (70% of full funding)")).toEqual([
+      "70.0%",
+      "Target (70% of full funding)",
+    ]);
+    expect(owner(0.42, "Percent of full funding")[0]).toBe("42.0%");
+    const balance = tooltipFor(balanceLegend("0.7"));
+    expect(balance(825280, "Target balance (70% of fully funded)")[0]).toBe("$825,280");
+  });
+
   it("puts every dollar line of the balance chart in the shared scale", () => {
-    expect(balanceChartDollars(year(2027))).toEqual([14000, 187200, 210975, 380400]);
+    expect(balanceChartDollars(year(2027))).toEqual([14000, 187200, 210975, 634000, 380400]);
   });
 });
 
