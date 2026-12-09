@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { balanceChartDollars, balanceLegend, ownerLegend, tooltipFor } from "./components/charts";
+import { balanceChartDollars, balanceLegend, OWNER_LEGEND, tooltipFor } from "./components/charts";
 import { PlanTable } from "./components/PlanTable";
 import { printAs } from "./print";
 import { ScenarioPicker } from "./components/ScenarioPicker";
@@ -372,26 +372,18 @@ describe("the charts' target", () => {
     });
   });
 
-  it("keeps the percentage target beside percent funded on the owner-cost chart", () => {
-    expect(
-      ownerLegend("0.7")
-        .filter((e) => e.axis === "pct")
-        .map((e) => [e.key, e.name]),
-    ).toEqual([
-      ["pf", "Percent of full funding"],
-      ["target", "Target (70% of full funding)"],
+  it("draws only what an owner pays on the owner-cost chart", () => {
+    expect(OWNER_LEGEND.map((e) => [e.key, e.name, e.axis])).toEqual([
+      ["dues", "Dues per unit per year", "money"],
+      ["assessment", "Special assessment per unit", "money"],
     ]);
   });
 
   it("shows each line's figure on hover by its axis, not its name", () => {
-    const owner = tooltipFor(ownerLegend("0.7"));
-    expect(owner(0.7, "Target (70% of full funding)")).toEqual([
-      "70.0%",
-      "Target (70% of full funding)",
-    ]);
-    expect(owner(0.42, "Percent of full funding")[0]).toBe("42.0%");
     const balance = tooltipFor(balanceLegend("0.7"));
+    expect(balance(0.42, "Percent of full funding")).toEqual(["42.0%", "Percent of full funding"]);
     expect(balance(825280, "Target balance (70% of fully funded)")[0]).toBe("$825,280");
+    expect(tooltipFor(OWNER_LEGEND)(6720, "Dues per unit per year")[0]).toBe("$6,720");
   });
 
   it("puts every dollar line of the balance chart in the shared scale", () => {

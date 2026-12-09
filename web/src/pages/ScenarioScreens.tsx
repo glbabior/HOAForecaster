@@ -16,8 +16,8 @@ import {
   ChartFrame,
   OwnerCostChart,
   balanceLegendOf,
+  OWNER_LEGEND,
   balanceSummary,
-  ownerLegendOf,
 } from "../components/charts";
 import { PlanTable } from "../components/PlanTable";
 import { numberOf, useSort } from "../components/sort";
@@ -602,10 +602,10 @@ export function ResultsScreen() {
             <BalanceChart result={result} />
           </ChartFrame>
           <ChartFrame
-            title={`${form.name} – owner cost per unit and percent funded`}
+            title={`${form.name} – owner cost per unit`}
             summary={`Dues per unit run from ${duesText(result.years[0]?.owner_dues_year)} to ${duesText(result.years.at(-1)?.owner_dues_year)} a year${result.summary.total_assessments && Number(result.summary.total_assessments) > 0 ? `, with ${duesText(result.summary.total_assessments)} per unit in special assessments over the projection` : ", with no special assessment"}.`}
             filename={`${form.name} - owner cost.png`}
-            legend={ownerLegendOf(result)}
+            legend={OWNER_LEGEND}
           >
             <OwnerCostChart result={result} />
           </ChartFrame>

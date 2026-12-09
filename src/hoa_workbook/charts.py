@@ -1,10 +1,9 @@
 """The two scenario charts (spec section 7.5) as native Excel line charts.
 
-Dollar series sit on the left axis and percent funded on a right axis fixed at
-0–100%. The target is drawn in dollars, dashed, on the expenses chart – where it
-sits beside the balance it is measured against – and as a percentage beside percent
-funded on the owner-cost chart. Charts reference the Plan sheet cells, so they
-redraw when the workbook recalculates.
+The expenses chart puts its dollar series on the left axis and percent funded on a
+right axis fixed at 0–100%, with the target drawn in dollars, dashed, beside the
+balance it is measured against. The owner-cost chart draws only what an owner pays.
+Charts reference the Plan sheet cells, so they redraw when the workbook recalculates.
 """
 
 from __future__ import annotations
@@ -96,7 +95,7 @@ def _chart(
     dollar_series: list[tuple[str, str, str]],
     n_years: int,
     dollar_axis: tuple[Decimal, Decimal] | None = None,
-    target_in_dollars: bool = False,
+    balance_chart: bool = False,
 ) -> LineChart:
     chart = LineChart()
     chart.title = title
@@ -105,7 +104,7 @@ def _chart(
     chart.legend.position = "b"
     for key, label, color in dollar_series:
         chart.series.append(_series(ws, key, n_years, label, color))
-    if target_in_dollars:
+    if balance_chart:
         target = _series(ws, "target_balance", n_years, "", GREY, dashed=True)
         # named by the sheet's own formula, so the legend shows the target it holds
         target.tx = SeriesLabel(strRef=StrRef(f"{quote(ws.title)}!$B${ROW['target_balance']}"))
@@ -131,13 +130,26 @@ def _chart(
         chart.y_axis.scaling.min = float(grid.dollar_min)
         chart.y_axis.scaling.max = float(grid.dollar_max)
         chart.y_axis.majorUnit = float(grid.dollar_step)
+    # Fixed room for titles, tick labels and the legend, so nothing overlaps.
+    chart.plot_area.layout = Layout(
+        # narrower where a percent axis needs room on the right
+        ManualLayout(
+            xMode="edge", yMode="edge", x=0.09, y=0.11, w=0.80 if balance_chart else 0.88, h=0.62
+        )
+    )
+    chart.legend.overlay = False
+    for t in (chart.title, chart.x_axis.title, chart.y_axis.title):
+        assert t is not None  # every title is set above
+        t.overlay = False
+    if balance_chart:
+        _percent_axis(chart, ws, n_years, grid)
+    return chart
 
+
+def _percent_axis(chart: LineChart, ws: Worksheet, n_years: int, grid: Grid | None) -> None:
+    """Percent funded, alone on a right axis that runs to 100%."""
     percent = LineChart()
     percent.series.append(_series(ws, "pf", n_years, PERCENT_FUNDED, PURPLE))
-    if not target_in_dollars:
-        target = _series(ws, "target", n_years, "", GREY, dashed=True)
-        target.tx = SeriesLabel(strRef=StrRef(f"{quote(ws.title)}!$B${ROW['target']}"))
-        percent.series.append(target)
     percent.y_axis.axId = PERCENT_AXIS_ID
     percent.y_axis.title = PERCENT_FUNDED
     percent.y_axis.number_format = "0%"
@@ -150,16 +162,9 @@ def _chart(
     # The secondary series need a category axis of their own; it is never shown.
     percent.x_axis = TextAxis(axId=HIDDEN_CATEGORY_AXIS_ID, crossAx=PERCENT_AXIS_ID, delete=True)
     percent.y_axis.crossAx = HIDDEN_CATEGORY_AXIS_ID
+    assert percent.y_axis.title is not None
+    percent.y_axis.title.overlay = False
     chart += percent
-    # Fixed room for titles, tick labels and the legend, so nothing overlaps.
-    chart.plot_area.layout = Layout(
-        ManualLayout(xMode="edge", yMode="edge", x=0.09, y=0.11, w=0.80, h=0.62)
-    )
-    chart.legend.overlay = False
-    for t in (chart.title, chart.x_axis.title, chart.y_axis.title, percent.y_axis.title):
-        assert t is not None  # every title is set above
-        t.overlay = False
-    return chart
 
 
 def _expenses_chart(
@@ -177,7 +182,7 @@ def _expenses_chart(
         ],
         n_years,
         dollar_axis,
-        target_in_dollars=True,
+        balance_chart=True,
     )
 
 
@@ -188,7 +193,7 @@ def add_plan_charts(ws: Worksheet, name: str, n_years: int, top_row: int) -> Non
     ws.add_chart(_expenses_chart(ws, name, n_years), f"A{top_row}")
     owner = _chart(
         ws,
-        f"{name} – owner cost per unit and percent funded",
+        f"{name} – owner cost per unit",
         "Owner cost ($ per unit)",
         [
             ("own_dues", "Dues per unit per year", RED),

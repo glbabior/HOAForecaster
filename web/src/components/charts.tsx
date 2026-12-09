@@ -77,31 +77,16 @@ export function balanceLegend(target: string): LegendEntry[] {
 export const balanceLegendOf = (result: ScenarioResult): LegendEntry[] =>
   balanceLegend(result.years[0]?.target ?? "0");
 
-/** Chart 2's lines – the target stays a percentage here, beside percent funded on the same
- * axis, since a balance-sized line has no place on a per-unit cost axis. */
-export function ownerLegend(target: string): LegendEntry[] {
-  return [
-    { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
-    {
-      key: "assessment",
-      name: "Special assessment per unit",
-      colour: COLOURS.assessment,
-      axis: "money",
-    },
-    { key: "pf", name: PERCENT_FUNDED, colour: COLOURS.pf, dash: "2 3", axis: "pct" },
-    {
-      key: "target",
-      name: `Target (${share(target)} of full funding)`,
-      colour: COLOURS.target,
-      dash: "8 5",
-      axis: "pct",
-    },
-  ];
-}
-
-/** The legend of a scenario's chart 2. */
-export const ownerLegendOf = (result: ScenarioResult): LegendEntry[] =>
-  ownerLegend(result.years[0]?.target ?? "0");
+/** Chart 2's lines – only what an owner pays; percent funded and the target are chart 1's. */
+export const OWNER_LEGEND: LegendEntry[] = [
+  { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
+  {
+    key: "assessment",
+    name: "Special assessment per unit",
+    colour: COLOURS.assessment,
+    axis: "money",
+  },
+];
 
 /** Chart 1's dollar lines for a year – what a shared dollar scale must reach. */
 export const balanceChartDollars = (y: YearResult): number[] => [
@@ -228,14 +213,12 @@ export function BalanceChart({
   );
 }
 
-/** Chart 2 – owner cost per unit per year on the left; percent funded and target on the right. */
+/** Chart 2 – owner cost per unit per year: dues and any special assessment. */
 export function OwnerCostChart({ result }: { result: ScenarioResult }) {
   const data = result.years.map((y) => ({
     year: y.year,
     dues: num(y.owner_dues_year),
     assessment: num(y.assessment_per_unit),
-    pf: num(y.percent_funded),
-    target: num(y.target),
   }));
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -243,16 +226,9 @@ export function OwnerCostChart({ result }: { result: ScenarioResult }) {
         <CartesianGrid strokeDasharray="3 3" opacity={0.4} />
         <XAxis dataKey="year" />
         <YAxis yAxisId="money" tickFormatter={moneyTick} width={72} />
-        <YAxis
-          yAxisId="pct"
-          orientation="right"
-          tickFormatter={pctTick}
-          domain={[0, 1]}
-          width={48}
-        />
-        <Tooltip formatter={tooltipFor(ownerLegendOf(result))} />
+        <Tooltip formatter={tooltipFor(OWNER_LEGEND)} />
         <Legend />
-        {lines(ownerLegendOf(result))}
+        {lines(OWNER_LEGEND)}
       </LineChart>
     </ResponsiveContainer>
   );

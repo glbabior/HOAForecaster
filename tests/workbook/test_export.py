@@ -302,7 +302,8 @@ def test_exported_workbook_recalculates_to_the_engines_figures(
         assert ws.cell(ROW["target_balance"], 2).value == (
             f"Target balance ({share}% of fully funded)"
         ), s.name
-        assert ws.cell(ROW["target"], 2).value == f"Target ({share}% of full funding)", s.name
+        # B31 holds no legend – no chart draws the target as a percentage
+        assert ws.cell(ROW["target"], 2).value is None, s.name
     # a worked-out Fully Funded Balance, every year the screen shows – the start year too – on
     # the Expenses sheet, or below an adopted plan's charts
     wb = openpyxl.load_workbook(workbook, data_only=True)
@@ -770,12 +771,11 @@ def test_the_balance_chart_draws_the_target_in_dollars_on_the_dollar_axis() -> N
         assert target.tx.strRef.f == f"'Dues only'!$B${ROW['target_balance']}"
     ws = wb["Dues only"]
     assert ws.cell(ROW["target_balance"], 2).value.startswith('="Target balance ("&')
-    # the owner-cost chart has no balance to misread – the target stays beside percent funded
+    # the owner-cost chart draws only what an owner pays – no percent axis, no target
     owner = wb["Dues only"]._charts[1]
-    assert _series_rows(owner._charts[1]) == [(ROW["pf"], False), (ROW["target"], True)]
-    # named, as the target balance is, from the sheet's own target
-    assert owner._charts[1].series[1].tx.strRef.f == f"'Dues only'!$B${ROW['target']}"
-    assert ws.cell(ROW["target"], 2).value.startswith('="Target ("&')
+    assert len(owner._charts) == 1
+    assert _series_rows(owner) == [(ROW["own_dues"], False), (ROW["sa"], False)]
+    assert owner.title.tx.rich.p[0].r[0].t == "Dues only – owner cost per unit"
 
 
 def test_an_older_workbook_without_the_target_balance_row_still_imports() -> None:
