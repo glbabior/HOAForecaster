@@ -2,7 +2,8 @@
 
 The expenses chart puts its dollar series on the left axis and percent funded on a
 right axis fixed at 0–100%, with the target drawn in dollars, dashed, beside the
-balance it is measured against. The owner-cost chart draws only what an owner pays.
+balance it is measured against. The owner-cost chart draws only what an owner pays –
+dues, any special assessment, and the two together.
 Charts reference the Plan sheet cells, so they redraw when the workbook recalculates.
 """
 
@@ -92,7 +93,7 @@ def _chart(
     ws: Worksheet,
     title: str,
     dollar_title: str,
-    dollar_series: list[tuple[str, str, str]],
+    dollar_series: list[tuple[str, str, str, bool]],  # key, legend, colour, dashed
     n_years: int,
     dollar_axis: tuple[Decimal, Decimal] | None = None,
     balance_chart: bool = False,
@@ -102,8 +103,8 @@ def _chart(
     chart.width, chart.height = WIDTH_CM, HEIGHT_CM
     assert chart.legend is not None
     chart.legend.position = "b"
-    for key, label, color in dollar_series:
-        chart.series.append(_series(ws, key, n_years, label, color))
+    for key, label, color, dashed in dollar_series:
+        chart.series.append(_series(ws, key, n_years, label, color, dashed=dashed))
     if balance_chart:
         target = _series(ws, "target_balance", n_years, "", GREY, dashed=True)
         # named by the sheet's own formula, so the legend shows the target it holds
@@ -175,10 +176,10 @@ def _expenses_chart(
         f"{name} – expenses, dues, reserve balance and percent funded",
         "Dollars ($)",
         [
-            ("expenses", "Reserve expenses (year)", BLUE),
-            ("owners", "Dues + assessments collected (year, all units)", RED),
-            ("end", "Year-end reserve balance", GREEN),
-            ("ffb", "Fully Funded Balance (start of next year)", TEAL),
+            ("expenses", "Reserve expenses (year)", BLUE, False),
+            ("owners", "Dues + assessments collected (year, all units)", RED, False),
+            ("end", "Year-end reserve balance", GREEN, False),
+            ("ffb", "Fully Funded Balance (start of next year)", TEAL, False),
         ],
         n_years,
         dollar_axis,
@@ -196,8 +197,10 @@ def add_plan_charts(ws: Worksheet, name: str, n_years: int, top_row: int) -> Non
         f"{name} – owner cost per unit",
         "Owner cost ($ per unit)",
         [
-            ("own_dues", "Dues per unit per year", RED),
-            ("sa", "Special assessment per unit", ORANGE),
+            ("own_dues", "Dues per unit per year", RED, False),
+            ("sa", "Special assessment per unit", ORANGE, False),
+            # dashed, so it shows over the dues line in a year with no assessment
+            ("own_cost", "Dues + special assessment per unit", PURPLE, True),
         ],
         n_years,
     )

@@ -771,10 +771,16 @@ def test_the_balance_chart_draws_the_target_in_dollars_on_the_dollar_axis() -> N
         assert target.tx.strRef.f == f"'Dues only'!$B${ROW['target_balance']}"
     ws = wb["Dues only"]
     assert ws.cell(ROW["target_balance"], 2).value.startswith('="Target balance ("&')
-    # the owner-cost chart draws only what an owner pays – no percent axis, no target
+    # the owner-cost chart draws only what an owner pays – no percent axis, no target –
     owner = wb["Dues only"]._charts[1]
     assert len(owner._charts) == 1
-    assert _series_rows(owner) == [(ROW["own_dues"], False), (ROW["sa"], False)]
+    # and their sum, dashed, so it shows over the dues line in a year with no assessment
+    assert _series_rows(owner) == [
+        (ROW["own_dues"], False),
+        (ROW["sa"], False),
+        (ROW["own_cost"], True),
+    ]
+    assert owner.series[2].tx.v == "Dues + special assessment per unit"
     assert owner.title.tx.rich.p[0].r[0].t == "Dues only – owner cost per unit"
 
 

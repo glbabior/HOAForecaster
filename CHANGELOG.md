@@ -8,7 +8,7 @@ Newest first. Each entry describes what users can now do differently.
 
 - **The balance chart shows the target as the balance it asks for.** The dashed target line on the expenses and balance chart – on Results, on Charts and in the workbook – was drawn as a percentage on the right-hand axis, so it was read against the balance on the left, and seemed to need a higher balance whenever income went up. It is now the **target balance** – the percent-funded target's share of next year's Fully Funded Balance – drawn in dollars beside the balance. It depends only on the target and the Fully Funded Balance, so dues and assessments never move it, and – while the Fully Funded Balance is above zero – a year meets the target where the balance line is on or above it.
 - **Labels that say what the lines are.** The balance chart also draws next year's Fully Funded Balance, the figure percent funded is a share of. The target balance is labelled with your target – "Target balance (70% of fully funded)" – and percent funded is labelled "Percent of full funding".
-- **The owner-cost chart shows only what an owner pays.** It draws dues and any special assessment per unit, and no longer percent funded or the target, which the balance chart shows.
+- **The owner-cost chart shows only what an owner pays.** It draws dues, any special assessment, and – dashed – the two together, per unit, and no longer percent funded or the target, which the balance chart shows.
 - **A target balance row.** Results' details table, its CSV and each scenario sheet of the workbook end with the target balance for each year. Workbooks exported before still import.
 
 ## 2.1.1 – December 6, 2026

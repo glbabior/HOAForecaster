@@ -18,8 +18,8 @@ import type { Grid } from "../scale";
 import type { ScenarioResult, YearResult } from "../types";
 import { DownloadIcon } from "./ui";
 
-// Colours chosen for contrast in both light and dark themes; percent lines are dotted or
-// dashed as well as coloured, so they are told apart without colour too.
+// Colours chosen for contrast in both light and dark themes; some lines are dotted or dashed
+// as well as coloured, so they are told apart without colour too.
 const COLOURS = {
   expenses: "#3b6fb6",
   owners: "#b64a47",
@@ -28,6 +28,7 @@ const COLOURS = {
   pf: "#7d5fa6",
   target: "#808080",
   ffb: "#2f8f9d",
+  total: "#7d5fa6",
 };
 
 export interface LegendEntry {
@@ -77,13 +78,22 @@ export function balanceLegend(target: string): LegendEntry[] {
 export const balanceLegendOf = (result: ScenarioResult): LegendEntry[] =>
   balanceLegend(result.years[0]?.target ?? "0");
 
-/** Chart 2's lines – only what an owner pays; percent funded and the target are chart 1's. */
+/** Chart 2's lines – only what an owner pays: dues, any special assessment, and the two
+ * together, dashed so the sum shows over the dues line in a year with no assessment.
+ * Percent funded and the target are chart 1's. */
 export const OWNER_LEGEND: LegendEntry[] = [
   { key: "dues", name: "Dues per unit per year", colour: COLOURS.owners, axis: "money" },
   {
     key: "assessment",
     name: "Special assessment per unit",
     colour: COLOURS.assessment,
+    axis: "money",
+  },
+  {
+    key: "total",
+    name: "Dues + special assessment per unit",
+    colour: COLOURS.total,
+    dash: "6 4",
     axis: "money",
   },
 ];
@@ -213,12 +223,13 @@ export function BalanceChart({
   );
 }
 
-/** Chart 2 – owner cost per unit per year: dues and any special assessment. */
+/** Chart 2 – owner cost per unit per year: dues, any special assessment, and their sum. */
 export function OwnerCostChart({ result }: { result: ScenarioResult }) {
   const data = result.years.map((y) => ({
     year: y.year,
     dues: num(y.owner_dues_year),
     assessment: num(y.assessment_per_unit),
+    total: num(y.owner_cost_year),
   }));
   return (
     <ResponsiveContainer width="100%" height={300}>

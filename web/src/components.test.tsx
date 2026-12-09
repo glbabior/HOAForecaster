@@ -376,7 +376,10 @@ describe("the charts' target", () => {
     expect(OWNER_LEGEND.map((e) => [e.key, e.name, e.axis])).toEqual([
       ["dues", "Dues per unit per year", "money"],
       ["assessment", "Special assessment per unit", "money"],
+      ["total", "Dues + special assessment per unit", "money"],
     ]);
+    // dashed, so the sum shows over the dues line in a year with no assessment
+    expect(OWNER_LEGEND.find((e) => e.key === "total")?.dash).toBeTruthy();
   });
 
   it("shows each line's figure on hover by its axis, not its name", () => {

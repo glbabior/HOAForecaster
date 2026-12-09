@@ -174,7 +174,7 @@ For typed dues the list is left blank, since no increase is used.
 Below the increases, under the label "Charts – " and the scenario name, are two charts covering the scenario's years.
 
 1. **Expenses, dues, reserve balance and percent funded** – reserve expenses, dues + assessments collected (all units), year-end reserve balance, the Fully Funded Balance (row 18) and the target balance (row 32, dashed) on the left dollar axis – while the Fully Funded Balance is above zero, a year meets the target where the balance is on or above the target balance. Percent of full funding on the right axis, which runs to 100%. The target balance's legend comes from the formula in B32, "Target balance (60% of fully funded)" in the demo, so it follows a target changed on the Project sheet.
-2. **Owner cost per unit** – dues per unit per year and the special assessment per unit, as separate lines, on one dollar axis.
+2. **Owner cost per unit** – dues per unit per year (row 25), the special assessment per unit and, dashed, their sum (row 26), as separate lines on one dollar axis. In a year with no assessment the dashed sum lies on the dues line.
 
 The charts draw from the Plan sheet's cells, so they redraw when the workbook recalculates. On a Plan sheet, Excel picks each chart's dollar scale.
 
