@@ -4,6 +4,10 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### December 9, 2026 – a licence
+
+- **Free for non-commercial use.** The code is now licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`) – source available, not open source. Anyone may read, run and change it for a non-commercial purpose; any commercial use – selling it, offering it as a paid service, or using it in paid work – needs a separate licence from its author.
+
 ### December 6–9, 2026 – the target in dollars on the charts
 
 - **The balance chart shows the target as the balance it asks for.** The dashed target line on the expenses and balance chart – on Results, on Charts and in the workbook – was drawn as a percentage on the right-hand axis, so it was read against the balance on the left, and seemed to need a higher balance whenever income went up. It is now the **target balance** – the percent-funded target's share of next year's Fully Funded Balance – drawn in dollars beside the balance. It depends only on the target and the Fully Funded Balance, so dues and assessments never move it, and – while the Fully Funded Balance is above zero – a year meets the target where the balance line is on or above it.

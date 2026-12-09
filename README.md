@@ -72,3 +72,7 @@ git config core.hooksPath .githooks     # once – lint, types and tests before 
 The demo project in `demo/` is fictional. To also run the acceptance tests against a private fixture set, set `HOA_PRIVATE_DIR` to the folder that holds it. `HOA_DATA_DIR` is something else – the app's own data folder – and the two are never interchangeable.
 
 See [CHANGELOG.md](CHANGELOG.md) for what has changed.
+
+## Licence
+
+HOAForecaster is source available, free for non-commercial use – it is not open source. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you may read, run and change the code for any non-commercial purpose, as the licence describes it, and share it, with the licence and its Required Notice line. Any commercial use – selling it, offering it as a paid service, or using it in paid work – needs a separate licence from its author. The packages it uses keep their own licences.
