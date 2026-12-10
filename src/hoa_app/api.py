@@ -66,7 +66,9 @@ STOP_HEADER = "X-HOA-Stop"
 STOP_PATH = "/api/stop"
 TOKEN_PLACEHOLDER = "__HOA_TOKEN__"  # in web/dist/index.html, replaced when served
 MAX_JSON_BYTES = 5 * 1024 * 1024
-MAX_BODY_BYTES = MAX_FILE_BYTES + 1024 * 1024  # a workbook upload plus multipart framing
+# a workbook upload (the raw file, never a multipart form) plus 1 MB, so a file just over
+# read.py's limit gets that limit's plain message rather than this one's
+MAX_BODY_BYTES = MAX_FILE_BYTES + 1024 * 1024
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 CSP = (
     "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "

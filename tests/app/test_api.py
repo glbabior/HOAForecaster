@@ -16,6 +16,7 @@ from typing import Any
 import openpyxl
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from opentelemetry import _logs, metrics, propagate, trace
 from opentelemetry.context import Context
@@ -189,6 +190,17 @@ def test_json_endpoints_need_json(client: TestClient, monkeypatch: pytest.Monkey
     assert client.post("/api/run", json=[1]).status_code == 400
     monkeypatch.setattr(api_module, "MAX_JSON_BYTES", 10)
     assert client.post("/api/run", json={"baseline": {}}).status_code == 413
+
+
+def test_no_route_reads_a_form_so_a_form_upload_is_refused_plainly(client: TestClient) -> None:
+    # uploads are the raw file – a Form or File parameter would need a multipart parser, which
+    # the app does not install
+    routes = [r for r in client.app.routes if isinstance(r, APIRoute)]
+    assert routes and all(r.body_field is None for r in routes)
+    form = {"file": ("plan.xlsx", b"PK\x03\x04", "application/octet-stream")}
+    response = client.post("/api/import/workbook", files=form)
+    assert response.status_code == 422
+    assert "not an Excel workbook" in response.json()["message"]
 
 
 def test_unexpected_failures_return_a_plain_message_not_a_traceback(
