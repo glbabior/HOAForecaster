@@ -254,8 +254,12 @@ def _with_ids(facts: list[dict[str, Any]]) -> None:
             used.add(line["id"])
 
 
+EXCEL_LAST_ROW = 1_048_576
+# a range of rows – a row number longer than Excel's last row's 7 digits is not matched, so it
+# is never parsed
+_RANGE = r"\$?[A-Z]{1,3}\$?(\d{1,7}):\$?[A-Z]{1,3}\$?(\d{1,7})(?!\d)"
 # the range a SUMIF or SUM adds up – the first argument, on the formula's own sheet
-_SUMMED = re.compile(r"\bSUM(?:IF)?\(\$?[A-Z]{1,3}\$?(\d+):\$?[A-Z]{1,3}\$?(\d+)")
+_SUMMED = re.compile(r"\bSUM(?:IF)?\(" + _RANGE)
 # rows whose year cells are always formulas; the dues rows are formulas only for grown dues
 _INPUT_KEYS = {"dues", "grown", "mode", "first", "rate", "pinned", "rounding"}
 _CALCULATED = [k for k in ROW if k not in _INPUT_KEYS]
@@ -265,14 +269,23 @@ def _is_formula(value: Any) -> bool:
     return isinstance(value, str) and value.startswith("=")
 
 
+def _rows_in(match: re.Match[str] | None) -> range | None:
+    """The rows a matched `_RANGE` spans – None when they could not be an export's (row 0, a
+    reversed range, past Excel's last row)."""
+    if match is None:
+        return None
+    first, last = int(match[1]), int(match[2])
+    return range(first, last + 1) if 1 <= first <= last <= EXCEL_LAST_ROW else None
+
+
 def _summed_rows(formula: Any, what: str) -> range:
     """The rows a SUM or SUMIF in the export adds up – the reader takes exactly those."""
-    match = _SUMMED.search(formula) if isinstance(formula, str) else None
-    if match is None:
+    rows = _rows_in(_SUMMED.search(formula) if isinstance(formula, str) else None)
+    if rows is None:
         raise WorkbookFormatError(
             f"the {what} formula has been changed – export again from the app"
         )
-    return range(int(match[1]), int(match[2]) + 1)
+    return rows
 
 
 # rows only drawn from, never read – a workbook from before them still imports
@@ -517,20 +530,19 @@ def _ends_assessments(label: str) -> bool:
 
 
 # the rows of the increases list a year's rate adds up – the From column's range
-_COVERED = re.compile(r"SUMPRODUCT\(\(\(\(\$?[A-Z]{1,3}\$?(\d+):\$?[A-Z]{1,3}\$?(\d+)")
+_COVERED = re.compile(r"SUMPRODUCT\(\(\(\(" + _RANGE)
 
 
 def _increases(ws: Worksheet, rate_formula: Any) -> list[dict[str, Any]]:
     """The yearly dues increases (spec 5.1) – the rows of the list below the assessments that
     the yearly rate formula adds up; blank rows are spare."""
     heading = _first_rows(ws, _TITLE_ROWS).get(INCREASES_HEADING)
-    match = _COVERED.match(rate_formula[1:]) if _is_formula(rate_formula) else None
-    if heading is None or match is None:
+    listed = _rows_in(_COVERED.match(rate_formula[1:]) if _is_formula(rate_formula) else None)
+    if heading is None or listed is None:
         raise WorkbookFormatError(
             f"{ws.title} – the yearly dues increases list or its formula has been changed – "
             "export again from the app"
         )
-    listed = range(int(match[1]), int(match[2]) + 1)
     out = []
     r = heading + 2
     while r <= ws.max_row and not _text(ws.cell(r, 1).value).startswith(CHARTS_LABEL):

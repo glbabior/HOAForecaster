@@ -849,6 +849,22 @@ def _retarget_operating_total(wb: openpyxl.Workbook) -> None:
     cell.value = re.sub(rf"\${first}:", f"${first + 1}:", cell.value)
 
 
+# past Python's 4,300-digit limit for int() – a crafted file, never an export
+HUGE_ROW = "9" * 5000
+
+
+def _huge_operating_total_row(wb: openpyxl.Workbook) -> None:
+    ws = wb[EXPENSES]
+    first = _first_expense_row(ws)
+    cell = ws.cell(_rows(ws)[PLAN_OPERATING_LABEL], EXPENSE_YEAR_COL)
+    cell.value = re.sub(rf"\${first}:", f"${HUGE_ROW}:", cell.value)
+
+
+def _assessments_from_row_zero(wb: openpyxl.Workbook) -> None:
+    cell = wb["Two-part assessment"].cell(ROW["sa"], PLAN_FIRST_COL)
+    cell.value = re.sub(r"\$\d+:", "$0:", cell.value, count=1)
+
+
 def _broken(edit: Any, project: Project = DEMO) -> bytes:
     wb = openpyxl.load_workbook(BytesIO(export_workbook(project)))
     edit(wb)
@@ -907,6 +923,11 @@ def _delete_fact_row(wb: openpyxl.Workbook) -> None:
         (
             lambda: _broken(_retarget_operating_total),
             "operating and reserve totals on Expenses add up different rows",
+        ),
+        (lambda: _broken(_huge_operating_total_row), "formula has been changed"),
+        (
+            lambda: _broken(_assessments_from_row_zero),
+            "Two-part assessment special assessment formula has been changed",
         ),
         (
             lambda: _broken(lambda wb: [wb.remove(wb[s.name]) for s in DEMO.scenarios[:1]]),
@@ -1088,6 +1109,16 @@ def _stepped(edit: Any) -> Any:
     return apply
 
 
+def _huge_increases_row(ws: Any, r: int) -> None:
+    cell = ws.cell(_rows(ws)["Yearly dues increase (grown dues only)"], PLAN_FIRST_COL)
+    cell.value = re.sub(rf"\${r}:", f"${HUGE_ROW}:", cell.value, count=1)
+
+
+def _reversed_increases_rows(ws: Any, r: int) -> None:
+    cell = ws.cell(_rows(ws)["Yearly dues increase (grown dues only)"], PLAN_FIRST_COL)
+    cell.value = re.sub(rf"\${r}:", f"${r + 100}:", cell.value, count=1)
+
+
 @pytest.mark.parametrize(
     ("edit", "message"),
     [
@@ -1109,10 +1140,21 @@ def _stepped(edit: Any) -> Any:
             ),
             "has been changed",
         ),
+        (_huge_increases_row, "has been changed"),
+        (_reversed_increases_rows, "has been changed"),
         (lambda ws, r: ws.cell(_row_of(ws, "Charts") - 1, 5, 0.2), "outside the increases list"),
         (lambda ws, r: setattr(ws.cell(r + 1, 3), "value", 2029), "overlap"),
     ],
-    ids=["rate", "year", "typed over", "formula changed", "below the list", "overlap"],
+    ids=[
+        "rate",
+        "year",
+        "typed over",
+        "formula changed",
+        "huge row",
+        "reversed rows",
+        "below the list",
+        "overlap",
+    ],
 )
 def test_damaged_yearly_increases_are_refused(edit: Any, message: str) -> None:
     with pytest.raises(WorkbookFormatError, match=message):
