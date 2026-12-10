@@ -10,6 +10,7 @@ upgrade works on the scenarios as read, and says which scenarios' figures change
 
 from __future__ import annotations
 
+from collections.abc import Hashable
 from dataclasses import fields, replace
 from datetime import date
 from typing import Any
@@ -24,6 +25,7 @@ from hoa_engine.model import (
     Facts,
     Project,
     Scenario,
+    SetKey,
     _dec,
     _int,
     _line_id,
@@ -36,8 +38,7 @@ from hoa_engine.model import (
     expenses_of,
     facts_from_dict,
     facts_to_dict,
-    same_expenses,
-    same_set,
+    set_key,
 )
 
 OPERATING_LINE_ID = "operating"
@@ -153,21 +154,26 @@ def upgrade_v3_project(
     if not scenarios:
         return Project(name=name, notes=notes, facts=blank_facts(date.today().year + 1)), []
     own = [s.facts for s in scenarios if s.facts is not None]
-    first = next((s for s in scenarios if s.adoption is None), scenarios[0]).facts
-    assert first is not None  # every scenario has its facts, checked above
+    at = next((i for i, s in enumerate(scenarios) if s.adoption is None), 0)
+    first = own[at]
+    # each scenario's expenses once, and each different set found by its key – a crafted file
+    # of many scenarios must not compare every pair
+    keys = [set_key(expenses_of(f)) for f in own]
+    first_key = keys[at]
+    names: dict[SetKey, str] = {}
+    taken: set[str] = set()
     sets: list[ExpenseSet] = []
-    for s, f in zip(scenarios, own, strict=True):
-        if not any(same_set(expenses_of(f), e) for e in sets):
-            taken = {e.name for e in sets}
-            sets.append(expenses_of(f, _unique(SET_PREFIX + s.name, taken)))
-
-    def set_of(f: Facts) -> str:
-        return next(e.name for e in sets if same_set(expenses_of(f), e))
+    for s, f, k in zip(scenarios, own, keys, strict=True):
+        if k not in names:
+            names[k] = _unique(SET_PREFIX + s.name, taken)
+            taken.add(names[k])
+            sets.append(expenses_of(f, names[k]))
+    set_of = [names[k] for k in keys]
 
     out = []
-    for s, f in zip(scenarios, own, strict=True):
+    for s, f, set_name in zip(scenarios, own, set_of, strict=True):
         if s.adoption is not None:  # keeps its own, frozen
-            out.append(replace(s, adoption=replace(s.adoption, expenses_from=set_of(f))))
+            out.append(replace(s, adoption=replace(s.adoption, expenses_from=set_name)))
         else:  # the project's facts from now on, its dues carried on to their start year
             out.append(replace(rebase_dues(s, f, first.start_year), facts=None))
     project = Project(
@@ -176,18 +182,34 @@ def upgrade_v3_project(
         facts=first,
         scenarios=tuple(out),
         expense_sets=tuple(sets),
-        expenses_from=set_of(first),
+        expenses_from=names[first_key],
     )
     check_project(project)
     if not report:
         return project, []
 
-    def funding(s: Scenario) -> tuple[object, ...]:
-        return (s.dues, s.assessments, s.rounding)
+    def funding(s: Scenario) -> Hashable:
+        """A scenario's funding as a dict key – each field of its dues path, its assessments
+        and its rounding – so a twin is found without comparing every pair."""
+        d = s.dues
+        return (
+            d.mode,
+            tuple(sorted(d.explicit.items())),
+            d.first_value,
+            d.increases,
+            tuple(sorted(d.overrides.items())),
+            s.assessments,
+            s.rounding,
+        )
 
     sentences = []
-    plans = [s for s in project.scenarios if s.adoption is None]
-    for before, after, f in zip(scenarios, project.scenarios, own, strict=True):
+    plans: dict[Hashable, list[Scenario]] = {}
+    for p in project.scenarios:
+        if p.adoption is None:
+            plans.setdefault(funding(p), []).append(p)
+    for before, after, f, k, set_name in zip(
+        scenarios, project.scenarios, own, keys, set_of, strict=True
+    ):
         differs = _differences(f, first) if after.adoption is None else []
         if not differs:
             continue
@@ -196,14 +218,13 @@ def upgrade_v3_project(
             ", ".join(differs),
             "its figures change" if changed else "its figures stay the same",
         ]
-        twin = next(
-            (p.name for p in plans if p is not after and funding(p) == funding(after)), None
-        )
+        same = plans.get(funding(after), [])
+        twin = next((p.name for p in same if p is not after), None)
         if twin is not None:
             parts.append(f"it now matches {_short(twin)} exactly")
         sentence = f"{_short(before.name)} – " + " – ".join(parts)
-        if not same_expenses(f, first):
-            sentence += f" – its expenses are saved as the set '{set_of(f)}'"
+        if k != first_key:
+            sentence += f" – its expenses are saved as the set '{set_name}'"
             if any(w in _FACT_WORDS.values() or w == "its source notes" for w in differs):
                 sentence += "; loading it does not bring back its other facts"
         sentences.append(sentence)

@@ -4,6 +4,11 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### December 9–10, 2026 – sturdier imports
+
+- **A damaged workbook is refused in plain words.** A workbook whose formulas were edited to add up row 0, rows in reverse or a row past Excel's last is refused as a changed formula, instead of failing with "something went wrong".
+- **Old project files with many scenarios open faster.** Upgrading a project file from v1.6–v1.9 finds each scenario's expense set once, rather than comparing it with every set before it.
+
 ### December 9, 2026 – a licence
 
 - **Free for non-commercial use.** The code is now licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`) – source available, not open source. Anyone may read, run and change it for a non-commercial purpose; any commercial use – selling it, offering it as a paid service, or using it in paid work – needs a separate licence from its author.

@@ -227,19 +227,34 @@ def with_expenses(facts: Facts, expenses: ExpenseSet) -> Facts:
     )
 
 
+# lines by id, base year, Fully Funded Balance by year, its mode, the notes on it and the base year
+SetKey = tuple[
+    tuple[ExpenseLine, ...],
+    int,
+    tuple[tuple[int, Decimal], ...],
+    bool,
+    tuple[tuple[str, str], ...],
+]
+
+
+def set_key(s: ExpenseSet) -> SetKey:
+    """What makes a set's expenses what they are – equal for two sets exactly when `same_set`,
+    and usable as a dict key, so many sets are told apart without comparing each pair. Every
+    field of the set but its name and saved inflation (checked by a test, so a new field is
+    never left out)."""
+    return (
+        tuple(sorted(s.expense_lines, key=lambda line: line.id)),
+        s.expense_base_year,
+        tuple(sorted(s.ffb.items())),
+        s.ffb_from_lines,
+        tuple(sorted(s.sources.items())),
+    )
+
+
 def same_set(a: ExpenseSet, b: ExpenseSet) -> bool:
     """The same expenses, whatever the sets are called, the order of their lines or the
     inflation they were saved with (spec 4.3)."""
-
-    def key(s: ExpenseSet) -> ExpenseSet:
-        lines = tuple(sorted(s.expense_lines, key=lambda line: line.id))
-        return replace(s, name="", expense_lines=lines, saved_inflation=None)
-
-    return key(a) == key(b)
-
-
-def same_expenses(a: Facts, b: Facts) -> bool:
-    return same_set(expenses_of(a), expenses_of(b))
+    return set_key(a) == set_key(b)
 
 
 def blank_facts(start_year: int) -> Facts:

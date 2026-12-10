@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
+from dataclasses import fields, replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -30,7 +30,16 @@ from hoa_engine import (
     with_expenses,
 )
 from hoa_engine.dues import rebase_dues, resolve_dues
-from hoa_engine.model import MAX_SET_NAME, MAX_SETS, blank_facts, check_project, same_set
+from hoa_engine.model import (
+    MAX_SCENARIOS,
+    MAX_SET_NAME,
+    MAX_SETS,
+    ExpenseSet,
+    blank_facts,
+    check_project,
+    same_set,
+    set_key,
+)
 from hoa_engine.upgrade import upgrade_v3_project
 from hoa_engine.validate import validate_scenario
 
@@ -186,6 +195,56 @@ def test_set_names_stay_unique_and_short_enough() -> None:
     assert names[1].endswith(" (2)") and names[2].endswith(" (3)")
 
 
+def test_many_scenarios_are_upgraded_without_comparing_every_pair(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A crafted file of the most scenarios a project holds, each with expenses of its own,
+    builds each scenario's set once – not once for every set found before it."""
+    from hoa_engine import upgrade
+
+    first = scenario_from_dict(_v3()["scenarios"][0])
+    assert first.facts is not None
+    plans = tuple(
+        replace(
+            first,
+            name=f"S{n}",
+            adoption=None,
+            facts=replace(first.facts, expense_base_year=first.facts.start_year - 1 - n % 40),
+        )
+        for n in range(MAX_SCENARIOS)
+    )
+    built = 0
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        nonlocal built
+        built += 1
+        return expenses_of(*args, **kwargs)
+
+    monkeypatch.setattr(upgrade, "expenses_of", counted)
+    project, report = upgrade_v3_project("P", "", plans)
+    assert len(project.expense_sets) == 40
+    assert project.expenses_from == "Expenses from S0"
+    said = {sentence.split(" – ")[0]: sentence for sentence in report}
+    assert "S40" not in said  # S0's expenses, the project's own
+    assert said["S39"].endswith("saved as the set 'Expenses from S39'")
+    assert said["S41"].endswith("saved as the set 'Expenses from S1'")
+    # every scenario has the same funding, so each matches the first other one
+    assert "it now matches S0 exactly" in said["S39"]
+    # one for each scenario and one for each different set
+    assert built == MAX_SCENARIOS + 40
+
+
+def test_the_upgrades_funding_key_names_every_field_of_a_dues_path() -> None:
+    # upgrade_v3_project's `funding` lists them – a field added to DuesPath must be added there
+    assert [f.name for f in fields(DuesPath)] == [
+        "mode",
+        "explicit",
+        "first_value",
+        "increases",
+        "overrides",
+    ]
+
+
 def test_a_schema_3_scenario_without_facts_is_refused() -> None:
     raw = _v3()
     raw["scenarios"][0]["facts"] = None
@@ -318,6 +377,25 @@ def test_sets_are_the_same_whatever_their_name_line_order_or_inflation_but_not_n
     first = s.expense_lines[0]
     noted = replace(s, expense_lines=(replace(first, source="Other note"), *s.expense_lines[1:]))
     assert not same_set(s, noted)
+
+
+def test_every_field_of_a_set_but_its_name_and_inflation_makes_it_different() -> None:
+    # a field added to ExpenseSet must be named here, so it is never left out of set_key
+    project, _ = _upgraded()
+    s = expenses_of(project.facts, "A")
+    changes: dict[str, Any] = {
+        "name": "B",
+        "saved_inflation": D("0.09"),
+        "expense_lines": s.expense_lines[1:],
+        "expense_base_year": s.expense_base_year - 1,
+        "ffb": {**s.ffb, max(s.ffb): s.ffb[max(s.ffb)] + 1},
+        "ffb_from_lines": not s.ffb_from_lines,
+        "sources": {**s.sources, "ffb": "Another study"},
+    }
+    assert set(changes) == {f.name for f in fields(ExpenseSet)}
+    for name, value in changes.items():
+        same = set_key(replace(s, **{name: value})) == set_key(s)
+        assert same == (name in ("name", "saved_inflation")), name
 
 
 # ---------------------------------------------------------------- dues on another horizon

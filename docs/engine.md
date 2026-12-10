@@ -276,7 +276,7 @@ These functions in `model.py` work on them.
 | `expenses_of(facts, name)` | The facts' expenses as a set named `name`. A monthly or yearly line with no first year is written with the start year as its first year |
 | `with_expenses(facts, set)` | The facts with the set's lines, base year, Fully Funded Balance mode and notes in place of their own. The set's Fully Funded Balance years replace the facts' years, and years the set lacks are kept. Every other fact, the reserve inflation rate included, is as it was |
 | `same_set(a, b)` | Whether two sets hold the same expenses – the same lines in any order (by id), base year, Fully Funded Balance and source notes, line notes included – whatever their names or saved inflation |
-| `same_expenses(a, b)` | `same_set` for the expenses of two sets of facts |
+| `set_key(set)` | What `same_set` compares, as a value that can be a dictionary key – the schema 3 upgrade finds each scenario's set by it, so a file of many scenarios never compares every pair |
 
 **Choice** – pinning a blank first year means the set gives the figures it was saved with when it is loaded after the start year has moved. The project's own facts keep the blank, so an operating line without a first year still follows the project's start year until it is saved in a set.
 
