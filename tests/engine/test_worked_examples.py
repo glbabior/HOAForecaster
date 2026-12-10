@@ -1,0 +1,334 @@
+"""Acceptance tests worked by hand (spec section 9, 10.2) – the examples of the 2.1 release math
+audit. Every expected figure here was worked out from the spec before the code was read, never
+taken from the engine, so a misreading shared by the engine and the workbook would fail them."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+from typing import Any
+
+from hoa_engine import (
+    Assessment,
+    DuesMode,
+    DuesPath,
+    ExpenseLine,
+    Facts,
+    Frequency,
+    Increase,
+    Rounding,
+    Scenario,
+    ScenarioResult,
+    expenses_of,
+    project_from_dict,
+    run,
+    with_expenses,
+)
+from hoa_engine.dues import rebase_dues, resolve_dues
+from hoa_engine.model import blank_facts
+from hoa_engine.upgrade import upgrade_v3_project
+
+D = Decimal
+DEMO = Path(__file__).resolve().parents[2] / "demo" / "fixtures" / "project.json"
+
+
+def cents(x: Decimal) -> Decimal:
+    return x.quantize(D("0.01"), rounding=ROUND_HALF_UP)
+
+
+def rate_path(first: str, *increases: Increase, pinned: dict[int, int] | None = None) -> DuesPath:
+    overrides = {y: D(v) for y, v in (pinned or {}).items()}
+    return DuesPath(DuesMode.RATE, first_value=D(first), increases=increases, overrides=overrides)
+
+
+def by_year(result: ScenarioResult, field: str) -> list[Any]:
+    return [getattr(y, field) for y in result.years]
+
+
+# ---------------------------------------------------------------- 1. dues moved to a new start
+
+
+def _example_b() -> tuple[Scenario, Facts]:
+    """2026–2035, 900, +8% for 2027–2029, +3% from 2030, 2028 pinned at 1,000 and 2032 at
+    1,200, whole dollars."""
+    facts = replace(blank_facts(2026), end_year=2035)
+    path = rate_path(
+        "900",
+        Increase(D("0.08"), 2027, 2029),
+        Increase(D("0.03"), 2030, None),
+        pinned={2028: 1000, 2032: 1200},
+    )
+    return Scenario("B", facts, path), facts
+
+
+def test_dues_moved_to_a_later_start_carry_on_from_what_was_charged() -> None:
+    plan, old = _example_b()
+    assert list(resolve_dues(plan, range(2026, 2036)).values()) == [
+        D(v) for v in (900, 972, 1000, 1080, 1112, 1146, 1200, 1236, 1273, 1311)
+    ]
+    # moved to 2029 – the 2027–2029 increase and the 2028 pin are over, every figure the same
+    to_2029 = rebase_dues(plan, old, 2029)
+    assert to_2029.dues.first_value == 1080
+    assert to_2029.dues.increases == (Increase(D("0.03"), 2030, None),)
+    assert to_2029.dues.overrides == {2032: D(1200)}
+    assert list(resolve_dues(to_2029, range(2029, 2036)).values()) == [
+        D(v) for v in (1080, 1112, 1146, 1200, 1236, 1273, 1311)
+    ]
+    # moved to 2030 – it restarts from the rounded 1,112, so 2031 is 1,112 × 1.03 = 1,145.36,
+    # charged as 1,145, a dollar under the 1,146 grown from 1,112.40 (spec 5, December 3, 2026)
+    to_2030 = rebase_dues(plan, old, 2030)
+    assert to_2030.dues.first_value == 1112
+    assert to_2030.dues.increases == (Increase(D("0.03")),)
+    assert resolve_dues(to_2030, range(2030, 2032))[2031] == 1145
+    # a start outside the old horizon leaves the dues as they were
+    assert rebase_dues(plan, old, 2036) is plan
+    assert rebase_dues(plan, old, 2025) is plan
+    # without rounding the cents carry on exactly
+    exact = replace(plan, rounding=Rounding.NONE)
+    moved = rebase_dues(exact, old, 2030)
+    assert moved.dues.first_value == D("1112.40")
+    assert resolve_dues(moved, range(2030, 2032))[2031] == D("1145.772")
+
+
+# ---------------------------------------------------------------- 2. an expense set moved
+
+
+def _set_facts(start: int, end: int, reserve_rate: str, ffb: dict[int, int]) -> Facts:
+    return Facts(
+        start_year=start,
+        end_year=end,
+        starting_balance=D(100000),
+        expense_lines=(),
+        expense_inflation=D(reserve_rate),
+        expense_base_year=start - 1,
+        ffb={y: D(v) for y, v in ffb.items()},
+        operating_inflation=D("0.03"),
+        interest_rate=D("0.02"),
+        units=20,
+        current_dues=D(500),
+        cushion=D(0),
+        target=D("0.7"),
+    )
+
+
+def _example_c_set() -> Facts:
+    """Saved from 2027–2031 at 4% – utilities $1,000 a month with no first year, a roof of
+    $50,000 in 2026 dollars due 2029, a typed Fully Funded Balance of 7,000 … 12,000."""
+    saved = _set_facts(2027, 2031, "0.04", {2027 + i: 7000 + 1000 * i for i in range(6)})
+    lines = (
+        ExpenseLine(None, D(1000), "Utilities", frequency=Frequency.MONTHLY, id="utilities"),
+        ExpenseLine(2029, D(50000), "Roof", id="roof"),
+    )
+    return replace(saved, expense_lines=lines, expense_base_year=2026)
+
+
+def test_an_expense_set_gives_the_same_operating_costs_after_the_start_year_moves() -> None:
+    """Loaded into 2029–2033 at 5% reserve inflation, with typed figures of its own for 2029,
+    2033 and 2034 (spec 4.3)."""
+    saved = expenses_of(_example_c_set(), "Study")
+    project = _set_facts(2029, 2033, "0.05", {2029: 999, 2033: 7, 2034: 8})
+    loaded = with_expenses(project, saved)
+    # the set's years over the project's, the project's 2033 and 2034 kept
+    assert loaded.ffb == {y: D(v) for y, v in {
+        2027: 7000, 2028: 8000, 2029: 9000, 2030: 10000, 2031: 11000, 2032: 12000,
+        2033: 7, 2034: 8,
+    }.items()}  # fmt: skip
+    result = run(Scenario("S", loaded, rate_path("500", Increase(D(0)))))
+    # utilities priced from 2027, the start year when the set was saved – 12,000 × 1.03² …
+    assert by_year(result, "operating") == [
+        D("12730.8"), D("13112.724"), D("13506.10572"), D("13911.2888916"),
+        D("14328.627558348"),
+    ]  # fmt: skip
+    # the roof at the project's 5%, not the 4% the set was saved at – 50,000 × 1.05³
+    assert result.years[0].expenses == D("57881.25")
+    assert by_year(result, "ffb_next") == [D(v) for v in (10000, 11000, 12000, 7, 8)]
+
+
+def test_an_expense_set_loaded_into_an_earlier_start_leaves_its_years_as_they_were() -> None:
+    # spec 4.3 (December 3, 2026) – the figures are not changed; naming such lines on the load
+    # screen is planned, not built
+    saved = expenses_of(_example_c_set(), "Study")
+    project = _set_facts(2025, 2029, "0.05", {y: 9000 for y in range(2025, 2031)})
+    result = run(Scenario("S", with_expenses(project, saved), rate_path("500", Increase(D(0)))))
+    assert by_year(result, "operating") == [D(0), D(0), D(12000), D(12360), D("12730.8")]
+
+
+# ---------------------------------------------------------------- 3. the schema 3 upgrade
+
+
+def test_the_upgrade_carries_an_earlier_scenarios_dues_on_and_keeps_both_sets() -> None:
+    """Scenarios A (2027–2036, 936, +4%) and B (2026–2035, 900, +4%) on otherwise the same
+    facts, with a monthly line that has no first year (spec 8.2, and 5 for the dues)."""
+    utilities = ExpenseLine(None, D(1000), "Utilities", frequency=Frequency.MONTHLY, id="utilities")
+    shared = replace(
+        blank_facts(2027),
+        end_year=2036,
+        starting_balance=D(100000),
+        expense_lines=(utilities,),
+        expense_base_year=2025,
+        ffb={y: D(50000) for y in range(2026, 2038)},
+        units=24,
+        current_dues=D(900),
+    )
+    a = Scenario("A", shared, rate_path("936", Increase(D("0.04"))))
+    b = Scenario(
+        "B", replace(shared, start_year=2026, end_year=2035), rate_path("900", Increase(D("0.04")))
+    )
+    project, report = upgrade_v3_project("P", "", (a, b))
+    assert project.facts == shared
+    moved = project.runnable(project.scenarios[1])
+    # 900 × 1.04 = 936 charged in 2027, now B's first-year value
+    assert moved.dues.first_value == 936
+    assert by_year(run(moved), "dues") == [
+        D(v) for v in (936, 973, 1012, 1053, 1095, 1139, 1184, 1232, 1281, 1332)
+    ]
+    # each set holds its utilities from the year its scenario started
+    assert [(s.name, s.expense_lines[0].year) for s in project.expense_sets] == [
+        ("Expenses from A", 2027),
+        ("Expenses from B", 2026),
+    ]
+    assert project.expenses_from == "Expenses from A"
+    assert report == [
+        "B – its years – its figures change – it now matches A exactly – its expenses are saved"
+        " as the set 'Expenses from B'; loading it does not bring back its other facts"
+    ]
+
+
+# ---------------------------------------------------------------- 4. every frequency
+
+
+def test_all_four_frequencies_with_a_worked_out_fully_funded_balance() -> None:
+    """2027–2031, 10 units, $100,000, 2% interest, 3% operating and 4% reserve inflation from
+    2026 – utilities $1,000 a month, insurance $6,000 a year from 2029 at its own 10%, a roof of
+    $50,000 due 2029 lasting 20 years, painting every 2 years 2028–2030 at $10,000 in 2028's
+    dollars; dues 300 rising 5%, a $1,000 assessment in 2030 (spec 4.1, 4.2 and 6)."""
+    lines = (
+        ExpenseLine(None, D(1000), "Utilities", frequency=Frequency.MONTHLY, id="utilities"),
+        ExpenseLine(
+            2029, D(6000), "Insurance", frequency=Frequency.YEARLY, inflation=D("0.10"), id="ins"
+        ),
+        ExpenseLine(2029, D(50000), "Roof", useful_life=20, id="roof"),
+        ExpenseLine(
+            2028,
+            D(10000),
+            "Painting",
+            nominal=True,
+            frequency=Frequency.EVERY,
+            interval=2,
+            end_year=2030,
+            id="painting",
+        ),
+    )
+    facts = replace(
+        _set_facts(2027, 2031, "0.04", {}),
+        expense_lines=lines,
+        expense_base_year=2026,
+        units=10,
+        current_dues=D(300),
+        ffb_from_lines=True,
+    )
+    plan = Scenario(
+        "A",
+        facts,
+        rate_path("300", Increase(D("0.05"))),
+        assessments=(Assessment(2030, D(1000)),),
+    )
+    result = run(plan)
+    assert by_year(result, "dues") == [D(v) for v in (300, 315, 331, 347, 365)]
+    assert {y: cents(v) for y, v in result.ffb.items()} == {
+        2027: D("51607.69"), 2028: D("61376.00"), 2029: D("61443.20"),
+        2030: D("13740.65"), 2031: D("6083.26"), 2032: D("9489.89"),
+    }  # fmt: skip
+    assert [cents(x) for x in by_year(result, "ending_balance")] == [
+        D("126000.00"), D("143960.00"), D("111585.20"), D("134928.18"), D("160660.64"),
+    ]  # fmt: skip
+    assert [x.quantize(D("0.0001")) for x in by_year(result, "percent_funded")] == [
+        D("2.0529"), D("2.3430"), D("8.1208"), D("22.1802"), D("16.9297"),
+    ]  # fmt: skip
+    # the $10,000 assessment is over 5% of 2030's $41,640 dues; no rise reaches 20%
+    assert [y.year for y in result.years if y.needs_vote] == [2030]
+
+
+# ---------------------------------------------------------------- 5. edge cases over 30 years
+
+
+def test_edge_cases_over_thirty_years() -> None:
+    """2027–2056, 2 units, $1,000, 5% interest; a $24,000 yearly line at 0%; reserve inflation
+    10% from 2030 – $1,100 due 2027 (before the base year), $5,000 in 2028's dollars and $100 in
+    2056's; typed dues 1,000, 0, 1,000, 1,200, then 1,440.01; a Fully Funded Balance of 50,000
+    but 0 in 2028 and 2057; a 50% target."""
+    lines = (
+        ExpenseLine(
+            None, D(24000), "Operating", frequency=Frequency.YEARLY, inflation=D(0), id="op"
+        ),
+        ExpenseLine(2027, D(1100), "Gate", id="gate"),
+        ExpenseLine(2028, D(5000), "Study", nominal=True, id="study"),
+        ExpenseLine(2056, D(100), "Sign", nominal=True, id="sign"),
+    )
+    ffb = {y: 0 if y in (2028, 2057) else 50000 for y in range(2027, 2058)}
+    facts = replace(
+        _set_facts(2027, 2056, "0.10", ffb),
+        starting_balance=D(1000),
+        expense_lines=lines,
+        expense_base_year=2030,
+        interest_rate=D("0.05"),
+        units=2,
+        current_dues=D(1000),
+        target=D("0.5"),
+    )
+    typed = {2027: D(1000), 2028: D(0), 2029: D(1000), 2030: D(1200)}
+    typed |= {y: D("1440.01") for y in range(2031, 2057)}
+    result = run(Scenario("F", facts, DuesPath(DuesMode.EXPLICIT, explicit=typed)))
+    first5 = result.years[:5]
+    # 2027 – 1,000 + 50 interest − 1,100 ÷ 1.1³ (826.45); 2028 – no dues, so a shortfall
+    assert [cents(y.ending_balance) for y in first5] == [
+        D("223.55"), D("-4765.27"), D("-4765.27"), D("34.73"), D("10596.71"),
+    ]  # fmt: skip
+    # no interest while the balance is negative (2029 and 2030 start below zero)
+    assert [cents(y.interest) for y in first5] == [
+        D("50.00"), D("11.18"), D(0), D(0), D("1.74"),
+    ]  # fmt: skip
+    # 1,000 → 1,200 is exactly the 20% limit; 1,440.01 is over it; after $0 no jump is measured
+    assert [y.year for y in result.years if y.needs_vote] == [2031]
+    assert [y.year for y in result.years if y.operating_shortfall] == [2028]
+    assert result.years[-1].expenses == 100
+    s = result.summary
+    # open with Gregory – a year whose next Fully Funded Balance is 0 is kept "not met" (its
+    # percent funded is 0, spec 6); if he decides otherwise, 2027 meets its target of 0 (half
+    # of 2028's 0) and this becomes 2027
+    assert s.first_target_year == 2033
+    assert s.pf_end == 0
+    assert s.low_years == 2
+    assert s.vote_years == 1
+    assert s.shortfall_years == 1
+    # 12 × (1,000 + 0 + 1,000 + 1,200 + 1,440.01); 12 × (0 − 1,000 + 0 + 200)
+    assert s.outlay_first5 == D("55680.12")
+    assert s.extra_first4 == -9600
+
+
+# ---------------------------------------------------------------- 6. the quick check's run
+
+
+def test_the_quick_checks_figures_on_the_demo_project() -> None:
+    """$650 a month rising 4.5%, a $2,000 assessment per unit in the start year – the scenario
+    the Quick check screen sends (`quickScenario`, checked in the screens' tests), run on the
+    demo project's facts."""
+    project = project_from_dict(json.loads(DEMO.read_text(encoding="utf-8")))
+    start = project.facts.start_year
+    # the figures below rest on these
+    assert (start, project.facts.units, project.facts.interest_rate) == (2027, 24, D("0.015"))
+    path = rate_path("650", Increase(D("0.045")))
+    without = Scenario("Quick", None, path)
+    quick = replace(without, assessments=(Assessment(start, D(2000)),))
+    result = run(project.runnable(quick))
+    assert by_year(result, "dues")[:5] == [D(v) for v in (650, 679, 710, 742, 775)]
+    assert by_year(result, "assessment_per_unit")[:2] == [D(2000), D(0)]
+    plain = run(project.runnable(without))
+    gained = [
+        q.ending_balance - p.ending_balance
+        for q, p in zip(result.years[:2], plain.years[:2], strict=True)
+    ]
+    # $2,000 × 24 units in 2027, and 1.5% interest on it in 2028
+    assert gained == [D(48000), D(48720)]
