@@ -1,0 +1,62 @@
+#!/bin/sh
+# The real-data guard (spec 8.1) – refuses the text on its input if it holds anything from the
+# private deny-list: one entry per line, matched as a whole word in any case, each figure also
+# without its thousands separators ("1,234" also as "1234", as JSON and workbooks write it).
+# The list lives in the private data repo, so the public repo never names what it guards against.
+# Usage – `... | sh .githooks/deny-guard "<what the text is>"`, from the repository's root.
+# It fails closed – a list it cannot read, or a search that goes wrong, refuses too. With no list
+# at all it warns and lets the text through (a public clone has none), unless
+# `git config hoa.requireDenyList true` is set, as it should be wherever the list is kept.
+set -e
+what=$1
+DENY="${HOA_PRIVATE_DIR:-../HOAForecaster-data}/denylist.txt"
+if [ ! -e "$DENY" ]; then
+    if [ "$(git config --bool hoa.requireDenyList || true)" = true ]; then
+        echo "real-data guard: no deny-list at $DENY – not committing." >&2
+        exit 1
+    fi
+    echo "real-data guard: no deny-list at $DENY – did not check $what." >&2
+    cat >/dev/null
+    exit 0
+fi
+if [ ! -f "$DENY" ] || [ ! -r "$DENY" ]; then
+    echo "real-data guard: the deny-list at $DENY cannot be read – not committing." >&2
+    exit 1
+fi
+if [ "$(tr -dc '\000' < "$DENY" | wc -c)" -ne 0 ]; then
+    echo "real-data guard: the deny-list at $DENY is not plain text (UTF-16?) – not committing." >&2
+    exit 1
+fi
+# beside the list, never in the system temp folder – a copy left by a killed run stays private
+PATTERNS=$(mktemp "$(dirname "$DENY")/.deny-guard.XXXXXX")
+trap 'rm -f "$PATTERNS"' EXIT
+trap 'exit 1' INT TERM HUP
+bom=$(printf '\357\273\277')
+# each entry as written, then without separators – one pass, so a last line without its newline
+# keeps both forms; a byte-order mark, carriage returns, surrounding spaces and blank lines are
+# ignored
+tr -d '\r' < "$DENY" \
+    | sed -e "1s/^$bom//" -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | sed -e p -e 's/\([0-9]\),\([0-9]\)/\1\2/g' \
+    | sed '/^$/d' > "$PATTERNS"
+if [ ! -s "$PATTERNS" ]; then
+    echo "real-data guard: the deny-list at $DENY is empty – not committing." >&2
+    exit 1
+fi
+set +e
+# a UTF-8 locale, so a name with accents matches in any case whatever the shell's locale
+LC_ALL=C.UTF-8 grep -q -i -w -F -f "$PATTERNS"
+found=$?
+set -e
+rm -f "$PATTERNS"
+case $found in
+    0)
+        echo "real-data guard: text from the private deny-list is in $what – not committing." >&2
+        exit 1
+        ;;
+    1) exit 0 ;;
+    *)
+        echo "real-data guard: $what could not be checked – not committing." >&2
+        exit 1
+        ;;
+esac

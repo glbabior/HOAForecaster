@@ -1,0 +1,9 @@
+#!/bin/sh
+# The commit message – public and permanent once pushed – through the real-data guard (spec 8.1).
+# Every line is checked, `#` lines too (git keeps them with -m and -F), except git's own list of
+# files (`#` and a tab – their names are checked by pre-commit) and the diff `commit -v` adds
+# below its scissors line. The message is read first, so an unreadable one stops the commit.
+set -e
+tab=$(printf '\t')
+message=$(sed -e '/^# -\{24\} >8 -\{24\}$/,$d' -e "/^#$tab/d" "$1")
+printf '%s\n' "$message" | sh .githooks/deny-guard "the commit message"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# A merge commit gets the same checks as any other – the real-data guard over everything the
+# merge brings in, then lint, format, types and the front end's tests.
+exec sh .githooks/pre-commit
