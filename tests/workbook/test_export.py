@@ -38,6 +38,7 @@ from hoa_engine import (
     run,
     with_expenses,
 )
+from hoa_engine.validate import validate_facts
 from hoa_workbook import read as reader
 from hoa_workbook.charts import shared_grid
 from hoa_workbook.export import build_workbook, export_workbook
@@ -519,6 +520,19 @@ def test_a_project_on_an_impossible_horizon_is_not_exported() -> None:
     wide = replace(DEMO, facts=replace(FACTS, end_year=2100))
     with pytest.raises(ValueError, match="the project's facts and expenses – the horizon must be"):
         export_workbook(wide)
+
+
+def test_the_projects_facts_with_problems_stop_every_export() -> None:
+    """Even of an adopted plan alone, whose own frozen facts are sound – the Project and
+    Expenses sheets carry the project's whichever scenarios are chosen."""
+    first, *rest = FACTS.expense_lines
+    lines = (replace(first, amount=D(-1)), *rest)
+    broken = replace(DEMO, facts=replace(FACTS, expense_lines=lines))
+    adopted = next(s for s in DEMO.scenarios if s.adoption is not None)
+    assert adopted.facts is not None and not validate_facts(adopted.facts)
+    refused = r"^the project's facts and expenses – .*cannot be negative"
+    with pytest.raises(ValueError, match=refused):
+        export_workbook(broken, scenario_names=[adopted.name])
 
 
 def test_a_scenario_with_problems_is_not_exported() -> None:
@@ -1431,25 +1445,31 @@ def test_a_one_time_costs_useful_life_is_read_and_must_be_whole() -> None:
         read_workbook(_broken(life(2.5)))
 
 
+def _before_v2(project: Project) -> Any:
+    """The workbook as exported before v2.0 – no shared facts or Expenses sheet, and only the
+    scenarios with facts of their own, Later and longer among them as an ordinary scenario (its
+    adoption rows removed)."""
+
+    def edit(wb: openpyxl.Workbook) -> None:
+        wb.remove(wb[EXPENSES])
+        _relabel(PROJECT, PROJECT_FACTS_HEADING, "")(wb)
+        for s in project.scenarios:
+            if s.facts is None:
+                wb.remove(wb[s.name])
+        ws = wb["Later and longer"]  # no adoption rows
+        r = _rows(ws)["Adopted on"]
+        ws.delete_rows(r, 3)
+
+    return edit
+
+
 def test_a_workbook_from_before_v2_has_each_scenarios_facts_on_its_sheet() -> None:
     """Exported before v2.0, every scenario carried its own facts below its charts – read as a
     schema 3 project and upgraded, the first scenario not adopted giving the project's (spec
     8.2)."""
     project = _varied_project()
     later = next(s for s in project.scenarios if s.name == "Later and longer")
-
-    def older(wb: openpyxl.Workbook) -> None:
-        # no shared facts or Expenses sheet, and scenarios with facts of their own only
-        wb.remove(wb[EXPENSES])
-        _relabel(PROJECT, PROJECT_FACTS_HEADING, "")(wb)
-        for s in project.scenarios:
-            if s.facts is None:
-                wb.remove(wb[s.name])
-        ws = wb["Later and longer"]  # an ordinary scenario then – no adoption rows
-        r = _rows(ws)["Adopted on"]
-        ws.delete_rows(r, 3)
-
-    again = read_workbook(_broken(older, project))
+    again = read_workbook(_broken(_before_v2(project), project))
     assert again.facts == later.facts
     first = again.scenarios[0]
     assert (first.name, first.facts, first.adoption) == ("Later and longer", None, None)
@@ -1458,3 +1478,37 @@ def test_a_workbook_from_before_v2_has_each_scenarios_facts_on_its_sheet() -> No
     assert again.expenses_from == "Expenses from Later and longer"
     # five scenarios, four different sets of expenses – Earlier plan has Later and longer's
     assert len(again.expense_sets) == 4
+
+
+def test_a_scenario_named_expenses_in_a_workbook_from_before_v2_is_still_a_scenario() -> None:
+    """Before v2.0 a scenario named Expenses had a Plan sheet of that name, and a workbook of
+    that time has no project Expenses sheet, so the reader takes it as the scenario."""
+    project = _varied_project()
+    later = next(s for s in project.scenarios if s.name == "Later and longer")
+
+    def renamed(wb: openpyxl.Workbook) -> None:
+        _before_v2(project)(wb)
+        ws = wb["Later and longer"]
+        ws.title = EXPENSES
+        ws["A1"] = EXPENSES  # the scenario's full name
+
+    again = read_workbook(_broken(renamed, project))
+    assert [s.name for s in again.scenarios] == [
+        EXPENSES if s.name == "Later and longer" else s.name
+        for s in project.scenarios
+        if s.facts is not None
+    ]
+    first = again.scenarios[0]
+    assert (first.facts, first.adoption, first.dues) == (None, None, later.dues)
+    assert again.facts == later.facts  # the project's facts are still that scenario's
+    assert again.expenses_from == "Expenses from Expenses"
+
+
+def test_the_expenses_sheet_of_a_v2_workbook_is_never_a_scenario() -> None:
+    """Since v2.0 the name is the project's Expenses sheet's, even when an expense on it is
+    worded like a Plan sheet's label."""
+    first, *rest = FACTS.expense_lines
+    lines = (replace(first, description=PLAN_ROWS["mode"][1]), *rest)
+    project = replace(DEMO, facts=replace(FACTS, expense_lines=lines))
+    again = read_workbook(export_workbook(project))
+    assert [s.name for s in again.scenarios] == [s.name for s in project.scenarios]
