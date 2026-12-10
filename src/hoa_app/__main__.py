@@ -334,8 +334,9 @@ def supervise(port: int, browser: bool, stop_key: str) -> int:
                 return 1
             if not wait_port_free(port):
                 return _port_in_use(port)
-            # -P: never import from the folder it was started in, only from the app's own code
-            command = [sys.executable, "-P", "-m", "hoa_app", "--serve", "--port", str(port)]
+            # -I: only the app's own code – never the folder it was started in, PYTHONPATH or
+            # other PYTHON* settings, or the user's own site packages
+            command = [sys.executable, "-I", "-m", "hoa_app", "--serve", "--port", str(port)]
             if not browser:
                 command.append("--no-browser")
             command.append("--stop-key-on-stdin")

@@ -330,7 +330,8 @@ def test_a_server_asked_to_restart_stops_and_says_so(
 def test_the_server_runs_only_the_apps_own_code(children: type[FakeChild]) -> None:
     children.codes = [0]
     assert launcher.main(["--port", "9996", "--no-browser"]) == 0
-    assert children.commands[0][1:4] == ["-P", "-m", "hoa_app"]  # nothing from the start folder
+    # isolated – nothing from the start folder, PYTHONPATH or the user's own site packages
+    assert children.commands[0][1:4] == ["-I", "-m", "hoa_app"]
 
 
 def test_a_restart_loop_is_stopped(

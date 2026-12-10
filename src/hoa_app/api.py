@@ -265,7 +265,14 @@ def create_app(
         redoc_url=None,
         openapi_url=None,
         # FastAPI's own telemetry stays off, even where the environment asks for it
-        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
+        # (operation spans need a request record the others make – off as a second guard)
+        telemetry={
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+            "auto_configure": False,
+        },
     )
 
     @app.middleware("http")

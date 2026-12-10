@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import time
+import typing
 from collections.abc import Iterator
 from dataclasses import replace
 from decimal import Decimal
@@ -17,11 +19,13 @@ import openpyxl
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
+from fastapi.telemetry._api import TelemetryConfig
 from fastapi.testclient import TestClient
 from opentelemetry import _logs, metrics, propagate, trace
 from opentelemetry.context import Context
 
 from hoa_app import api as api_module
+from hoa_app import clear_telemetry_settings
 from hoa_app.api import STOP_HEADER, TOKEN_HEADER, TOKEN_PLACEHOLDER, create_app
 from hoa_engine import project_from_dict, project_to_dict, run
 from hoa_store.store import ProjectStore
@@ -88,7 +92,36 @@ def test_telemetry_cannot_be_turned_on_from_the_environment(
         assert c.get("/api/projects").status_code == (404 if plain else 200)
     # with no exporter to import, an attempt to set it up leaves a warning
     warned = any("telemetry configuration failed" in r.getMessage() for r in caplog.records)
-    assert (warned, app._telemetry["auto_configure"]) == (plain, plain)
+    settings = (app._telemetry["auto_configure"], app._telemetry["operation_spans"])
+    assert (warned, *settings) == (plain, plain, plain)
+
+
+def test_every_telemetry_switch_fastapi_has_is_off(store: ProjectStore) -> None:
+    # read from FastAPI itself, so a switch a later version adds – on by default – fails here
+    switches = [k for k, v in typing.get_type_hints(TelemetryConfig).items() if v is bool]
+    assert "tracing" in switches
+    app = create_app(store, TOKEN, None)
+    assert {k: app._telemetry[k] for k in switches} == dict.fromkeys(switches, False)
+
+
+def test_opentelemetry_settings_in_the_environment_never_stop_the_app_starting() -> None:
+    # OpenTelemetry reads OTEL_PROPAGATORS when FastAPI is imported, and refuses one that is
+    # not installed – the app clears every OTEL_ setting before that
+    env = {
+        **os.environ,
+        "OTEL_PROPAGATORS": "b3",
+        "OTEL_PYTHON_CONTEXT": "nowhere",
+        "OTEL_PYTHON_TRACER_PROVIDER": "nowhere",
+        "FASTAPI_OTEL_AUTO_CONFIGURE": "true",
+    }
+    check = "import os, hoa_app.api; assert not [n for n in os.environ if n.startswith('OTEL_')]"
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", check], env=env, capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    settings = {"OTEL_SERVICE_NAME": "x", "otel_traces_exporter": "otlp", "PATH": "here"}
+    clear_telemetry_settings(settings)
+    assert settings == {"PATH": "here"}
 
 
 class Tracing(trace.TracerProvider):

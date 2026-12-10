@@ -7,6 +7,7 @@ Newest first. Each entry describes what users can now do differently.
 ### December 9–10, 2026 – sturdier imports
 
 - **A damaged workbook is refused in plain words.** A workbook whose formulas were edited to add up row 0, rows in reverse or a row past Excel's last is refused as a changed formula, instead of failing with "something went wrong".
+- **OpenTelemetry settings on the computer no longer stop the app.** An `OTEL_` environment variable naming a propagator that is not installed (for example `OTEL_PROPAGATORS=b3`) stopped the app starting; the app sends no telemetry, so it now clears them all as it starts. The server it launches also ignores `PYTHONPATH` and other `PYTHON*` settings, and the user's own Python packages.
 - **Old project files with many scenarios open faster.** Upgrading a project file from v1.6–v1.9 finds each scenario's expense set once, rather than comparing it with every set before it.
 
 ### December 9, 2026 – a licence
