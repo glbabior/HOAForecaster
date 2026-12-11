@@ -2,17 +2,26 @@
 # Before every commit – real-data guard, then lint, format and type checks (spec 8.1, 10.1).
 set -e
 
-# The real-data guard (deny-guard) over every added line of every staged text file, lockfiles
-# included, as stored – no external diff or textconv in between – and the name of every added
-# or changed file, a binary file's and a renamed file's too. Binary files' contents (the demo
-# workbook) are not looked inside. Each output is read first, so a failing git stops the commit.
-added=$(git -c core.quotePath=false diff --cached --no-ext-diff --no-textconv --no-renames \
-    -U0 --no-color)
-names=$(git -c core.quotePath=false diff --cached --no-renames --diff-filter=d --name-only)
+# The real-data guard (deny-guard) over every added line of every staged file, lockfiles
+# included, as stored – no external diff or textconv in between, and as text whatever git
+# thinks (a -diff attribute, a UTF-16 file or a lowered core.bigFileThreshold would otherwise
+# hide its lines; NUL bytes are dropped, so UTF-16 reads as plain text) – and the name of every
+# added or changed file, a binary file's and a renamed file's too. The workbooks' contents
+# (zipped XML) are not looked inside. Each output goes to a file in .git first, so a failing
+# git stops the commit.
+git_dir=$(git rev-parse --git-dir)
+added="$git_dir/deny-guard-added.$$"
+names="$git_dir/deny-guard-names.$$"
+trap 'rm -f "$added" "$names"' EXIT
+trap 'exit 1' INT TERM HUP
+git -c core.quotePath=false diff --cached --no-ext-diff --no-textconv --no-renames --text \
+    -U0 --no-color -- . ':(exclude,icase)*.xlsx' > "$added"
+git diff --cached --no-renames --diff-filter=d --name-only -z > "$names"
 {
-    printf '%s\n' "$added" | sed -n '/^+/p'
-    printf '%s\n' "$names"
+    tr -d '\000' < "$added" | sed -n '/^+/p'
+    tr '\000' '\n' < "$names"
 } | sh .githooks/deny-guard "the staged changes"
+rm -f "$added" "$names"
 
 uv run ruff check .
 uv run ruff format --check .

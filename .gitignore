@@ -9,6 +9,9 @@ dist/
 # real association data lives in the private HOAForecaster-data repo
 ReferenceFiles/
 PRIVATE_APPENDIX.md
+# the commit guard's private list, and its working copy, never belong here
+denylist.txt
+.deny-guard.*
 .coverage
 .pytest_cache/
 .mypy_cache/

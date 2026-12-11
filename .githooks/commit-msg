@@ -1,9 +1,33 @@
 #!/bin/sh
 # The commit message – public and permanent once pushed – through the real-data guard (spec 8.1).
-# Every line is checked, `#` lines too (git keeps them with -m and -F), except git's own list of
-# files (`#` and a tab – their names are checked by pre-commit) and the diff `commit -v` adds
-# below its scissors line. The message is read first, so an unreadable one stops the commit.
+# Every line is checked, `#` lines too, except what git itself put in a message it opened in the
+# editor and will take out again – known from git, not from the message's text:
+# - the editor was used only when GIT_EDITOR is not `:` (git sets `:` for -m, -F and --no-edit);
+# - git's list of files (`#` and a tab – their names are checked by pre-commit) is skipped only
+#   when the template says `#` lines "will be ignored" – with --cleanup=whitespace, verbatim or
+#   scissors git keeps them, so they are checked;
+# - the diff `commit -v` adds is cut only at git's own scissors line followed by its
+#   "Do not modify or remove the line above."
+# A message written with -m or -F keeps every line, so every line is checked. Git in another
+# language words its template differently – then everything is checked. The message is read
+# first, so an unreadable one stops the commit.
 set -e
-tab=$(printf '\t')
-message=$(sed -e '/^# -\{24\} >8 -\{24\}$/,$d' -e "/^#$tab/d" "$1")
+editor=1
+[ "${GIT_EDITOR-}" = ":" ] && editor=0
+message=$(awk -v editor="$editor" '
+    { line[NR] = $0 }
+    /^#.* will be ignored, and an empty message aborts/ { strip = 1 }
+    END {
+        cut = NR + 1
+        if (editor)
+            for (i = 1; i < NR; i++)
+                if (line[i] == "# ------------------------ >8 ------------------------" \
+                    && line[i + 1] == "# Do not modify or remove the line above.") {
+                    cut = i
+                    break
+                }
+        for (i = 1; i < cut; i++)
+            if (!(editor && strip && substr(line[i], 1, 2) == "#\t")) print line[i]
+    }
+' "$1")
 printf '%s\n' "$message" | sh .githooks/deny-guard "the commit message"

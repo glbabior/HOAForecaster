@@ -1,23 +1,50 @@
 #!/bin/sh
 # The real-data guard (spec 8.1) – refuses the text on its input if it holds anything from the
 # private deny-list: one entry per line, matched as a whole word in any case, each figure also
-# without its thousands separators ("1,234" also as "1234", as JSON and workbooks write it).
+# without its thousands separators ("1,234" also as "1234", as JSON and workbooks write it) and
+# without a leading dollar sign. The list and the text are read alike – no-break and thin spaces
+# as spaces, curly apostrophes as straight ones, runs of spaces as one – so text copied from a PDF
+# or a Word file matches either way; zero-width spaces and byte-order marks are left out of the
+# list, and the text is checked both without them and with each as a space.
 # The list lives in the private data repo, so the public repo never names what it guards against.
 # Usage – `... | sh .githooks/deny-guard "<what the text is>"`, from the repository's root.
 # It fails closed – a list it cannot read, or a search that goes wrong, refuses too. With no list
 # at all it warns and lets the text through (a public clone has none), unless
-# `git config hoa.requireDenyList true` is set, as it should be wherever the list is kept.
+# `git config hoa.requireDenyList true` is set, as it should be wherever the list is kept, or the
+# private folder is there, or HOA_PRIVATE_DIR names one.
 set -e
 what=$1
-DENY="${HOA_PRIVATE_DIR:-../HOAForecaster-data}/denylist.txt"
-if [ ! -e "$DENY" ]; then
-    if [ "$(git config --bool hoa.requireDenyList || true)" = true ]; then
+PRIVATE="${HOA_PRIVATE_DIR:-../HOAForecaster-data}"
+DENY="$PRIVATE/denylist.txt"
+
+set +e
+required=$(git config --bool hoa.requireDenyList 2>/dev/null)
+status=$?
+set -e
+case $status in
+    0) ;;
+    1) required=false ;;
+    *)
+        echo "real-data guard: hoa.requireDenyList is not true or false, or git's settings" \
+            "could not be read – not committing." >&2
+        exit 1
+        ;;
+esac
+if [ ! -e "$DENY" ] && [ ! -L "$DENY" ]; then
+    if [ "$required" = true ] || [ -n "${HOA_PRIVATE_DIR:-}" ] || [ -d "$PRIVATE" ]; then
         echo "real-data guard: no deny-list at $DENY – not committing." >&2
         exit 1
     fi
     echo "real-data guard: no deny-list at $DENY – did not check $what." >&2
     cat >/dev/null
     exit 0
+fi
+# the case-blind search needs a working UTF-8 locale – without one grep would quietly compare
+# bytes, and the UTF-8 check below would pass anything
+if ! printf '\303\211\n' | LC_ALL=C.UTF-8 grep -q -i "$(printf '\303\251')"; then
+    echo "real-data guard: this computer's grep has no UTF-8 locale (C.UTF-8) – not" \
+        "committing." >&2
+    exit 1
 fi
 if [ ! -f "$DENY" ] || [ ! -r "$DENY" ]; then
     echo "real-data guard: the deny-list at $DENY cannot be read – not committing." >&2
@@ -27,16 +54,43 @@ if [ "$(tr -dc '\000' < "$DENY" | wc -c)" -ne 0 ]; then
     echo "real-data guard: the deny-list at $DENY is not plain text (UTF-16?) – not committing." >&2
     exit 1
 fi
+set +e
+LC_ALL=C.UTF-8 grep -a -q -v -x '.*' "$DENY"
+invalid=$?
+set -e
+if [ "$invalid" -ne 1 ]; then  # 0 – a line that is not UTF-8; 2 – the check itself failed
+    echo "real-data guard: the deny-list at $DENY is not UTF-8 – not committing." >&2
+    exit 1
+fi
+
+# the same reading for the list and the text – byte for byte, whatever the shell's locale
+spaces="$(printf '\302\240')\|$(printf '\342\200\207')\|$(printf '\342\200\211')"
+spaces="$spaces\|$(printf '\342\200\257')"
+quotes="$(printf '\342\200\230')\|$(printf '\342\200\231')"
+unseen="$(printf '\357\273\277')\|$(printf '\342\200\213')"
+normalise() {
+    LC_ALL=C sed -e "s/$spaces/ /g" -e "s/$quotes/'/g" -e 's/  */ /g'
+}
+# the list's entries without zero-width characters; each line of the text twice – without them,
+# and with each as a space, since between two words one also parts them
+normalise_list() {
+    LC_ALL=C sed -e "s/$unseen//g" | normalise
+}
+normalise_text() {
+    LC_ALL=C sed -e h -e "s/$unseen//g" -e p -e g -e "s/$unseen/ /g" | normalise
+}
+
 # beside the list, never in the system temp folder – a copy left by a killed run stays private
 PATTERNS=$(mktemp "$(dirname "$DENY")/.deny-guard.XXXXXX")
 trap 'rm -f "$PATTERNS"' EXIT
 trap 'exit 1' INT TERM HUP
-bom=$(printf '\357\273\277')
-# each entry as written, then without separators – one pass, so a last line without its newline
-# keeps both forms; a byte-order mark, carriage returns, surrounding spaces and blank lines are
-# ignored
+# each entry as written, without a leading dollar sign, and each of those without separators –
+# one pass, so a last line without its newline keeps every form; carriage returns, surrounding
+# spaces and blank lines are ignored
 tr -d '\r' < "$DENY" \
-    | sed -e "1s/^$bom//" -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | normalise_list \
+    | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | sed -e p -e 's/^\$ *//' \
     | sed -e p -e 's/\([0-9]\),\([0-9]\)/\1\2/g' \
     | sed '/^$/d' > "$PATTERNS"
 if [ ! -s "$PATTERNS" ]; then
@@ -45,7 +99,7 @@ if [ ! -s "$PATTERNS" ]; then
 fi
 set +e
 # a UTF-8 locale, so a name with accents matches in any case whatever the shell's locale
-LC_ALL=C.UTF-8 grep -q -i -w -F -f "$PATTERNS"
+normalise_text | LC_ALL=C.UTF-8 grep -q -i -w -F -f "$PATTERNS"
 found=$?
 set -e
 rm -f "$PATTERNS"
