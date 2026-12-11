@@ -98,6 +98,9 @@ class StoredProject:
     set_times: dict[str, Times] = field(default_factory=dict)  # by expense set name, the same
     # what the schema upgrade changed, shown until the user has read it (spec 8.2)
     upgrade_notes: tuple[str, ...] = ()
+    # an older file as read, while it is too large to save in today's form – what its upgrade
+    # changed is worked out at the first save that fits, never on opening it
+    unsaved_upgrade: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -190,6 +193,22 @@ def _loads_object(data: bytes | None) -> dict[str, Any] | None:
     except (ValueError, RecursionError):
         return None
     return raw if isinstance(raw, dict) else None
+
+
+REPORT_FAILED = (
+    "This project was saved by an older version and has been brought up to date, but what that "
+    "changed in each scenario could not be worked out – check each scenario's results."
+)
+
+
+def _report(raw: dict[str, Any]) -> tuple[str, ...]:
+    """What the upgrade of an older project file changes (spec 8.2). The file has already been
+    read without it, so a failure here is unexpected – and since the sentences only inform,
+    one never stops the project opening or saving; it says so instead."""
+    try:
+        return tuple(read_project(raw)[1])
+    except Exception:  # the engine run on the old figures, whatever went wrong in it
+        return (REPORT_FAILED,)
 
 
 def _dump(payload: dict[str, Any]) -> bytes:
@@ -298,8 +317,8 @@ class ProjectStore:
         raw = _loads_object(_read_capped(path, MAX_PROJECT_BYTES))
         if raw is None:
             raise BadProjectFile("the saved project cannot be read – the file is damaged")
-        try:
-            project, notes = read_project(raw)
+        try:  # an older file's report is worked out only once it is known it can be saved
+            project, _ = read_project(raw, report=False)
         except ProjectFormatError as e:
             raise BadProjectFile(f"the saved project cannot be read – {e}") from None
         revision = raw.get("revision", 1)
@@ -320,25 +339,38 @@ class ProjectStore:
             upgrade_notes=_notes(raw.get("upgrade_notes")),
         )
         if raw.get("schema_version") != SCHEMA_VERSION:
-            return self._upgraded(path, found, notes)
+            return self._upgraded(path, found, raw)
         return found
 
-    def _upgraded(self, path: Path, found: StoredProject, notes: list[str]) -> StoredProject:
+    def _upgraded(self, path: Path, found: StoredProject, raw: dict[str, Any]) -> StoredProject:
         """An older project file, saved in today's form the first time it is opened – the
-        original kept in the backups folder, and what changed kept to show (spec 8.2)."""
+        original kept in the backups folder, and what changed kept to show (spec 8.2). One
+        too large to save in today's form opens as it is, so it can be made smaller."""
+        plain = replace(found, upgrade_notes=())  # an older file's own notes are not its report
+        unsaved: StoredProject | None
+        try:
+            self._stored_bytes(plain)
+        except BadProjectFile:
+            unsaved = replace(plain, unsaved_upgrade=raw)
+        else:  # the report runs every scenario twice – outside the lock, and only once
+            unsaved = None
+            plain = replace(plain, upgrade_notes=_report(raw))
         with self._lock:
-            # another request may have upgraded it, and a save followed, since it was read
+            # another request may have upgraded it, and a save followed, since it was read – or
+            # deleted it, which `get` reports
             now = _loads_object(_read_capped(path, MAX_PROJECT_BYTES))
-            if now is not None and now.get("schema_version") == SCHEMA_VERSION:
+            if now is None or now.get("schema_version") == SCHEMA_VERSION:
                 return self.get(found.id)
             backup = self._path(self.backups, found.id)
             if not backup.exists():  # the file was just read, so it can be copied as it is
                 _atomic_write(backup, path.read_bytes())
-            upgraded = replace(found, upgrade_notes=tuple(notes))
-            # too large in today's form – it opens as it is, so it can be made smaller
-            with contextlib.suppress(BadProjectFile):
-                self._write_stored(upgraded)
-            return upgraded
+            if unsaved is not None:
+                return unsaved
+            try:
+                self._write_stored(plain)
+            except BadProjectFile:  # its notes alone made it too large – shown this once only
+                self._write_stored(replace(plain, upgrade_notes=()))
+            return plain
 
     # ------------------------------------------------------------ writing
 
@@ -463,16 +495,24 @@ class ProjectStore:
             current.set_times,
             now,
         )
-        self._write_stored(
-            replace(
-                current,
-                project=project,
-                revision=current.revision + 1,
-                times={**current.times, "modified": now},
-                scenario_times=scenario_times,
-                set_times=set_times,
-            )
+        stored = replace(
+            current,
+            project=project,
+            revision=current.revision + 1,
+            times={**current.times, "modified": now},
+            scenario_times=scenario_times,
+            set_times=set_times,
+            unsaved_upgrade=None,
         )
+        if current.unsaved_upgrade is not None:  # an older file, made small enough to save
+            self._stored_bytes(stored)  # still too large – refused before the report runs
+            noted = replace(stored, upgrade_notes=_report(current.unsaved_upgrade))
+            try:
+                self._stored_bytes(noted)
+                stored = noted
+            except BadProjectFile:  # its notes alone would make it too large – saved without
+                pass
+        self._write_stored(stored)
         return self.get(current.id)
 
     def delete(self, project_id: str) -> None:
@@ -494,6 +534,11 @@ class ProjectStore:
                     os.replace(backup, self.trash / f"{project_id}.before-upgrade.json")
 
     def _write_stored(self, stored: StoredProject) -> None:
+        _atomic_write(self._path(self.projects, stored.id), self._stored_bytes(stored))
+
+    @staticmethod
+    def _stored_bytes(stored: StoredProject) -> bytes:
+        """The project's file – refused when it could never be opened again."""
         payload = {
             **project_to_dict(stored.project),
             "id": stored.id,
@@ -504,12 +549,12 @@ class ProjectStore:
             "upgrade_notes": list(stored.upgrade_notes),
         }
         data = _dump(payload)
-        if len(data) > MAX_PROJECT_BYTES:  # it could never be opened again
+        if len(data) > MAX_PROJECT_BYTES:
             raise BadProjectFile(
                 "the project would be larger than 5 MB – too large to save; remove some "
                 "scenarios or expense lines first"
             )
-        _atomic_write(self._path(self.projects, stored.id), data)
+        return data
 
     # ------------------------------------------------------------ export and import
 

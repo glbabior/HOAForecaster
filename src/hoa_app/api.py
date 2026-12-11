@@ -424,7 +424,9 @@ def create_app(
     async def save_project(project_id: str, request: Request) -> dict[str, Any]:
         body = await body_json(request)
         project = await run_in_threadpool(parse_project, body.get("project"))
-        return stored_json(store.save(project_id, project, revision(body.get("base_revision"))))
+        base = revision(body.get("base_revision"))
+        # off the event loop – a save reads the project back, and may upgrade an older file
+        return stored_json(await run_in_threadpool(store.save, project_id, project, base))
 
     @app.post("/api/projects/{project_id}/adopt")
     async def adopt(project_id: str, request: Request) -> dict[str, Any]:
@@ -439,22 +441,23 @@ def create_app(
             raise ApiError(422, "the adoption date is not a date") from None
         if len(note) > MAX_NOTE or any(ord(c) < 32 and c not in "\t\n\r" for c in note):
             raise ApiError(422, "the adoption note is too long or holds control characters")
-        stored = store.adopt(
-            project_id, name, adopted_on, note, revision(body.get("base_revision"))
-        )
+        base = revision(body.get("base_revision"))
+        stored = await run_in_threadpool(store.adopt, project_id, name, adopted_on, note, base)
         return stored_json(stored)
 
     @app.post("/api/projects/{project_id}/dismiss-notes")
     async def dismiss_notes(project_id: str, request: Request) -> dict[str, Any]:
         """The upgrade notes have been read (spec 8.2)."""
         body = await body_json(request)
-        return stored_json(store.dismiss_notes(project_id, revision(body.get("base_revision"))))
+        base = revision(body.get("base_revision"))
+        return stored_json(await run_in_threadpool(store.dismiss_notes, project_id, base))
 
     @app.post("/api/projects/{project_id}/unadopt")
     async def unadopt(project_id: str, request: Request) -> dict[str, Any]:
         """Un-adopt the current adopted plan (spec 5.2)."""
         body = await body_json(request)
-        return stored_json(store.unadopt(project_id, revision(body.get("base_revision"))))
+        base = revision(body.get("base_revision"))
+        return stored_json(await run_in_threadpool(store.unadopt, project_id, base))
 
     @app.delete("/api/projects/{project_id}", status_code=204)
     def delete_project(project_id: str) -> Response:

@@ -9,12 +9,13 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from hoa_engine import project_from_dict, run
 from hoa_engine.dues import resolve_dues
-from hoa_engine.model import current_adoption
+from hoa_engine.model import Project, current_adoption
 from hoa_store import store as store_module
 from hoa_store.store import (
     BadProjectFile,
@@ -641,27 +642,183 @@ def test_an_upgrade_never_writes_over_a_save_made_since_it_read_the_file(
     pid = _schema_3_project(store)
     path = _file(store, pid)
     raw = json.loads(path.read_text(encoding="utf-8"))
-    stale, notes = store_module.read_project(raw)  # read before another request upgraded it
+    stale, _ = store_module.read_project(raw)  # read before another request upgraded it
     opened = store.get(pid)  # that other request – upgraded, then saved over
     saved = store.save(pid, replace(opened.project, notes="Saved meanwhile"), opened.revision)
     found = replace(opened, project=stale)
-    again = store._upgraded(path, found, notes)
+    again = store._upgraded(path, found, raw)
     assert again.project.notes == "Saved meanwhile"
     assert store.get(pid).revision == saved.revision
 
 
-def test_an_upgrade_too_large_to_save_still_opens(
+def _reports(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """Whether each read of a project file worked out an upgrade report."""
+    asked: list[bool] = []
+    real = store_module.read_project
+
+    def read_project(d: dict[str, Any], report: bool = True) -> tuple[Project, list[str]]:
+        asked.append(report)
+        return real(d, report)
+
+    monkeypatch.setattr(store_module, "read_project", read_project)
+    return asked
+
+
+def _too_large_until(monkeypatch: pytest.MonkeyPatch, notes: str) -> None:
+    """Today's form of a project is over the limit until its notes are `notes`."""
+    real = store_module._dump
+
+    def dump(payload: dict[str, Any]) -> bytes:
+        small = payload.get("notes") == notes
+        return real(payload) + (b"" if small else b" " * store_module.MAX_PROJECT_BYTES)
+
+    monkeypatch.setattr(store_module, "_dump", dump)
+
+
+def test_an_upgrade_too_large_to_save_still_opens_without_working_out_its_report(
     store: ProjectStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pid = _schema_3_project(store)
+    before = _file(store, pid).read_bytes()
+    _too_large_until(monkeypatch, "Smaller now")
+    asked = _reports(monkeypatch)
+    for _ in range(2):
+        opened = store.get(pid)
+        assert opened.project.facts is not None and opened.upgrade_notes == ()
+    assert True not in asked  # opening it never works out what its upgrade changed
+    assert _file(store, pid).read_bytes() == before
+    assert (store.root / "backups" / f"{pid}.json").read_bytes() == before
+    with pytest.raises(store_module.BadProjectFile, match="too large to save"):
+        store.save(pid, replace(opened.project, notes="Still large"), opened.revision)
+    assert True not in asked  # nor does a save that is refused as too large
 
-    def too_large(_: object) -> None:
-        raise store_module.BadProjectFile("too large")
 
-    monkeypatch.setattr(store, "_write_stored", too_large)
+def test_an_upgrade_too_large_to_save_says_what_it_changed_once_made_small_enough(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    _too_large_until(monkeypatch, "Smaller now")
     opened = store.get(pid)
-    assert opened.project.facts is not None and len(opened.upgrade_notes) == 2
-    assert json.loads(_file(store, pid).read_text(encoding="utf-8"))["schema_version"] == 3
+    saved = store.save(pid, replace(opened.project, notes="Smaller now"), opened.revision)
+    assert [n.split(" – ")[0] for n in saved.upgrade_notes] == [
+        "Insurance shock",
+        "Worked-out Fully Funded Balance",
+    ]
+    assert json.loads(_file(store, pid).read_text(encoding="utf-8"))["schema_version"] == 4
+    assert store.get(pid).upgrade_notes == saved.upgrade_notes
+
+
+def test_an_older_files_own_notes_are_never_shown_as_its_report(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    _edit_file(store, pid, upgrade_notes=["Nothing changed"])
+    assert "Nothing changed" not in store.get(pid).upgrade_notes
+    other = _schema_3_project(store)
+    _edit_file(store, other, upgrade_notes=["Nothing changed"])
+    _too_large_until(monkeypatch, "Smaller now")
+    assert store.get(other).upgrade_notes == ()
+
+
+@pytest.mark.parametrize("too_large", [False, True])
+def test_an_upgrade_report_that_fails_never_stops_the_project_opening_or_saving(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch, too_large: bool
+) -> None:
+    pid = _schema_3_project(store)
+    real = store_module.read_project
+
+    def fails(d: dict[str, Any], report: bool = True) -> tuple[Project, list[str]]:
+        if report:
+            raise ArithmeticError("an old scenario's figures cannot be run")
+        return real(d, report)
+
+    monkeypatch.setattr(store_module, "read_project", fails)
+    if too_large:  # worked out at the first save that fits
+        _too_large_until(monkeypatch, "Smaller now")
+        opened = store.get(pid)
+        stored = store.save(pid, replace(opened.project, notes="Smaller now"), opened.revision)
+    else:  # worked out on opening
+        stored = store.get(pid)
+    assert stored.upgrade_notes == (store_module.REPORT_FAILED,)
+    assert json.loads(_file(store, pid).read_text(encoding="utf-8"))["schema_version"] == 4
+
+
+def test_working_out_an_upgrade_report_never_holds_up_another_save(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    other = store.create(DEMO)
+    saved = threading.Event()
+    waited: list[bool] = []
+    real = store_module.read_project
+
+    def save_other() -> None:
+        store.save(other.id, replace(other.project, notes="Saved meanwhile"), other.revision)
+        saved.set()
+
+    saver = threading.Thread(target=save_other)
+
+    def slow(d: dict[str, Any], report: bool = True) -> tuple[Project, list[str]]:
+        if report:  # another request saves while the report is being worked out
+            saver.start()
+            waited.append(saved.wait(5))
+        return real(d, report)
+
+    monkeypatch.setattr(store_module, "read_project", slow)
+    assert len(store.get(pid).upgrade_notes) == 2
+    saver.join()
+    assert waited == [True]
+
+
+def test_a_project_deleted_while_its_upgrade_report_is_worked_out_is_not_found(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    real = store_module.read_project
+
+    def deleted_meanwhile(d: dict[str, Any], report: bool = True) -> tuple[Project, list[str]]:
+        if report:
+            store.delete(pid)
+        return real(d, report)
+
+    monkeypatch.setattr(store_module, "read_project", deleted_meanwhile)
+    with pytest.raises(NotFound):
+        store.get(pid)
+
+
+def _too_large_with_notes(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = store_module._dump
+
+    def dump(payload: dict[str, Any]) -> bytes:
+        padding = b" " * store_module.MAX_PROJECT_BYTES if payload["upgrade_notes"] else b""
+        return real(payload) + padding
+
+    monkeypatch.setattr(store_module, "_dump", dump)
+
+
+def test_an_upgrade_its_notes_make_too_large_is_saved_without_them(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    _too_large_with_notes(monkeypatch)
+    asked = _reports(monkeypatch)
+    opened = store.get(pid)
+    assert opened.project.facts is not None and len(opened.upgrade_notes) == 2  # this once
+    assert json.loads(_file(store, pid).read_text(encoding="utf-8"))["schema_version"] == 4
+    assert store.get(pid).upgrade_notes == ()
+    assert asked.count(True) == 1  # worked out once, never again
+
+
+def test_a_save_its_upgrade_notes_would_make_too_large_is_made_without_them(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid = _schema_3_project(store)
+    _too_large_until(monkeypatch, "Smaller now")
+    opened = store.get(pid)
+    _too_large_with_notes(monkeypatch)
+    saved = store.save(pid, replace(opened.project, notes="Smaller now"), opened.revision)
+    assert saved.upgrade_notes == () and saved.project.notes == "Smaller now"
+    assert json.loads(_file(store, pid).read_text(encoding="utf-8"))["schema_version"] == 4
 
 
 def test_a_project_is_deleted_even_when_its_backup_cannot_be_moved(
