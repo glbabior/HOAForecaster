@@ -7,7 +7,7 @@ license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE.md"]
 requires-python = ">=3.12"
 dependencies = [
-    "openpyxl>=3.1",
+    "openpyxl>=3.1.5,<3.2",  # the export copies 3.1's sheet writer (hoa_workbook.export)
     "defusedxml>=0.7",
     "fastapi>=0.143",
     "uvicorn>=0.30",

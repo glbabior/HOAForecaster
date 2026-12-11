@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import zipfile
 from dataclasses import fields, replace
 from datetime import date, datetime
@@ -540,6 +541,40 @@ def test_a_scenario_with_problems_is_not_exported() -> None:
     gap = replace(s, dues=replace(s.dues, explicit={}))
     with pytest.raises(ValueError, match="Hold then catch up – dues are missing for 2027"):
         export_workbook(replace(DEMO, scenarios=(gap,)))
+
+
+def test_the_export_writes_exactly_what_openpyxls_own_save_writes() -> None:
+    """The export writes each sheet in memory with a copy of openpyxl's own sheet writer – an
+    openpyxl upgrade that changes how a workbook is written fails here, not in Excel."""
+    own = BytesIO()
+    build_workbook(DEMO).save(own)  # a fresh workbook each time – saving changes it
+    ours = BytesIO(export_workbook(DEMO))
+    with zipfile.ZipFile(own) as a, zipfile.ZipFile(ours) as b:
+        assert a.namelist() == b.namelist()
+        for name in a.namelist():
+            if name != "docProps/core.xml":  # the time it was saved
+                assert a.read(name) == b.read(name), name
+
+
+def test_an_export_that_fails_part_way_leaves_no_sheet_in_the_temp_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """openpyxl's own save writes each sheet to a temporary file before zipping it – a sheet
+    of the association's figures must never be left there, so the export writes in memory."""
+    from openpyxl.worksheet import _writer
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    before = list(_writer.ALL_TEMP_FILES)
+    assert read_workbook(export_workbook(DEMO)) == _as_read(DEMO)
+
+    def fails(_: object) -> None:
+        raise OSError("the disk is full")
+
+    monkeypatch.setattr(_writer.WorksheetWriter, "write_tail", fails)
+    with pytest.raises(OSError, match="the disk is full"):
+        export_workbook(DEMO)
+    assert list(tmp_path.iterdir()) == []
+    assert before == _writer.ALL_TEMP_FILES
 
 
 def test_measures_a_short_scenario_cannot_have_are_dashes() -> None:

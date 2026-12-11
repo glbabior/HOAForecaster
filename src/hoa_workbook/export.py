@@ -10,21 +10,27 @@ implementation of section 6, and the tests hold the two to the same figures.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from typing import Any, cast
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import Cell
 from openpyxl.comments import Comment
+from openpyxl.drawing.spreadsheet_drawing import SpreadsheetDrawing
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as col_letter
+from openpyxl.worksheet._writer import WorksheetWriter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.writer.excel import ExcelWriter
 
 from hoa_engine.model import DuesMode, ExpenseLine, Facts, Project, Rounding, Scenario
 from hoa_engine.validate import horizon_problem, validate_facts, validate_run
@@ -1132,6 +1138,44 @@ def build_workbook(
     return wb
 
 
+class _InMemoryWriter(ExcelWriter):
+    """openpyxl's writer, but with each sheet written in memory. openpyxl's own writes every
+    sheet to a file in the system temp folder before zipping it, and removes that file only
+    once the sheet is written – an export that failed part way would leave a sheet of the
+    association's figures there (held open, on Windows) until the app ended, or for good if
+    it were killed. `write_worksheet` is openpyxl 3.1's, with a buffer for the file; the
+    sheet's private parts are not in openpyxl's type stubs, hence `Any`."""
+
+    def __init__(self, workbook: Workbook, archive: ZipFile) -> None:
+        super().__init__(workbook, archive)
+        self.zip = archive  # openpyxl's own `_archive`, which its type stubs leave out
+
+    def write_worksheet(self, ws: Any) -> None:
+        ws._drawing = SpreadsheetDrawing()
+        ws._drawing.charts = ws._charts
+        ws._drawing.images = ws._images
+        sheet = BytesIO()
+        writer: Any = WorksheetWriter(ws, sheet)
+        try:
+            writer.write()
+        except BaseException:
+            # the half-written sheet's stream, closed now rather than when it is collected;
+            # finishing it may fail too, but the first error is the one to report
+            with contextlib.suppress(Exception):
+                writer.xf.close()
+            raise
+        ws._rels = writer._rels
+        self.zip.writestr(ws.path[1:], sheet.getvalue())
+        self.manifest.append(ws)
+
+
+def _save(wb: Workbook, buffer: BytesIO) -> None:
+    """openpyxl's `save_workbook`, through the in-memory writer."""
+    archive = ZipFile(buffer, "w", ZIP_DEFLATED, allowZip64=True)
+    wb.properties.modified = datetime.now(tz=UTC).replace(tzinfo=None)
+    _InMemoryWriter(wb, archive).save()
+
+
 def export_workbook(
     project: Project,
     path: Path | None = None,
@@ -1140,7 +1184,7 @@ def export_workbook(
 ) -> bytes:
     """Write the workbook to `path` if given, and return its bytes."""
     buffer = BytesIO()
-    build_workbook(project, scenario_names, dollar_axis).save(buffer)
+    _save(build_workbook(project, scenario_names, dollar_axis), buffer)
     data = buffer.getvalue()
     if path is not None:
         path.write_bytes(data)

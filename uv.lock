@@ -294,7 +294,7 @@ dev = [
 requires-dist = [
     { name = "defusedxml", specifier = ">=0.7" },
     { name = "fastapi", specifier = ">=0.143" },
-    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "openpyxl", specifier = ">=3.1.5,<3.2" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 
