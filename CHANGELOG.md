@@ -4,6 +4,11 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### December 12, 2026 – a year with nothing to fund
+
+- **A year whose Fully Funded Balance is zero meets the target.** Before any component is in service, or after the last one retires, the Fully Funded Balance can be zero, and so is the target balance. Such a year now meets the target with any balance that is not negative – before, it never did, which could put back the first year a scenario meets its target on Compare. A negative balance still does not meet it.
+- **Percent funded shows a dash in such a year,** not 0%, on Results, Compare, the scenario lists and in the workbook – a share of nothing does not exist; the CSV files leave it blank and the charts on screen leave a gap. The workbook's chart, which reads the dash as zero, still draws 0%.
+
 ### December 9–10, 2026 – sturdier imports
 
 - **A damaged workbook is refused in plain words.** A workbook whose formulas were edited to add up row 0, rows in reverse or a row past Excel's last is refused as a changed formula, instead of failing with "something went wrong".

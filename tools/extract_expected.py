@@ -83,12 +83,18 @@ def _plan(ws: Any, years: range) -> dict[str, dict[str, Any]]:
             continue
         for y in years:
             v = ws.cell(r, header[y]).value
-            out[str(y)][key] = _flag(key, v) if key in FLAG_TRUE else _num(v)
+            if key in FLAG_TRUE:
+                out[str(y)][key] = _flag(key, v)
+            elif key == "percent_funded":
+                out[str(y)][key] = _measure(v)  # a dash when next year's FFB is 0
+            else:
+                out[str(y)][key] = _num(v)
     return out
 
 
 def _measure(value: Any) -> str | None:
-    """A summary figure – a dash where a scenario is too short for the measure."""
+    """A figure, or None for a dash – a scenario too short for the measure, or a percent
+    funded of a year whose next Fully Funded Balance is 0."""
     return None if value == "–" else _num(value)
 
 

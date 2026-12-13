@@ -124,7 +124,7 @@ export function tooltipFor(legend: LegendEntry[]) {
   const onPercent = new Set(legend.filter((e) => e.axis === "pct").map((e) => e.name));
   return (value: unknown, name: unknown): [string, string] => {
     const label = String(name);
-    const n = String(Number(value));
+    const n = value === null || value === undefined ? null : String(Number(value));
     return [onPercent.has(label) ? percent(n) : money(n), label];
   };
 }
@@ -188,7 +188,7 @@ export function BalanceChart({
     balance: num(y.ending_balance),
     ffb_next: num(y.ffb_next),
     target_balance: num(y.target_balance),
-    pf: num(y.percent_funded),
+    pf: y.percent_funded === null ? null : num(y.percent_funded), // a gap, not 0%
   }));
   return (
     <ResponsiveContainer width="100%" height={340}>
@@ -268,9 +268,13 @@ export function balanceSummary(result: ScenarioResult): string {
     s.first_target_year === null
       ? "never reaches the percent-funded target"
       : `first reaches the percent-funded target in ${s.first_target_year}`;
+  const funded =
+    s.pf_end === null
+      ? "no percent funded, as the next year's Fully Funded Balance is zero"
+      : `${percent(s.pf_end)} funded`;
   return (
     `The balance is lowest in ${s.lowest_balance_year} at ${money(s.lowest_balance)}, ` +
-    `ends at ${money(s.balance_end)} (${percent(s.pf_end)} funded) and ${target}.`
+    `ends at ${money(s.balance_end)} (${funded}) and ${target}.`
   );
 }
 

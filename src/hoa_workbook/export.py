@@ -192,7 +192,8 @@ ROW_NOTES = {
     "below, not taken from reserves.",
     "pf": "Year-end balance divided by the Fully Funded Balance at the start of the following "
     "year – the reserve study's figures, or worked out from the expenses' useful lives, as the "
-    "Fully Funded Balance block says. Under 30% is weak, 30–70% fair, over 70% strong.",
+    "Fully Funded Balance block says – a dash when that is zero. Under 30% is weak, 30–70% "
+    "fair, over 70% strong.",
 }
 
 
@@ -717,9 +718,11 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
                 BLACK,
             ),
             "ffb": (f"={ffb[y + 1]}", CUR, BLACK),
-            "pf": (f"=IF({D['ffb']}=0,0,{D['end']}/{D['ffb']})", PCT, BLACK),
+            # a share of nothing does not exist – a dash, as the screens show
+            "pf": (f'=IF({D["ffb"]}=0,"–",{D["end"]}/{D["ffb"]})', PCT, BLACK),
             "low": (f'=IF({D["end"]}<{ref["cushion"]},"LOW","ok")', CUR, BLACK),
-            "met": (f'=IF({D["pf"]}>={ref["target"]},"yes","no")', CUR, BLACK),
+            # in dollars, so a target of nothing is met by any balance not below zero
+            "met": (f'=IF({D["end"]}>={D["target_balance"]},"yes","no")', CUR, BLACK),
             "vote": (
                 # IF, not AND – a blank limit ("no limit") must never reach the arithmetic
                 f'=IF(OR(IF({ref["max_dues_increase"]}="",FALSE,'
@@ -753,6 +756,7 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
         }
         for key, (formula, fmt, color) in formulas.items():
             _formula(ws[D[key]], formula, fmt, color=color, bold=key in ("end", "pf"))
+        ws[D["pf"]].alignment = Alignment(horizontal="right")  # the dash beside the figures
         for key in ("low", "met", "vote", "short"):
             ws[D[key]].alignment = Alignment(horizontal="center")
             ws[D[key]].number_format = "General"
@@ -952,6 +956,7 @@ def _compare(wb: Workbook, plans: list[_Plan]) -> None:
                 _formula(ws.cell(i, 2 + j), text, fmt, color=GREEN)
             else:
                 _text(ws.cell(i, 2 + j), "–")
+            if fmt == PCT or not text:  # a percent funded may be a dash, set beside the figures
                 ws.cell(i, 2 + j).alignment = Alignment(horizontal="right")
 
     r = head + len(measures) + 2
@@ -974,6 +979,7 @@ def _compare(wb: Workbook, plans: list[_Plan]) -> None:
                 if y in plan.facts.years:
                     offset = y - plan.facts.start_year
                     _formula(ws.cell(r, 2 + j), at(plan, key, offset), fmt, color=GREEN)
+                    ws.cell(r, 2 + j).alignment = Alignment(horizontal="right")  # a dash too
             r += 1
         r += 1
     ws.freeze_panes = ws.cell(head + 1, 2)

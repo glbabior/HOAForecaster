@@ -177,7 +177,7 @@ export interface YearResult {
   starting_balance: Dec;
   ending_balance: Dec;
   ffb_next: Dec;
-  percent_funded: Dec;
+  percent_funded: Dec | null; // null when next year's Fully Funded Balance is 0
   target: Dec;
   target_balance: Dec;
   low_flag: boolean;
@@ -202,11 +202,11 @@ export interface Summary {
   lowest_balance_year: number;
   low_years: number;
   balance_y4: Dec;
-  pf_y4: Dec;
+  pf_y4: Dec | null;
   balance_y9: Dec | null;
   pf_y9: Dec | null;
   balance_end: Dec;
-  pf_end: Dec;
+  pf_end: Dec | null;
   first_target_year: number | null;
   outlay_first5: Dec;
   outlay_total: Dec;

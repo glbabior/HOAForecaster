@@ -1,6 +1,7 @@
 """Acceptance tests worked by hand (spec section 9, 10.2) – the examples of the 2.1 release math
-audit. Every expected figure here was worked out from the spec before the code was read, never
-taken from the engine, so a misreading shared by the engine and the workbook would fail them."""
+audit and later ones. Every expected figure here was worked out from the spec before the code was
+read, never taken from the engine, so a misreading shared by the engine and the workbook would
+fail them."""
 
 from __future__ import annotations
 
@@ -295,11 +296,12 @@ def test_edge_cases_over_thirty_years() -> None:
     assert [y.year for y in result.years if y.operating_shortfall] == [2028]
     assert result.years[-1].expenses == 100
     s = result.summary
-    # open with Gregory – a year whose next Fully Funded Balance is 0 is kept "not met" (its
-    # percent funded is 0, spec 6); if he decides otherwise, 2027 meets its target of 0 (half
-    # of 2028's 0) and this becomes 2027
-    assert s.first_target_year == 2033
-    assert s.pf_end == 0
+    # 2027 meets its target of 0 (half of 2028's 0) with $223.55 (Gregory, December 12, 2026);
+    # 2056 has no percent funded, 2057's Fully Funded Balance being 0
+    assert s.first_target_year == 2027
+    assert s.pf_end is None
+    assert [y.year for y in result.years if y.percent_funded is None] == [2027, 2056]
+    assert result.years[-1].target_met  # a balance not below zero meets half of 2057's 0
     assert s.low_years == 2
     assert s.vote_years == 1
     assert s.shortfall_years == 1
@@ -332,3 +334,79 @@ def test_the_quick_checks_figures_on_the_demo_project() -> None:
     ]
     # $2,000 × 24 units in 2027, and 1.5% interest on it in 2028
     assert gained == [D(48000), D(48720)]
+
+
+# ---------------------------------------------------------------- 7. a year with nothing to fund
+# from the math audit of December 12, 2026 – a year whose next Fully Funded Balance is 0 has no
+# percent funded and meets its target of 0 unless its balance is negative (spec 6)
+
+
+def test_zero_fully_funded_balance_years_with_a_negative_balance() -> None:
+    """2030–2034, $1,000, 2% interest, 10 units at $100 typed, 0% reserve inflation, a 70%
+    target, a $5,000 cushion; a $30,000 roof in 2032 and $50,000 paving in 2033; a Fully Funded
+    Balance of 0, 50,000, 40,000, 0 and 0 for 2031–2035."""
+    facts = replace(
+        _set_facts(2030, 2034, "0", {2030: 0, 2031: 0, 2032: 50000, 2033: 40000, 2034: 0, 2035: 0}),
+        starting_balance=D(1000),
+        units=10,
+        current_dues=D(100),
+        cushion=D(5000),
+        expense_lines=(
+            ExpenseLine(2032, D(30000), "Roof", id="roof"),
+            ExpenseLine(2033, D(50000), "Paving", id="paving"),
+        ),
+    )
+    dues = DuesPath(DuesMode.EXPLICIT, explicit={y: D(100) for y in range(2030, 2035)})
+    result = run(Scenario("A", facts, dues))
+    assert [cents(x) for x in by_year(result, "ending_balance")] == [
+        D("13020.00"), D("25280.40"), D("7786.01"), D("-30058.27"), D("-18058.27"),
+    ]  # fmt: skip
+    assert by_year(result, "percent_funded") == [None, D("0.505608"), D("0.1946502"), None, None]
+    assert by_year(result, "target_balance") == [0, 35000, 28000, 0, 0]
+    assert by_year(result, "target_met") == [True, False, False, False, False]
+    s = result.summary
+    assert (s.first_target_year, s.pf_y4, s.pf_end, s.low_years) == (2030, None, None, 2)
+    assert (cents(s.lowest_balance), s.lowest_balance_year) == (D("-30058.27"), 2033)
+
+
+def test_a_worked_out_fully_funded_balance_that_retires() -> None:
+    """2030–2035, $2,000, 2% interest, 4 units at $50, 3% reserve inflation from 2030; paint
+    every 3 years from 2033, last in 2033, $9,000 – not in service in 2030, retired after 2033."""
+    paint = ExpenseLine(
+        2033, D(9000), "Paint", frequency=Frequency.EVERY, interval=3, end_year=2033, id="paint"
+    )
+    facts = replace(
+        _set_facts(2030, 2035, "0.03", {}),
+        starting_balance=D(2000),
+        units=4,
+        current_dues=D(50),
+        expense_base_year=2030,
+        expense_lines=(paint,),
+        ffb_from_lines=True,
+    )
+    dues = DuesPath(DuesMode.EXPLICIT, explicit={y: D(50) for y in range(2030, 2036)})
+    result = run(Scenario("B", facts, dues))
+    assert {y: cents(v) for y, v in result.ffb.items()} == {
+        2030: 0, 2031: D("3090.00"), 2032: D("6365.40"), 2033: D("9834.54"),
+        2034: 0, 2035: 0, 2036: 0,
+    }  # fmt: skip
+    assert [cents(x) for x in by_year(result, "ending_balance")] == [
+        D("4440.00"), D("6928.80"), D("9467.38"), D("2222.18"), D("4666.62"), D("7159.96"),
+    ]  # fmt: skip
+    assert [y.year for y in result.years if y.percent_funded is None] == [2033, 2034, 2035]
+    assert all(by_year(result, "target_met"))
+    assert (result.summary.first_target_year, result.summary.pf_end) == (2030, None)
+
+
+def test_a_balance_exactly_at_the_target_balance_meets_it() -> None:
+    """A Fully Funded Balance of $10,000 and a 70% target – $7,000 meets it, $6,999.99 does not;
+    no interest, dues or expenses, so the balance stays as it starts."""
+    facts = replace(
+        _set_facts(2030, 2034, "0", {y: 10000 for y in range(2030, 2036)}),
+        interest_rate=D(0),
+    )
+    dues = DuesPath(DuesMode.EXPLICIT, explicit={y: D(0) for y in range(2030, 2035)})
+    at = run(Scenario("C", replace(facts, starting_balance=D(7000)), dues)).years[0]
+    assert (at.percent_funded, at.target_balance, at.target_met) == (D("0.7"), 7000, True)
+    below = run(Scenario("C", replace(facts, starting_balance=D("6999.99")), dues)).years[0]
+    assert (below.percent_funded, below.target_met) == (D("0.699999"), False)

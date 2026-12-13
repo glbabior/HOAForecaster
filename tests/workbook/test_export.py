@@ -257,6 +257,7 @@ def _projects() -> list[Any]:
             id="worked",
         ),
         pytest.param(_odd_targets(), id="half-tenth target"),
+        pytest.param(_zero_ffb(), id="zero FFB"),
     ]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
@@ -269,6 +270,13 @@ def _odd_targets() -> Project:
     return replace(DEMO, facts=replace(FACTS, target=D("0.6255")), scenarios=DEMO.scenarios[:3])
 
 
+def _zero_ffb() -> Project:
+    """The demo with no Fully Funded Balance in 2030 and 2043 – 2029 and 2042 have no percent
+    funded, a dash, and meet a target of nothing with any balance not below zero."""
+    ffb = dict(FACTS.ffb) | {2030: D(0), 2043: D(0)}
+    return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=DEMO.scenarios[:3])
+
+
 def _libreoffice() -> bool:
     try:
         recalc.find_soffice()
@@ -278,6 +286,52 @@ def _libreoffice() -> bool:
 
 
 # ---------------------------------------------------------------- section 9
+
+
+@pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")
+def test_a_year_with_no_fully_funded_balance_shows_a_dash_and_meets_its_target(
+    tmp_path: Path,
+) -> None:
+    project = _zero_ffb()
+    workbook = tmp_path / "export.xlsx"
+    export_workbook(project, workbook)
+    recalc.recalc(workbook)
+    wb = openpyxl.load_workbook(workbook, data_only=True)
+    ws = wb["Dues only"]
+    pf, met = ROW["pf"], ROW["met"]
+    col = PLAN_FIRST_COL + 2  # 2029, whose next Fully Funded Balance is 0
+    assert ws.cell(4, col).value == 2029
+    assert (ws.cell(pf, col).value, ws.cell(met, col).value) == ("–", "yes")
+    assert ws.cell(pf, col + 1).value != "–"
+    compare = wb["Compare"]
+    end_pf = next(r for r in compare.iter_rows() if r[0].value == "Percent funded end of 2042")
+    assert [c.value for c in end_pf[1:4]] == ["–", "–", "–"]
+
+
+@pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")
+@pytest.mark.parametrize("target", ["0.07", "0.55"])
+def test_a_balance_exactly_at_the_target_balance_meets_it_in_the_sheet(
+    target: str, tmp_path: Path
+) -> None:
+    # in binary doubles 0.07 × 100,000 is 7,000.000000000001 – the sheet must still say yes,
+    # as the engine does (math audit, December 12, 2026)
+    years = range(FACTS.start_year, FACTS.start_year + 5)
+    facts = replace(
+        _short_project().facts,
+        target=D(target),
+        starting_balance=D(target) * 100000,
+        interest_rate=D(0),
+        ffb={y: D(100000) for y in range(FACTS.start_year, FACTS.start_year + 6)},
+    )
+    flat = Scenario("Flat", None, DuesPath(DuesMode.EXPLICIT, explicit={y: D(0) for y in years}))
+    project = Project("Exact", facts, (flat,))
+    assert all(y.target_met for y in run(project.runnable(flat)).years)
+    workbook = tmp_path / "export.xlsx"
+    export_workbook(project, workbook)
+    recalc.recalc(workbook)
+    ws = openpyxl.load_workbook(workbook, data_only=True)["Flat"]
+    met = [ws.cell(ROW["met"], PLAN_FIRST_COL + i).value for i in range(5)]
+    assert met == ["yes"] * 5
 
 
 @pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")

@@ -13,7 +13,7 @@ This guide walks through each screen and then the whole workflow, from a new pro
 - **Operating expenses** – costs paid from dues every month or year, such as insurance and utilities.
 - **Reserve expenses** – one-time or occasional work paid from reserves, such as a roof or a repaint.
 - **Fully Funded Balance** – what the fund should hold at the start of each year, from the reserve study or worked out by the app.
-- **Percent funded** – the year-end balance divided by the next year's Fully Funded Balance.
+- **Percent funded** – the year-end balance divided by the next year's Fully Funded Balance – a dash in a year when that balance is zero, as there is nothing to be a share of.
 - **Cushion** – the lowest year-end balance the board is comfortable with. A year below it is marked LOW.
 
 ## Starting the app
@@ -185,7 +185,7 @@ The year-by-year Plan table, the same figures as a scenario's sheet in the workb
 
 Dues and assessments are shaded like the spreadsheet's blue-on-yellow inputs. LOW, a needed owner vote and an operating shortfall are shaded as warnings. "Meets target?" shows yes in green and no plainly – not yet reaching the target is normal for years. Hover over a year's operating or reserve expenses to see the lines behind it, or click the figure to list them with their sources. Download CSV saves every row of both tables.
 
-Below the table are two charts – expenses, dues, the reserve balance and percent funded, and owner cost per unit, with dues, any assessment and – dashed – the two together as separate lines. On the first, percent funded is labelled "Percent of full funding", a line shows next year's Fully Funded Balance – the figure percent funded is a share of – and the dashed line is the target balance, the target's share of it, so the balance a year must reach to meet the target. Its label gives your target – "Target balance (60% of fully funded)" in the demo. It depends only on the target and the Fully Funded Balance, so dues and assessments never move it. While the Fully Funded Balance is above zero, a year meets the target where the balance line is on or above it. In the demo's Two-part assessment, the 2029 balance of $409,727 falls just short of the $411,000 target balance (60% of $685,000), and the 2030 balance of $460,888 clears that year's $427,200. The second chart shows only what an owner pays. Hover for a year's values.
+Below the table are two charts – expenses, dues, the reserve balance and percent funded, and owner cost per unit, with dues, any assessment and – dashed – the two together as separate lines. On the first, percent funded is labelled "Percent of full funding", a line shows next year's Fully Funded Balance – the figure percent funded is a share of – and the dashed line is the target balance, the target's share of it, so the balance a year must reach to meet the target. Its label gives your target – "Target balance (60% of fully funded)" in the demo. It depends only on the target and the Fully Funded Balance, so dues and assessments never move it. A year meets the target where the balance line is on or above it – so a year whose Fully Funded Balance is zero meets it unless the balance is negative. In the demo's Two-part assessment, the 2029 balance of $409,727 falls just short of the $411,000 target balance (60% of $685,000), and the 2030 balance of $460,888 clears that year's $427,200. The second chart shows only what an owner pays. Hover for a year's values.
 
 #### Dues
 

@@ -15,7 +15,7 @@ type Kind = "dues" | "money" | "percent" | "flag";
 
 interface Row {
   label: string;
-  value: (y: YearResult) => string | boolean;
+  value: (y: YearResult) => string | boolean | null; // null – no figure (a dash)
   kind: Kind;
   input?: boolean;
   strong?: boolean;
@@ -116,6 +116,7 @@ function cell(row: Row, y: YearResult): { text: string; csv: string; className: 
     const text = row.label === "Below cushion?" ? (flagged ? "LOW" : "ok") : flagged ? "yes" : "no";
     return { text, csv: text, className: `flag ${style}`.trim() };
   }
+  if (v === null) return { text: "–", csv: "", className: "num" }; // a share of nothing
   const raw = String(v);
   const text = row.kind === "dues" ? dues(raw) : row.kind === "percent" ? percent(raw) : money(raw);
   const negative = raw.startsWith("-") ? " negative" : "";

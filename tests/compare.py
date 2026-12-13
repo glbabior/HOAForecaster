@@ -15,6 +15,8 @@ RATIO_FIELDS = {"percent_funded", "pf_y4", "pf_y9", "pf_end"}
 def _close(field: str, actual: Any, expected: Any) -> bool:
     if isinstance(expected, bool) or expected is None or isinstance(expected, int):
         return bool(actual == expected)
+    if actual is None:  # no figure from the engine where the workbook has one
+        return False
     tolerance = RATIO_TOLERANCE if field in RATIO_FIELDS else MONEY_TOLERANCE
     return abs(Decimal(str(actual)) - Decimal(expected)) <= tolerance
 

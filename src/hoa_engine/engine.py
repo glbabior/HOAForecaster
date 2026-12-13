@@ -35,7 +35,7 @@ class YearResult:
     starting_balance: Decimal
     ending_balance: Decimal
     ffb_next: Decimal
-    percent_funded: Decimal
+    percent_funded: Decimal | None  # None when next year's FFB is 0 – a share of nothing
     target: Decimal
     target_balance: Decimal  # the target's share of next year's FFB – met when reached
     low_flag: bool
@@ -61,11 +61,11 @@ class Summary:
     lowest_balance_year: int
     low_years: int
     balance_y4: Decimal
-    pf_y4: Decimal
+    pf_y4: Decimal | None  # None when that year's next FFB is 0, as each pf_
     balance_y9: Decimal | None
     pf_y9: Decimal | None
     balance_end: Decimal
-    pf_end: Decimal
+    pf_end: Decimal | None
     first_target_year: int | None
     outlay_first5: Decimal
     outlay_total: Decimal
@@ -184,7 +184,8 @@ def project_years(b: Facts, s: Scenario, ffb: dict[int, Decimal]) -> tuple[YearR
         expenses = sum((amount for _, amount in lines), ZERO)
         ending = balance + contribution + assessment + interest - expenses
         ffb_next = ffb[y + 1]
-        percent_funded = ZERO if ffb_next == 0 else ending / ffb_next
+        percent_funded = None if ffb_next == 0 else ending / ffb_next
+        target_balance = b.target * ffb_next
         owner_dues = dues * 12
         dues_increase = (dues - b.current_dues) * 12
         cumulative_cost += owner_dues + per_unit
@@ -208,9 +209,9 @@ def project_years(b: Facts, s: Scenario, ffb: dict[int, Decimal]) -> tuple[YearR
                 ffb_next=ffb_next,
                 percent_funded=percent_funded,
                 target=b.target,
-                target_balance=b.target * ffb_next,
+                target_balance=target_balance,
                 low_flag=ending < b.cushion,
-                target_met=percent_funded >= b.target,
+                target_met=ending >= target_balance,  # a target of 0 is met unless negative
                 needs_vote=_needs_vote(b, dues, prior_dues, assessment, operating + contribution),
                 operating_shortfall=total_dues < operating,
                 owner_dues_year=owner_dues,

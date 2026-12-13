@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { balanceChartDollars, balanceLegend, OWNER_LEGEND, tooltipFor } from "./components/charts";
+import {
+  balanceChartDollars,
+  balanceLegend,
+  balanceSummary,
+  OWNER_LEGEND,
+  tooltipFor,
+} from "./components/charts";
 import { PlanTable } from "./components/PlanTable";
 import { printAs } from "./print";
 import { ScenarioPicker } from "./components/ScenarioPicker";
@@ -99,6 +105,20 @@ describe("the plan table", () => {
       "Target balance (target × next year's fully funded balance)",
     ]);
     expect(rows.length + more.length).toBe(24);
+  });
+
+  it("shows a dash for percent funded when next year's fully funded balance is zero", () => {
+    const none = {
+      years: [
+        year(2027, { ffb_next: "0", percent_funded: null, target_balance: "0", target_met: true }),
+      ],
+      summary: {},
+    } as unknown as ScenarioResult;
+    render(<PlanTable result={none} caption="t" filename="t.csv" />);
+    const row = screen.getByRole("rowheader", { name: "Percent funded" }).closest("tr");
+    const cell = row?.querySelector("td");
+    expect(cell?.textContent).toBe("–");
+    expect(cell?.getAttribute("data-csv")).toBe("");
   });
 
   it("names the scenario's cushion and target in their rows", () => {
@@ -387,6 +407,22 @@ describe("the charts' target", () => {
     expect(balance(0.42, "Percent of full funding")).toEqual(["42.0%", "Percent of full funding"]);
     expect(balance(825280, "Target balance (70% of fully funded)")[0]).toBe("$825,280");
     expect(tooltipFor(OWNER_LEGEND)(6720, "Dues per unit per year")[0]).toBe("$6,720");
+    // no percent funded in a year whose next fully funded balance is zero – never 0%
+    expect(balance(null, "Percent of full funding")[0]).toBe("–");
+  });
+
+  it("says so when the projection ends with no percent funded", () => {
+    const summary = {
+      lowest_balance_year: 2028,
+      lowest_balance: "1000",
+      balance_end: "5000",
+      pf_end: null,
+      first_target_year: 2027,
+    };
+    expect(balanceSummary({ years: [], summary } as unknown as ScenarioResult)).toBe(
+      "The balance is lowest in 2028 at $1,000, ends at $5,000 (no percent funded, as the next " +
+        "year's Fully Funded Balance is zero) and first reaches the percent-funded target in 2027.",
+    );
   });
 
   it("puts every dollar line of the balance chart in the shared scale", () => {

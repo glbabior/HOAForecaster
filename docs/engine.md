@@ -154,20 +154,20 @@ interest            = max(0, starting_balance) × interest_rate
 expenses            = Σ reserve lines falling in the year, each at its amount for the year (step 3)
 ending_balance      = starting_balance + contribution + assessment + interest − expenses
 ffb_next            = Fully Funded Balance for year + 1 (step 1)
-percent_funded      = 0 if ffb_next = 0, else ending_balance / ffb_next
+percent_funded      = None if ffb_next = 0, else ending_balance / ffb_next
 owner_dues_year     = dues × 12
 dues_increase_vs_current = (dues − current_dues) × 12
 cumulative_owner_cost   += owner_dues_year + assessment_per_unit
 cumulative_extra        += dues_increase_vs_current + assessment_per_unit
 total_from_owners   = total_dues + assessment
 low_flag            = ending_balance < cushion
-target_met          = percent_funded ≥ target
+target_met          = ending_balance ≥ target_balance
 needs_vote          = (see below)
 operating_shortfall = total_dues < operating
 owner_cost_year     = owner_dues_year + assessment_per_unit
 extra_vs_current    = dues_increase_vs_current + assessment_per_unit
 target              = the percent-funded target, repeated each year
-target_balance      = target × ffb_next – the balance that meets the target; when ffb_next is 0 it is 0, but percent funded is 0 too, so the target is not met whatever the balance
+target_balance      = target × ffb_next – the balance that meets the target; when ffb_next is 0 it is 0, so any balance that is not negative meets it
 ```
 
 Each year's result also carries its operating lines and its reserve lines (`operating_lines`, `expense_lines`), each with its amount for that year, so a screen can show what made up the year's operating and reserve expenses.
@@ -179,7 +179,7 @@ A few consequences of these formulas are worth knowing.
 - Interest is earned on the starting balance only, not on the year's contributions or assessments.
 - `dues_increase_vs_current` is the dues part of the extra cost alone, kept as its own row ("increase vs current dues" in the Plan view).
 
-**Choice** – percent funded is 0 when next year's Fully Funded Balance is 0, matching the reference workbook's `IF(FFB=0,0,…)` guard. The specification gives only the division.
+**Decided** (Gregory, December 12, 2026, spec 6) – a year whose next Fully Funded Balance is 0 has no percent funded: `percent_funded` is `None` (a dash on the screens and in the workbook), and so is a summary measure (`pf_y4`, `pf_y9`, `pf_end`) taken from such a year – `pf_y9` is also `None` when the horizon is shorter than 9 years. Its target balance is 0, so it meets the target unless its balance is negative. The target is judged in dollars, never by percent funded, so the rule needs no special case; while the Fully Funded Balance is above zero it gives the same answer as percent funded ≥ target. The reference workbook's `IF(FFB=0,0,…)` guard gave 0%, so such a year never met the target.
 
 **Choice** – explicit dues for years outside the horizon are kept and ignored, like expense lines.
 
@@ -217,7 +217,7 @@ needs_vote       = dues jump or large assessment
 | `balance_y4`, `pf_y4` | Year-end balance and percent funded in year 4 |
 | `balance_y9`, `pf_y9` | Year-end balance and percent funded in year 9 |
 | `balance_end`, `pf_end` | Year-end balance and percent funded in the end year |
-| `first_target_year` | First year percent funded meets the target, or `None` – shown as "not by {end year}" |
+| `first_target_year` | First year the ending balance reaches the target balance, or `None` – shown as "not by {end year}" |
 | `outlay_first5` | Owner outlay per unit (dues + assessments) over the first five years – cumulative owner cost at year 5 |
 | `outlay_total` | Owner outlay per unit over the whole horizon |
 | `extra_first4` | Extra cost vs current dues over the first four years – cumulative extra at year 4 |

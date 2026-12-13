@@ -134,9 +134,12 @@ def test_operating_shortfall_is_flagged_and_not_taken_from_reserves() -> None:
     assert year.ending_balance == D(100000) + D(1000)  # balance + interest only
 
 
-def test_zero_ffb_gives_zero_percent_funded() -> None:
+def test_zero_ffb_gives_no_percent_funded() -> None:
+    # a share of nothing does not exist (spec 6, December 12, 2026) – shown as a dash
     ffb = {y: D(0) for y in range(2030, 2036)}
-    assert on(baseline(ffb=ffb), rate("200", "0")).years[0].percent_funded == 0
+    result = on(baseline(ffb=ffb), rate("200", "0"))
+    assert all(y.percent_funded is None for y in result.years)
+    assert (result.summary.pf_y4, result.summary.pf_end) == (None, None)
 
 
 def test_target_balance_is_the_target_share_of_next_years_ffb() -> None:
@@ -213,11 +216,23 @@ def test_the_demo_target_balance_on_a_worked_out_ffb() -> None:
     assert years[2042].target_balance.quantize(cents) == D("163885.45")
 
 
-def test_zero_ffb_gives_a_zero_target_balance_that_is_never_met() -> None:
+def test_zero_ffb_gives_a_zero_target_balance_met_by_any_balance_not_below_zero() -> None:
+    # Gregory, December 12, 2026 – a target of nothing is met unless the balance is negative
     ffb = {y: D(0) for y in range(2030, 2036)}
-    year = on(baseline(ffb=ffb), rate("200", "0")).years[0]
-    assert year.target_balance == 0
-    assert not year.target_met  # percent funded is 0 then (spec 6), so the target is not met
+    years = on(baseline(starting_balance=D(0), ffb=ffb), explicit([0, 0, 0, 0, 0])).years
+    assert years[0].target_balance == 0
+    assert years[0].ending_balance == 0 and years[0].target_met  # nothing to fund, nothing spent
+    assert years[1].ending_balance < 0 and not years[1].target_met  # the roof, unfunded
+    funded = on(baseline(ffb=ffb), rate("200", "0"))
+    assert all(y.target_balance == 0 and y.target_met for y in funded.years)
+    assert funded.summary.first_target_year == 2030
+
+
+def test_a_zero_balance_meets_a_zero_target() -> None:
+    ffb = {y: D(0) for y in range(2030, 2036)}
+    facts = baseline(starting_balance=D(0), ffb=ffb, expense_lines=())
+    year = on(facts, explicit([0, 0, 0, 0, 0])).years[0]
+    assert (year.ending_balance, year.target_balance, year.target_met) == (0, 0, True)
 
 
 def test_needs_vote_on_dues_jump_from_current_dues() -> None:
