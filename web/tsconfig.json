@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "types": ["vitest/globals"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "run-log.ts", "run-log.test.ts"]
 }

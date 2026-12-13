@@ -19,3 +19,6 @@ denylist.txt
 coverage/
 # Windows shortcuts – they hold the machine's name and paths
 *.lnk
+# test-run logs and generated pages (tools/run_report.py, tools/catalogue.py)
+/.test-runs/
+/build/

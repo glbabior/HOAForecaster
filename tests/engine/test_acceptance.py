@@ -25,11 +25,18 @@ def _fixture_dirs() -> list[Any]:
     dirs = [pytest.param(ROOT / "demo" / "fixtures", id="demo")]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
-        dirs.append(pytest.param(Path(data_dir) / "fixtures", id="private"))
+        dirs.append(
+            pytest.param(Path(data_dir) / "fixtures", id="private", marks=pytest.mark.private_data)
+        )
     else:
         dirs.append(
             pytest.param(
-                None, id="private", marks=pytest.mark.skip(reason="HOA_PRIVATE_DIR not set")
+                None,
+                id="private",
+                marks=[
+                    pytest.mark.private_data,
+                    pytest.mark.skip(reason="HOA_PRIVATE_DIR not set"),
+                ],
             )
         )
     return dirs
@@ -43,7 +50,7 @@ def _cases() -> list[Any]:
             cases.append(pytest.param(None, None, None, id=p.id, marks=p.marks))
             continue
         if not (fixture_dir / "expected.json").exists():
-            cases.append(pytest.param(None, None, None, id=f"{p.id}-missing"))
+            cases.append(pytest.param(None, None, None, id=f"{p.id}-missing", marks=p.marks))
             continue
         project = json.loads((fixture_dir / "project.json").read_text(encoding="utf-8"))
         expected = json.loads((fixture_dir / "expected.json").read_text(encoding="utf-8"))
@@ -54,6 +61,7 @@ def _cases() -> list[Any]:
                     s["name"],
                     expected["scenarios"][s["name"]],
                     id=f"{p.id}-{s['name']}",
+                    marks=p.marks,
                 )
             )
     return cases

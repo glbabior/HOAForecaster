@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // the default output, and one file per run in ../.test-runs/ (tools/run_report.py reads them)
+    reporters: ["default", "./run-log.ts"],
     coverage: { provider: "v8", include: ["src/**/*.{ts,tsx}"], exclude: ["src/main.tsx"] },
   },
 });

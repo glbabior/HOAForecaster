@@ -261,7 +261,11 @@ def _projects() -> list[Any]:
     ]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
-        out.append(pytest.param(_load(Path(data_dir) / "fixtures" / "project.json"), id="private"))
+        private = _load(Path(data_dir) / "fixtures" / "project.json")
+        out.append(pytest.param(private, id="private", marks=pytest.mark.private_data))
+    else:
+        skip = pytest.mark.skip(reason="HOA_PRIVATE_DIR not set")
+        out.append(pytest.param(None, id="private", marks=[pytest.mark.private_data, skip]))
     return out
 
 

@@ -43,6 +43,9 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 testpaths = ["tests"]
 pythonpath = [".", "tools"]
 addopts = "-ra"
+markers = [
+    "private_data: a case that reads the private data set (HOA_PRIVATE_DIR) – the run log keeps only its outcome",
+]
 
 [tool.coverage.run]
 source = ["hoa_engine", "hoa_workbook", "hoa_store", "hoa_app"]
