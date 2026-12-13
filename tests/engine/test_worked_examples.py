@@ -296,9 +296,13 @@ def test_edge_cases_over_thirty_years() -> None:
     assert [y.year for y in result.years if y.operating_shortfall] == [2028]
     assert result.years[-1].expenses == 100
     s = result.summary
-    # 2027 meets its target of 0 (half of 2028's 0) with $223.55 (Gregory, December 12, 2026);
-    # 2056 has no percent funded, 2057's Fully Funded Balance being 0
-    assert s.first_target_year == 2027
+    # 2027 meets its target of 0 (half of 2028's 0) with $223.55 (Gregory, December 12, 2026),
+    # but a year with nothing to fund is never the first year met (Gregory, December 13) – 2032
+    # ends at 10,596.71 + 529.84 interest + 10,560.24 = 21,686.79, under the 25,000 target
+    # balance, 2033 at 21,686.79 + 1,084.34 + 10,560.24 = 33,331.37, which meets it; 2056 has no
+    # percent funded, 2057's Fully Funded Balance being 0
+    assert result.years[0].target_met
+    assert s.first_target_year == 2033
     assert s.pf_end is None
     assert [y.year for y in result.years if y.percent_funded is None] == [2027, 2056]
     assert result.years[-1].target_met  # a balance not below zero meets half of 2057's 0
@@ -365,7 +369,8 @@ def test_zero_fully_funded_balance_years_with_a_negative_balance() -> None:
     assert by_year(result, "target_balance") == [0, 35000, 28000, 0, 0]
     assert by_year(result, "target_met") == [True, False, False, False, False]
     s = result.summary
-    assert (s.first_target_year, s.pf_y4, s.pf_end, s.low_years) == (2030, None, None, 2)
+    # 2030 meets its target of 0, but nothing is to be funded – not the first year met
+    assert (s.first_target_year, s.pf_y4, s.pf_end, s.low_years) == (None, None, None, 2)
     assert (cents(s.lowest_balance), s.lowest_balance_year) == (D("-30058.27"), 2033)
 
 
@@ -410,3 +415,33 @@ def test_a_balance_exactly_at_the_target_balance_meets_it() -> None:
     assert (at.percent_funded, at.target_balance, at.target_met) == (D("0.7"), 7000, True)
     below = run(Scenario("C", replace(facts, starting_balance=D("6999.99")), dues)).years[0]
     assert (below.percent_funded, below.target_met) == (D("0.699999"), False)
+
+
+def test_years_with_nothing_to_fund_are_never_the_first_year_met() -> None:
+    """2027–2031, a $10,000 balance that never moves, a 70% target, a Fully Funded Balance of
+    0 for 2028 and 2029 – 2027 and 2028 meet a target of nothing and are skipped; 2029 needs
+    $35,000 (Gregory, December 13, 2026)."""
+    ffb = {2027: 50000, 2028: 0, 2029: 0, 2030: 50000, 2031: 50000, 2032: 50000}
+    facts = replace(_set_facts(2027, 2031, "0", ffb), starting_balance=D(10000), interest_rate=D(0))
+    dues = DuesPath(DuesMode.EXPLICIT, explicit={y: D(0) for y in range(2027, 2032)})
+    result = run(Scenario("A", facts, dues))
+    assert by_year(result, "target_met") == [True, True, False, False, False]
+    assert result.summary.first_target_year is None
+    richer = run(Scenario("A", replace(facts, starting_balance=D(40000)), dues))
+    assert richer.summary.first_target_year == 2029
+
+
+def test_an_adopted_plans_own_fully_funded_balance_decides_its_first_year_met() -> None:
+    """The demo's adopted plan, run on its frozen facts with one Fully Funded Balance year set
+    to 0 – the year before it meets a target of nothing and is skipped."""
+    project = project_from_dict(json.loads(DEMO.read_text(encoding="utf-8")))
+    plan = next(s for s in project.scenarios if s.adoption is not None)
+    assert plan.facts is not None
+    for zero, met, first in (
+        (2030, [False, False, True, True, False], 2030),
+        (2028, [True, False, True, True, False], 2029),
+    ):
+        frozen = replace(plan.facts, ffb=dict(plan.facts.ffb) | {zero: D(0)})
+        result = run(replace(plan, facts=frozen))
+        assert by_year(result, "target_met")[:5] == met
+        assert result.summary.first_target_year == first

@@ -227,7 +227,7 @@ The top table has one row per summary measure and one column per scenario.
 - Lowest year-end reserve balance, and its year
 - Years below the minimum cushion, years needing an owner vote and years with an operating shortfall
 - Reserve balance and percent funded at the end of years 4 and 9 and of the last year
-- The first year the percent-funded target is met, or "not by" the scenario's end year
+- The first year the percent-funded target is met, or "not by" the scenario's end year – a year whose next Fully Funded Balance is 0 meets its target of 0 but never counts as the first (one `SUMPRODUCT(MIN(…))` over the met and Fully Funded Balance rows, so no array formula is needed)
 - Owner outlay per unit over the first five years and over the whole horizon
 - Extra cost vs current dues over the whole horizon and over the first four years
 - Average owner cost per year and average extra cost per year

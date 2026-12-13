@@ -4,9 +4,9 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
-### December 12, 2026 – a year with nothing to fund
+### December 12–13, 2026 – a year with nothing to fund
 
-- **A year whose Fully Funded Balance is zero meets the target.** Before any component is in service, or after the last one retires, the Fully Funded Balance can be zero, and so is the target balance. Such a year now meets the target with any balance that is not negative – before, it never did, which could put back the first year a scenario meets its target on Compare. A negative balance still does not meet it.
+- **A year whose Fully Funded Balance is zero meets the target.** Before any component is in service, or after the last one retires, the Fully Funded Balance can be zero, and so is the target balance. Such a year now meets the target with any balance that is not negative – before, it never did. A negative balance still does not meet it. Such a year never counts as **the first year the target is met** on Compare, Results and the scenario list, so a new building whose components are all years away does not show its start year.
 - **Percent funded shows a dash in such a year,** not 0%, on Results, Compare, the scenario lists and in the workbook – a share of nothing does not exist; the CSV files leave it blank and the charts on screen leave a gap. The workbook's chart, which reads the dash as zero, still draws 0%.
 
 ### December 9–10, 2026 – sturdier imports

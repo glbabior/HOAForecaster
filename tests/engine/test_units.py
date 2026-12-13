@@ -225,7 +225,16 @@ def test_zero_ffb_gives_a_zero_target_balance_met_by_any_balance_not_below_zero(
     assert years[1].ending_balance < 0 and not years[1].target_met  # the roof, unfunded
     funded = on(baseline(ffb=ffb), rate("200", "0"))
     assert all(y.target_balance == 0 and y.target_met for y in funded.years)
-    assert funded.summary.first_target_year == 2030
+    assert funded.summary.first_target_year is None  # nothing to fund in any year
+
+
+def test_the_first_year_met_skips_years_with_nothing_to_fund() -> None:
+    # Gregory, December 13, 2026 – a year whose next FFB is 0 meets its target, but never counts
+    # as the first year the target is met
+    ffb = {y: D(0) if y == 2031 else D(1000) for y in range(2030, 2036)}
+    result = on(baseline(ffb=ffb), rate("200", "0"))
+    assert all(y.target_met for y in result.years)
+    assert result.summary.first_target_year == 2031  # 2030's next FFB is 0
 
 
 def test_a_zero_balance_meets_a_zero_target() -> None:

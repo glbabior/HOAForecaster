@@ -835,6 +835,14 @@ def _compare(wb: Workbook, plans: list[_Plan]) -> None:
     def year(offset: int) -> str:
         return str(start + offset) if shared else f"year {offset + 1}"
 
+    def first_met(p: _Plan) -> str:
+        # the first year met with something to fund – a year whose next Fully Funded Balance is
+        # 0 meets its target of 0 but never counts (spec 6); every other year is pushed 10,000
+        # years on, past the plan's end year whatever its start, and SUMPRODUCT takes the MIN
+        # over the years without an array formula
+        counts = f'({span(p, "met")}="yes")*({span(p, "ffb")}<>0)'
+        return f"SUMPRODUCT(MIN({header(p)}+10000*(1-{counts})))"
+
     whole = f"{start}–{end}" if shared else "whole projection"
     final = str(end) if shared else "the projection"
     longest = max(len(p.facts.years) for p in plans)
@@ -903,8 +911,7 @@ def _compare(wb: Workbook, plans: list[_Plan]) -> None:
         (
             "First year percent-funded target is met",
             lambda p: (
-                f"=IFERROR(INDEX({header(p)},"
-                f'MATCH("yes",{span(p, "met")},0)),"not by {p.facts.end_year}")'
+                f'=IF({first_met(p)}>{p.facts.end_year},"not by {p.facts.end_year}",{first_met(p)})'
             ),
             YEAR,
         ),

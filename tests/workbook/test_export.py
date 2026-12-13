@@ -271,10 +271,16 @@ def _odd_targets() -> Project:
 
 
 def _zero_ffb() -> Project:
-    """The demo with no Fully Funded Balance in 2030 and 2043 – 2029 and 2042 have no percent
-    funded, a dash, and meet a target of nothing with any balance not below zero."""
-    ffb = dict(FACTS.ffb) | {2030: D(0), 2043: D(0)}
-    return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=DEMO.scenarios[:3])
+    """The demo with no Fully Funded Balance in 2028, 2030 and 2043 – 2027, 2029 and 2042 have
+    no percent funded, a dash, and meet a target of nothing with any balance not below zero, but
+    none of them is the first year the target is met."""
+    ffb = dict(FACTS.ffb) | {2028: D(0), 2030: D(0), 2043: D(0)}
+    # and the adopted plan, whose sheet reads its own frozen Fully Funded Balance – 2030 at 0
+    adopted = next(s for s in DEMO.scenarios if s.adoption is not None)
+    assert adopted.facts is not None
+    frozen = replace(adopted.facts, ffb=dict(adopted.facts.ffb) | {2030: D(0)})
+    plans = (*DEMO.scenarios[:3], replace(adopted, facts=frozen))
+    return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=plans)
 
 
 def _libreoffice() -> bool:
@@ -305,7 +311,13 @@ def test_a_year_with_no_fully_funded_balance_shows_a_dash_and_meets_its_target(
     assert ws.cell(pf, col + 1).value != "–"
     compare = wb["Compare"]
     end_pf = next(r for r in compare.iter_rows() if r[0].value == "Percent funded end of 2042")
-    assert [c.value for c in end_pf[1:4]] == ["–", "–", "–"]
+    assert [c.value for c in end_pf[1:4]] == ["–", "–", "–"]  # the adopted plan's 2043 is not 0
+    assert ws.cell(met, PLAN_FIRST_COL).value == "yes"  # 2027, with nothing to fund
+    first = next(
+        r for r in compare.iter_rows() if r[0].value == "First year percent-funded target is met"
+    )
+    # as Excel and LibreOffice work it out – 2027 met a target of nothing, so never counts
+    assert [c.value for c in first[1:5]] == ["not by 2042", 2030, "not by 2042", 2030]
 
 
 @pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")

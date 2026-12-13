@@ -232,7 +232,8 @@ def summarise(years: tuple[YearResult, ...]) -> Summary:
     y4, end = years[3], years[-1]
     y9 = years[8] if n >= 9 else None
     lowest = min(years, key=lambda r: r.ending_balance)  # first year on a tie
-    first_met = next((r.year for r in years if r.target_met), None)
+    # a year with nothing to fund meets its target of 0, but is never the first year met
+    first_met = next((r.year for r in years if r.target_met and r.ffb_next != 0), None)
     return Summary(
         dues_y1=years[0].dues,
         dues_y4=y4.dues,

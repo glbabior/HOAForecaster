@@ -179,7 +179,7 @@ A few consequences of these formulas are worth knowing.
 - Interest is earned on the starting balance only, not on the year's contributions or assessments.
 - `dues_increase_vs_current` is the dues part of the extra cost alone, kept as its own row ("increase vs current dues" in the Plan view).
 
-**Decided** (Gregory, December 12, 2026, spec 6) – a year whose next Fully Funded Balance is 0 has no percent funded: `percent_funded` is `None` (a dash on the screens and in the workbook), and so is a summary measure (`pf_y4`, `pf_y9`, `pf_end`) taken from such a year – `pf_y9` is also `None` when the horizon is shorter than 9 years. Its target balance is 0, so it meets the target unless its balance is negative. The target is judged in dollars, never by percent funded, so the rule needs no special case; while the Fully Funded Balance is above zero it gives the same answer as percent funded ≥ target. The reference workbook's `IF(FFB=0,0,…)` guard gave 0%, so such a year never met the target.
+**Decided** (Gregory, December 12, 2026, spec 6) – a year whose next Fully Funded Balance is 0 has no percent funded: `percent_funded` is `None` (a dash on the screens and in the workbook), and so is a summary measure (`pf_y4`, `pf_y9`, `pf_end`) taken from such a year – `pf_y9` is also `None` when the horizon is shorter than 9 years. Its target balance is 0, so it meets the target unless its balance is negative – but it never counts as `first_target_year` (Gregory, December 13, 2026). The target is judged in dollars, never by percent funded, so the rule needs no special case; while the Fully Funded Balance is above zero it gives the same answer as percent funded ≥ target. The reference workbook's `IF(FFB=0,0,…)` guard gave 0%, so such a year never met the target.
 
 **Choice** – explicit dues for years outside the horizon are kept and ignored, like expense lines.
 
@@ -217,7 +217,7 @@ needs_vote       = dues jump or large assessment
 | `balance_y4`, `pf_y4` | Year-end balance and percent funded in year 4 |
 | `balance_y9`, `pf_y9` | Year-end balance and percent funded in year 9 |
 | `balance_end`, `pf_end` | Year-end balance and percent funded in the end year |
-| `first_target_year` | First year the ending balance reaches the target balance, or `None` – shown as "not by {end year}" |
+| `first_target_year` | First year the ending balance reaches the target balance with a next Fully Funded Balance above 0 (a year with nothing to fund meets its target of 0 but never counts – Gregory, December 13, 2026), or `None` – shown as "not by {end year}" |
 | `outlay_first5` | Owner outlay per unit (dues + assessments) over the first five years – cumulative owner cost at year 5 |
 | `outlay_total` | Owner outlay per unit over the whole horizon |
 | `extra_first4` | Extra cost vs current dues over the first four years – cumulative extra at year 4 |

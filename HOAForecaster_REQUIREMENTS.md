@@ -1,6 +1,6 @@
 # HOAForecaster – Application Requirements
 
-Version 3.0 – November 29, 2026, amended December 9 and 12, 2026 (v2.1 November 2, v2.0 November 1, v1.9 October 31, v1.8 October 28, v1.7 and v1.6 October 27, v1.5 October 24, v1.4 October 20, v1.0–v1.3 October 19, 2026) – the brief for a Claude Code build.
+Version 3.0 – November 29, 2026, amended December 9, 12 and 13, 2026 (v2.1 November 2, v2.0 November 1, v1.9 October 31, v1.8 October 28, v1.7 and v1.6 October 27, v1.5 October 24, v1.4 October 20, v1.0–v1.3 October 19, 2026) – the brief for a Claude Code build.
 
 This file is the one copy of the requirements. Versions 1.0 and 1.1 were written outside this repository, in Gregory's own notes, and v1.2 onward were made here; v3.0 brings in the hosting plan worked out with Gregory from November 28 to December 6, 2026 (section 14 marks what was decided), until now kept in those notes, whose copies this file supersedes. Everything in v1.1 is carried here or was deliberately replaced since – the confirmation before saving a changed baseline and the explicit save of versions gave way to saving every edit as it is made (v1.6), and its real figures moved to the private appendix (v1.3).
 
@@ -227,7 +227,7 @@ operating_shortfall = total_dues < operating   (warning only – the shortfall i
 
 The starting balance of the first year is input 1; of each later year, the prior year's ending balance.
 
-A year whose next Fully Funded Balance is zero – before any component is in service, or after the last one retires – has no percent funded, since a share of nothing does not exist; the screens and the workbook show a dash, the CSV files leave the cell blank, and the charts on screen leave a gap. Recommended – the workbook's charts draw such a year at 0%, since a spreadsheet line chart reads the dash as zero; a gap there would need a chart-only row of #N/A values. Its target balance is zero, so it meets the target with any balance that is not negative. Decided (December 12, 2026) – Gregory: a target of zero is met, and called it a serious corner case; he agreed that a negative balance still does not meet it and that percent funded shows a dash rather than 0%. Before, percent funded was 0 in such a year (as the reference workbook's `IF(FFB=0,0,…)` guard has it), so the target was never met. While the Fully Funded Balance is above zero, the two rules agree.
+A year whose next Fully Funded Balance is zero – before any component is in service, or after the last one retires – has no percent funded, since a share of nothing does not exist; the screens and the workbook show a dash, the CSV files leave the cell blank, and the charts on screen leave a gap. Recommended – the workbook's charts draw such a year at 0%, since a spreadsheet line chart reads the dash as zero; a gap there would need a chart-only row of #N/A values. Its target balance is zero, so it meets the target with any balance that is not negative – but it never counts as the first year the target is met (the summary measures below). Decided (December 12, 2026) – Gregory: a target of zero is met, and called it a serious corner case; he agreed that a negative balance still does not meet it and that percent funded shows a dash rather than 0%. Before, percent funded was 0 in such a year (as the reference workbook's `IF(FFB=0,0,…)` guard has it), so the target was never met. While the Fully Funded Balance is above zero, the two rules agree.
 
 The facts, expenses and Fully Funded Balance in these formulas are the project's (section 4) – or, for an adopted plan, its frozen copy (section 5.2) – and the dues and assessments are the scenario's own (section 5). The formulas themselves are unchanged in v2.0.
 
@@ -237,7 +237,7 @@ Scenario summary measures (used by the Compare view) –
 - Total special assessments per unit over the horizon.
 - Lowest year-end balance and the year it occurs; count of LOW years.
 - Balance and percent funded at year 4, year 9 and the end year.
-- First year the target is met, or "not by {end year}".
+- First year the target is met, or "not by {end year}" – a year whose next Fully Funded Balance is zero meets its target of zero but never counts as the first. Decided (December 13, 2026) – Gregory chose to skip such years (of three readings – any year that meets its target, only years with something to fund, or the first year from which the target stays met), so a new building whose components all lie far ahead does not show its start year.
 - Owner outlay per unit over the first five years and over the whole horizon.
 - Extra cost vs current dues over the first four years and over the whole horizon.
 - Average owner cost per year over the horizon; average extra cost per year.
