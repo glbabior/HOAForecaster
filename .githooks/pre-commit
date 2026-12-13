@@ -27,9 +27,17 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 
+# every test described in the test catalogue (tests/catalogue/), and nothing described that is gone
+if [ -d web/node_modules ]; then
+    uv run python tools/catalogue.py --check
+else
+    uv run python tools/catalogue.py --check --no-web
+fi
+
 # the screens – types, lint, formatting and tests, with the installed tools only (never a download)
 if [ -d web/node_modules ]; then
     (cd web && npx --no-install tsc --noEmit && npm run --silent lint && npx --no-install vitest run --silent)
 else
     echo "pre-commit: web/node_modules not installed – front-end checks skipped." >&2
 fi
+

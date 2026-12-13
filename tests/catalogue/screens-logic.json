@@ -1,0 +1,660 @@
+{
+  "web/src/components.test.tsx > the plan table > lays out the spec's rows with years as columns": {
+    "description": "The year-by-year Plan table on a scenario's Results screen lists the headline rows first, with one column per year, and puts the rest of the spec's rows in a separate details table beneath.",
+    "expected": "The headline table's column headers are Year, 2027, 2028; its rows are, in order, Dues per unit per month, Special assessment per unit, Operating expenses, Reserve expenses, Ending reserve balance, Percent funded, Owner cost – dues per year, Below cushion?. The details table starts with Total dues collected and ends with Percent-funded target and Target balance (target × next year's fully funded balance); the two tables hold 24 rows in all.",
+    "kind": "happy",
+    "spec": [
+      "7.3"
+    ],
+    "oracle": "rule",
+    "notes": "Checks only the first and last two detail rows and the total count, not the order of every detail row on screen; the CSV test below checks the full order more closely."
+  },
+  "web/src/components.test.tsx > the plan table > shows a dash for percent funded when next year's fully funded balance is zero": {
+    "description": "In a year when next year's Fully Funded Balance is zero there is no percent funded to show, so the Plan table shows a dash, and the CSV download leaves the cell empty rather than writing 0%.",
+    "expected": "The Percent funded cell shows \"–\" and its CSV value is the empty string.",
+    "kind": "edge",
+    "spec": [
+      "6",
+      "7.3"
+    ],
+    "oracle": "rule",
+    "notes": "Covers the December 12, 2026 decision (spec 6) that such a year has no percent funded."
+  },
+  "web/src/components.test.tsx > the plan table > names the scenario's cushion and target in their rows": {
+    "description": "When the scenario's cushion and percent-funded target are known, the flag rows name them, so the reader sees what each yes/no is measured against.",
+    "expected": "Row headers read \"Below cushion ($75,000)?\" and \"Meets target (60.0% funded)?\" for a cushion of 75000 and a target of 0.6.",
+    "kind": "happy",
+    "spec": [
+      "7.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > the plan table > downloads every row in the spec's order": {
+    "description": "Downloading the Plan table as CSV writes every row – headline and details together – in the spec's order, not the on-screen order that puts headline rows first.",
+    "expected": "The CSV's first column reads Year, then Dues per unit per month, with Total dues collected as the fourth line (third row of the spec), the last line Target balance (target × next year's fully funded balance), and 25 lines in all (header plus 24 rows).",
+    "kind": "happy",
+    "spec": [
+      "7.3",
+      "7.6"
+    ],
+    "oracle": "rule",
+    "notes": "Only the first labels, one middle label and the last are compared, plus the count."
+  },
+  "web/src/components.test.tsx > the plan table > shows flags as words, marks warnings, and keeps exact values for CSV": {
+    "description": "Yes/no flags are shown as words with warnings marked, and money is shown rounded on screen while the CSV keeps the exact figure, including a negative balance.",
+    "expected": "The Below cushion row shows \"ok\" then \"LOW\", the LOW cell carries the flag-warn style; the 2028 ending balance shows \"-$45,222\" on screen and \"-45222.23\" as its CSV value.",
+    "kind": "happy",
+    "spec": [
+      "7.3",
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "Also exercises a negative ending balance's display."
+  },
+  "web/src/components.test.tsx > the plan table > lists a year's expense lines on request": {
+    "description": "Clicking a year's reserve expense figure opens a list of the expense lines that make it up, with each line's description and source; hovering shows the amounts too.",
+    "expected": "After clicking the \"$14,000\" button a heading \"Reserve expenses in …\" appears listing Roof with \"Source – Study\", and the button's hover title is \"$14,000 – Roof\".",
+    "kind": "happy",
+    "spec": [
+      "7.3"
+    ],
+    "oracle": "rule",
+    "notes": "The year's lines come from a hand-built result shaped like the engine's output (a mocked result, not a run)."
+  },
+  "web/src/components.test.tsx > the plan table > lists a year's operating lines from the operating row": {
+    "description": "Clicking a year's operating expense figure lists the operating (monthly and yearly) lines behind it.",
+    "expected": "After clicking the \"$150,000\" button a heading \"Operating expenses in …\" appears and the Water line is shown as monthly.",
+    "kind": "happy",
+    "spec": [
+      "7.3",
+      "4.1"
+    ],
+    "oracle": "rule",
+    "notes": "Mocked result, as above."
+  },
+  "web/src/components.test.tsx > the scenario picker > defaults to all and keeps the project's order": {
+    "description": "The scenario picker on Compare and Charts starts with every scenario chosen; unticking and re-ticking one puts it back in the project's order rather than at the end, and None clears the choice.",
+    "expected": "The selection reads \"A,B,C\" after A is ticked off and on again; after None the picker's button reads \"No scenarios\".",
+    "kind": "happy",
+    "spec": [
+      "7.4",
+      "7.5"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > decimal inputs > hands back exact decimal strings and flags text that is not a number": {
+    "description": "A money field hands the form an exact decimal string (commas removed), and when text that is not a number is typed it marks the field invalid while keeping the last good value.",
+    "expected": "Typing \"1,250.5\" gives the value \"1250.5\"; adding \"x\" sets aria-invalid=\"true\" and the value stays \"1250.5\".",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "The form-level consequence (nothing saved while an entry is unusable) is checked in the \"entries that are not usable\" test, not here."
+  },
+  "web/src/components.test.tsx > decimal inputs > shows amounts with commas, and puts them back after typing": {
+    "description": "Money fields show thousands separators when not being edited, leave the figure as typed while typing, and add the separators back once the user leaves the field.",
+    "expected": "A field holding 1250000 shows \"1,250,000\"; typing 98765.5 shows \"98765.5\" while focused and \"98,765.5\" after Tab.",
+    "kind": "happy",
+    "spec": [
+      "7.2",
+      "10.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > decimal inputs > leaves text that is not a number as typed when leaving the field": {
+    "description": "If the user leaves a money field holding text that is not a number, the field keeps exactly what they typed instead of reformatting or replacing it, so they can see and fix it.",
+    "expected": "After typing \"12x34\" and pressing Tab the field still reads \"12x34\".",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > decimal inputs > shows percentages and stores fractions": {
+    "description": "Percentage fields show a stored fraction as a percentage and turn what the user types back into a fraction.",
+    "expected": "A stored 0.03 shows as \"3\"; typing 4.5 stores \"0.045\".",
+    "kind": "happy",
+    "spec": [
+      "4",
+      "6"
+    ],
+    "oracle": "rule",
+    "notes": "Spec 6 – percentages stored as fractions, display at the UI layer only."
+  },
+  "web/src/components.test.tsx > dialogs > open as modals, close on Escape, and give the focus back to what opened them": {
+    "description": "Confirmation dialogs open as true modal dialogs with the focus inside them, close when Escape is pressed, and return the focus to the button that opened them – needed for keyboard and screen-reader users.",
+    "expected": "showModal is called once on a closed dialog; the focus is inside the \"Sure?\" dialog; after the cancel event (Escape) the dialog is gone and the focus is back on the Ask button.",
+    "kind": "happy",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "The test browser has no showModal, so the test supplies a stand-in; real browser behaviour is assumed."
+  },
+  "web/src/components.test.tsx > saving as a PDF > names the document while printing, and puts its title back after": {
+    "description": "Saving a screen as PDF sets the browser's document title to a descriptive name while printing (which becomes the PDF's default file name) and restores the original title afterwards.",
+    "expected": "While printing the title is \"Maple Row – Compare scenarios\"; after the afterprint event it is \"HOAForecaster\" again.",
+    "kind": "happy",
+    "spec": [
+      "7.6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > errors > are shown even with no list of problems": {
+    "description": "An error with no list of problems is still shown to the user, as a sentence starting with a capital letter.",
+    "expected": "The alert reads \"The project was saved elsewhere\" for the error \"the project was saved elsewhere\".",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "Only the no-problems-list case is tested here; an error carrying a list of problems is not covered in this file."
+  },
+  "web/src/components.test.tsx > the charts' target > draws the target in dollars beside the balance, never as a percentage over it": {
+    "description": "On the balance chart the percent-funded target is drawn in dollars on the money axis as a dashed line, and the percent axis carries only percent funded – so the target is never read against the balance by mistake.",
+    "expected": "The target_balance legend entry is on the money axis, named \"Target balance (70% of fully funded)\", and dashed; the only percent-axis entry is pf, \"Percent of full funding\".",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "rule",
+    "notes": "Implements Gregory's December 6, 2026 decision (spec 7.5)."
+  },
+  "web/src/components.test.tsx > the charts' target > names a target that is not a whole percentage to a tenth, rounded as the table is": {
+    "description": "The target's legend label shows a target that is not a whole percentage to one decimal place, rounding half up the way Excel does, and the Plan table's \"Meets target\" row uses the same figure.",
+    "expected": "0.625→62.5%, 0.6255→62.6%, 0.7005→70.1%, 0.5005→50.1%, 0.0045→0.5%, 0.1245→12.5%, 0.6666→66.7%, 0.0995→10%, 0.6995→70%, 0.005→0.5%, 1→100%, each in \"Target balance (… of fully funded)\"; with target 0.6255 the Plan table row reads \"Meets target (62.6% funded)?\".",
+    "kind": "edge",
+    "spec": [
+      "7.5",
+      "7.3"
+    ],
+    "oracle": "hand",
+    "notes": "Half-up cases (x.x5) are chosen where binary floating point would round the other way."
+  },
+  "web/src/components.test.tsx > the charts' target > draws the fully funded balance the percentages are a share of": {
+    "description": "The balance chart also draws the Fully Funded Balance that percent funded and the target are a share of.",
+    "expected": "The ffb_next legend entry is on the money axis named \"Fully Funded Balance (start of next year)\".",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > the charts' target > draws only what an owner pays on the owner-cost chart": {
+    "description": "The owner-cost chart shows only what an owner pays – dues, special assessment and their sum – with the sum dashed so it stays visible over the dues line in years with no assessment.",
+    "expected": "The legend is exactly dues \"Dues per unit per year\", assessment \"Special assessment per unit\", total \"Dues + special assessment per unit\", all on the money axis, and the total is dashed.",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "rule",
+    "notes": "Implements the December 9, 2026 decision removing percent funded and the target from chart 2."
+  },
+  "web/src/components.test.tsx > the charts' target > shows each line's figure on hover by its axis, not its name": {
+    "description": "Hovering on a chart formats each figure by the axis it is drawn on – percentages as percent, dollars as money – and shows a dash when there is no percent funded rather than 0%.",
+    "expected": "0.42 on \"Percent of full funding\" shows \"42.0%\"; 825280 on the target line shows \"$825,280\"; 6720 on owner dues shows \"$6,720\"; a missing percent funded shows \"–\".",
+    "kind": "happy",
+    "spec": [
+      "7.5",
+      "6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > the charts' target > says so when the projection ends with no percent funded": {
+    "description": "The chart's text summary (its text alternative) says plainly when the projection ends with no percent funded because next year's Fully Funded Balance is zero.",
+    "expected": "The summary reads \"The balance is lowest in 2028 at $1,000, ends at $5,000 (no percent funded, as the next year's Fully Funded Balance is zero) and first reaches the percent-funded target in 2027.\"",
+    "kind": "edge",
+    "spec": [
+      "7.5",
+      "6",
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "Summary figures are supplied directly, not run through the engine."
+  },
+  "web/src/components.test.tsx > the charts' target > puts every dollar line of the balance chart in the shared scale": {
+    "description": "Every dollar line on the balance chart – reserve expenses, dues and assessments collected, ending balance, Fully Funded Balance and target balance – is included when the shared dollar scale across charts is worked out, so none is cut off.",
+    "expected": "For the 2027 test year the figures are [14000, 187200, 210975, 634000, 380400].",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > the plan table matches the workbook > shows the increase in dues alone, as the workbook's row of that name does": {
+    "description": "The Plan table's \"Increase vs current dues\" row shows the dues increase alone, without any special assessment, matching the workbook's row of the same name.",
+    "expected": "With dues increase 1080 and extra cost 6080 the row shows \"$1,080\".",
+    "kind": "happy",
+    "spec": [
+      "7.3",
+      "7.6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/components.test.tsx > entries that are not usable > are named to the form until fixed, and never become year 0": {
+    "description": "When a number field holds text that is not a number, or a year field is emptied, the form learns which fields are unusable (so it can refuse to save and say why) until they are fixed – an emptied year never turns into year 0.",
+    "expected": "The form's list reads \"Minimum cushion|Start year\" while both are bad, and \"all good\" once the year is 2031 and the cushion 5.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "The save being withheld is tested elsewhere (pages tests); this checks only the list of unusable fields."
+  },
+  "web/src/logic.test.ts > exact decimals > tidies %s to %s": {
+    "description": "Numbers typed or pasted in the usual ways – with commas, a dollar sign, spaces, trailing zeros, a leading zero or minus zero – are tidied into one exact decimal form without floating point.",
+    "expected": "\"1,234.50\"→\"1234.5\", \"$800\"→\"800\", \"  0.0300 \"→\"0.03\", \"-0\"→\"0\", \"007\"→\"7\", \"-12.10\"→\"-12.1\".",
+    "kind": "edge",
+    "spec": [
+      "10.1",
+      "6"
+    ],
+    "oracle": "rule",
+    "notes": "it.each – vitest list gives one template name; the run expands it into the 6 cases above."
+  },
+  "web/src/logic.test.ts > exact decimals > refuses %s": {
+    "description": "Text that is not a plain number is refused rather than guessed at – including an empty field, words, two decimal points, scientific notation, a percent sign and a double minus.",
+    "expected": "parseDecimal returns null for \"\", \"abc\", \"1.2.3\", \"1e5\", \"12%\" and \"--1\".",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "it.each – 6 cases. \"12%\" is refused here because money fields do not take percentages; percentage fields strip the sign first."
+  },
+  "web/src/logic.test.ts > exact decimals > moves the decimal point without floating point": {
+    "description": "Moving the decimal point (for example between a percentage and a fraction) is done on the digits, so it never picks up floating-point noise.",
+    "expected": "shift(\"3.5\",-2)=\"0.035\", shift(\"0.035\",2)=\"3.5\", shift(\"7\",-3)=\"0.007\", shift(\"0.1\",3)=\"100\", shift(\"-4.2\",-1)=\"-0.42\"; 7% becomes exactly \"0.07\" and back to \"7\" (not 7.000000000000001).",
+    "kind": "happy",
+    "spec": [
+      "6"
+    ],
+    "oracle": "hand"
+  },
+  "web/src/logic.test.ts > exact decimals > takes percentages with or without the sign": {
+    "description": "A percentage can be typed with or without a % sign; text that is not a number is refused.",
+    "expected": "fromPercent(\"20%\")=\"0.2\"; fromPercent(\"abc\") is null.",
+    "kind": "happy",
+    "spec": [
+      "6"
+    ],
+    "oracle": "rule",
+    "notes": "Includes one refusal case."
+  },
+  "web/src/logic.test.ts > exact decimals > groups %s as %s, keeping every digit": {
+    "description": "Figures are shown with thousands separators while keeping every digit after the point, and the shown text reads back to exactly the same figure.",
+    "expected": "1250000→\"1,250,000\", 1234.5→\"1,234.5\", -98765.4321→\"-98,765.4321\", 999→\"999\", 0.25→\"0.25\", each parsing back unchanged.",
+    "kind": "happy",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "it.each – 5 cases. A round-trip property."
+  },
+  "web/src/logic.test.ts > exact decimals > groups a figure the server wrote with an exponent": {
+    "description": "A figure the server sends in exponent form (as Python's Decimal can write it) is still shown with ordinary digits and separators.",
+    "expected": "\"1E+3\"→\"1,000\"; \"1.5E+7\"→\"15,000,000\".",
+    "kind": "edge",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > exact decimals > converts to numbers only for display": {
+    "description": "Exact decimal strings are turned into ordinary numbers only for display and charts; a missing value becomes not-a-number rather than zero.",
+    "expected": "num(\"12.5\")=12.5; num(null) and num(undefined) are NaN.",
+    "kind": "edge",
+    "spec": [
+      "6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > US formatting > formats money, dues and percentages": {
+    "description": "Money, monthly dues and percentages are formatted in US style: money to whole dollars (or cents when asked), dues with cents only when they have them, percentages to a tenth, and year ranges with an en dash.",
+    "expected": "money(\"1234567.891\")=\"$1,234,568\", money(\"-45222.23\")=\"-$45,222\", money(\"1234.5\", cents)=\"$1,234.50\", dues(\"800\")=\"$800\", dues(\"712.5\")=\"$712.50\", percent(\"0.7075\")=\"70.8%\", span(2027,2041)=\"2027–2041\".",
+    "kind": "happy",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "hand",
+    "notes": "70.75% → 70.8% is a half-up case."
+  },
+  "web/src/logic.test.ts > US formatting > shows a dash for missing values": {
+    "description": "A missing or unreadable value is shown as a dash rather than $0 or 0%.",
+    "expected": "money(null), dues(undefined) and percent(\"x\") each give \"–\".",
+    "kind": "edge",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > CSV > guards text that a spreadsheet would run as a formula": {
+    "description": "When a CSV is downloaded, text that a spreadsheet would run as a formula (starting with =, + or @) is prefixed with an apostrophe so it stays text, while real negative numbers are left as numbers.",
+    "expected": "\"=HYPERLINK(1)\"→\"'=HYPERLINK(1)\", \"+1 call\"→\"'+1 call\", \"@SUM\"→\"'@SUM\"; \"-45222.23\" and -5 are left as \"-45222.23\" and \"-5\".",
+    "kind": "security",
+    "spec": [
+      "7.6"
+    ],
+    "oracle": "rule",
+    "notes": "CSV formula injection guard. A text cell starting with \"-\" that is not a number (e.g. \"-1+2\") is not among the cases."
+  },
+  "web/src/logic.test.ts > CSV > quotes commas, quotes and line breaks": {
+    "description": "CSV cells containing commas, quotation marks or line breaks are quoted correctly, so the file opens with every value in its own cell; rows end with CR LF and an empty cell is left blank.",
+    "expected": "'Say \"hi\", then' becomes '\"Say \"\"hi\"\", then\"'; rows [a,1] and [null,\"b\\nc\"] become 'a,1\\r\\n,\"b\\nc\"\\r\\n'.",
+    "kind": "edge",
+    "spec": [
+      "7.6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > CSV > splits pasted spreadsheet cells": {
+    "description": "Cells pasted from a spreadsheet are split into rows and columns at tabs and line breaks (either Windows or Unix endings), and empty lines are skipped.",
+    "expected": "\"2027\\t100\\r\\n\\r\\n2028\\t200\\n\" gives [[\"2027\",\"100\"],[\"2028\",\"200\"]].",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > CSV > turns pasted rows into expense lines and counts the rest": {
+    "description": "Rows pasted into an expense table become once-off expense lines with fresh identifiers; a row whose first cell is not a year (such as a header) is skipped and counted, and the extra columns fill the description, the already-in-that-year's-dollars mark and the source.",
+    "expected": "One row skipped; two lines – line-2 (2030, amount \"1000\" from \"$1,000\", Roof, nominal true, source Study) and line-3 (2031, \"500\", Gate, nominal false, source \"\") – with line-1 already taken.",
+    "kind": "happy",
+    "spec": [
+      "7.2",
+      "4.1"
+    ],
+    "oracle": "rule",
+    "notes": "Only a header row is tested as a skip; a row with a bad amount or a wrong year is not."
+  },
+  "web/src/logic.test.ts > expense frequencies > keeps a line's words and years and only the fields its new frequency uses": {
+    "description": "Changing an expense line's frequency keeps its description, source, amount and years, and keeps only the fields the new frequency uses, so a stale interval or rate never survives; a typed useful life becomes the interval, but a default interval never becomes a useful life nobody typed.",
+    "expected": "Once→monthly gives year 2030 with end_year and inflation null and no nominal; monthly with no year→every gives year 2027, interval 5, nominal false; once→every→once gives useful_life null; once with useful_life 12→every gives interval 12.",
+    "kind": "happy",
+    "spec": [
+      "4.1",
+      "4.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > expense frequencies > gives new lines an identifier no other line has": {
+    "description": "A new expense line gets an identifier that no other line has, filling the first gap.",
+    "expected": "newLineId([]) = \"line-1\"; newLineId([\"line-1\",\"line-3\"]) = \"line-2\".",
+    "kind": "happy",
+    "spec": [
+      "4.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > shared chart scale > matches the workbook's grid": {
+    "description": "The dollar scale shared by the charts snaps to the same grid as the workbook's Charts sheet, so the screens and the workbook draw the same axes.",
+    "expected": "sharedDomain(-45222, 806568)=[-200000, 1000000]; sharedDomain(0, 1040000)=[0, 1250000]; sharedDomain(0, 0)=[0, 5].",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "hand",
+    "notes": "The workbook side (charts.py) is tested in Python; this pins the TypeScript twin to the same figures. Includes the all-zero edge case."
+  },
+  "web/src/logic.test.ts > starting a scenario from another > copies its funding but not its name, adoption or facts": {
+    "description": "A new scenario started from another – even an adopted plan – copies its dues, special assessments, rounding and description, but takes a new name, is not adopted, uses the project's facts, and gets its own copy of the assessments list.",
+    "expected": "Adoption and facts are null; name \"New scenario\", description \"As voted\", rounding \"none\"; dues equal the source's; adding an assessment to the copy leaves the source with one.",
+    "kind": "happy",
+    "spec": [
+      "7.2",
+      "5.2"
+    ],
+    "oracle": "rule",
+    "notes": "Timestamps are not part of the scenario object tested, so 'not its timestamps' is not checked here."
+  },
+  "web/src/logic.test.ts > expense sets > save the expenses, the Fully Funded Balance and the base year, with blank years pinned": {
+    "description": "Saving the expenses as a set copies the expense lines, the Fully Funded Balance, the base year and their source notes, records the inflation rate, and writes the start year into any operating line whose first year was blank.",
+    "expected": "The set is named \"2026 study\"; its lines' years are [2028, 2027]; base year kept; sources only ffb and expense_base_year (not interest_rate); saved_inflation equals the facts' expense_inflation; adding to the set leaves the facts with 2 lines.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule",
+    "notes": "TypeScript twin of Python's expenses_of; CLAUDE.md requires the two to stay in step."
+  },
+  "web/src/logic.test.ts > expense sets > load in place of the expenses, keeping every other fact and years the set lacks": {
+    "description": "Loading a set replaces the expense lines, base year and the Fully Funded Balance years it has, keeps the project's Fully Funded Balance years it lacks, and leaves every other fact – the interest rate and its source note included – as it was.",
+    "expected": "Lines are [gate]; base year 2024; FFB {2027:7, 2028:8, 2040:40}; sources {interest_rate: Bank, ffb: New study}; interest rate unchanged.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > expense sets > are the same expenses whatever the set is called or the inflation it was saved with": {
+    "description": "Two sets of expenses count as the same regardless of the set's name, its saved inflation rate, the order of the lines, how an amount is written (1 or 1.00), or whether a blank field is present – but a different base year or different lines make them differ.",
+    "expected": "true for different inflation and interest rates, reversed order, \"9000\" vs \"9000.00\", and server- vs screen-shaped lines; false for base year 2024 vs 2026 and for a different line list.",
+    "kind": "edge",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule",
+    "notes": "CLAUDE.md S0.3 item (i) notes sameExpenses compares amounts through doubles; no test pins a case where that would matter (e.g. amounts differing beyond about 15 significant digits). A differing Fully Funded Balance or source note (spec 4.3 sameness) is not tested here."
+  },
+  "web/src/logic.test.ts > carrying grown dues on to a new start year > takes what they charged then, and tidies the periods and pinned years to the new start": {
+    "description": "When a grown dues path is moved to a later start year, its first-year dues become what it charged in that year, increase periods that ended before the new start are dropped, one running into it starts with it, and pinned years up to the new start are dropped; typed dues are left alone.",
+    "expected": "carriedOn(path, \"864\", 2030) gives first_value \"864\", one increase {2031–end, 0.03}, overrides {2033: 900}; a period spanning the new start gets first_year null; explicit dues are returned unchanged (same object).",
+    "kind": "happy",
+    "spec": [
+      "5",
+      "5.1"
+    ],
+    "oracle": "rule",
+    "notes": "The 864 is supplied, not computed (the screen takes it from the run's results). Twin of Python's rebase_dues."
+  },
+  "web/src/logic.test.ts > horizon changes > keep every Fully Funded Balance and add zeros for new years": {
+    "description": "Lengthening the horizon adds zero Fully Funded Balance entries for the new years (through end year + 1) and keeps every existing entry; shortening never discards one.",
+    "expected": "From {2027:1, 2032:6} to 2027–2033 the FFB holds 2027 \"1\", 2028–2031 \"0\", 2032 \"6\", 2033 and 2034 \"0\"; moving the start to 2029 keeps 2027 \"1\".",
+    "kind": "happy",
+    "spec": [
+      "4",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > horizon changes > act only on a horizon that makes sense": {
+    "description": "The horizon is reshaped only once it is 5 to 30 years long, so a half-typed end year changes nothing but the end year itself.",
+    "expected": "2027–2031 is plausible; 2027–2030 (4 years), 2027–2057 (31) and 2027–2 are not; with end year 2 the FFB is unchanged and horizonOf gives []; horizonOf for 2027–2031 lists those five years.",
+    "kind": "edge",
+    "spec": [
+      "4",
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Boundaries checked at 4, 5 and 31 years; 30 years exactly is not tested."
+  },
+  "web/src/logic.test.ts > horizon changes > carry typed dues into new years and leave grown dues alone": {
+    "description": "When the horizon changes, typed (explicit) dues are stretched to the new years with the nearest figure, while grown dues and changes made while the end year is half-typed leave the scenario untouched.",
+    "expected": "Typed 2027:500, 2028:520 on 2027–2031 fill 2029–2031 with \"520\"; moving to 2025–2029 gives 2025 and 2026 \"500\"; a grown scenario and a half-typed horizon return the same object.",
+    "kind": "happy",
+    "spec": [
+      "5",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > the shared grid's ticks > line both axes up step for step, zero with zero": {
+    "description": "The balance chart's dollar and percent axes share one grid so the gridlines line up, with zero dollars level with 0%.",
+    "expected": "For -45222 to 806568 the dollar ticks are -200000 to 1000000 in 200000 steps and the percent ticks -0.2 to 1 in 0.2 steps, percent domain [-0.2, 1]; for 0 to 1040000 the percent domain is [0, 1].",
+    "kind": "happy",
+    "spec": [
+      "7.5"
+    ],
+    "oracle": "hand"
+  },
+  "web/src/logic.test.ts > exact rounding to cents > rounds %s to %s": {
+    "description": "A worked-out figure is rounded to whole cents exactly, half away from zero, when the Dues screen copies grown dues into typed ones – including figures the server writes in exponent form.",
+    "expected": "724.4999999→\"724.5\", 724.005→\"724.01\", 724.004→\"724\", -0.005→\"-0.01\", 800→\"800\", 1E-7→\"0\", 1.2345E+3→\"1234.5\".",
+    "kind": "edge",
+    "spec": [
+      "5",
+      "6"
+    ],
+    "oracle": "hand",
+    "notes": "it.each – 7 cases. Used when switching a grown dues path to explicit."
+  },
+  "web/src/logic.test.ts > exact rounding to cents > reads exponent-form decimals the server may send": {
+    "description": "Very small or large decimals the server writes in exponent form are read correctly when converted to percentages or shifted.",
+    "expected": "toPercent(\"5E-7\")=\"0.00005\"; shift(\"2.5E+2\", 0)=\"250\".",
+    "kind": "edge",
+    "spec": [
+      "6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > reloading after a restart > waits through the old server and the gap, and reloads only for a fresh one": {
+    "description": "After Restart, the page keeps checking for the server: it waits while the old server still answers and while nothing is listening, and reloads only when a server with a new token answers.",
+    "expected": "Three fetches (old page, connection refused, new page); returns true; reload called once.",
+    "kind": "happy",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "Restart behaviour is a CLAUDE.md stack decision (Restarting); the spec mentions restart only in 14.11."
+  },
+  "web/src/logic.test.ts > reloading after a restart > gives up when no fresh server answers in time": {
+    "description": "If no fresh server answers within the time allowed after Restart, the page gives up instead of reloading.",
+    "expected": "With a zero time limit and 503 answers it returns false and never reloads.",
+    "kind": "sad",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "What the user is told on giving up is not checked here."
+  },
+  "web/src/logic.test.ts > reloading after a restart > reads the token a page carries": {
+    "description": "The page reads the per-launch security token from the page the server sends, and gets nothing from a page without one.",
+    "expected": "tokenIn of a page with content=\"abc\" gives \"abc\"; of \"<html></html>\" gives \"\".",
+    "kind": "happy",
+    "spec": [
+      "14.11"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > an every-few-years line's repeats > fall every interval after the first, to the scenario's end or the line's last year": {
+    "description": "An every-few-years line's later occurrences, shown read-only beneath it, fall every interval after its first year, stop at the projection's end or the line's last year, never appear before the start, and a once line has none.",
+    "expected": "Interval 5 from 2027 → [2032, 2037]; last year 2034 → [2032]; first year 2016 or 2026 → [2031, 2036]; a once line → [].",
+    "kind": "happy",
+    "spec": [
+      "4.1"
+    ],
+    "oracle": "rule",
+    "notes": "repeatsOf is a figure the screens work out themselves, so it falls under the math-auditor (CLAUDE.md)."
+  },
+  "web/src/logic.test.ts > an every-few-years line's repeats > cost that year's dollars – grown from the base year, or from the line's first year when already inflated": {
+    "description": "Each repeat's cost is in that year's dollars: grown from the base year at reserve inflation, or – when the line is already in its first year's dollars – grown from its first year; a base year later than the occurrence deflates it.",
+    "expected": "1000 × 1.03^6 ≈ 1194.0523 for 2032; nominal: 1000 × 1.03^5 ≈ 1159.2741; base year 2034: 1000 × 1.03^-2 ≈ 942.5959 (each to 3 decimals).",
+    "kind": "happy",
+    "spec": [
+      "4.1",
+      "6"
+    ],
+    "oracle": "hand",
+    "notes": "Figures worked by hand in the test's comments; compared with toBeCloseTo, since the screen uses floating point for this display."
+  },
+  "web/src/logic.test.ts > adding a yearly increase > starts after the last one's to year and never changes the rows already there": {
+    "description": "Adding a yearly dues increase on the Dues screen starts the new period the year after the last one ends, at the same rate, and never changes the existing rows; when the last runs to the end, the new one starts blank so the overlap is shown for the user to settle.",
+    "expected": "From [{2027–2035, 5%}] it adds {2036–end, 5%}; from [{whole horizon, 3%}] it adds another {blank, blank, 3%}.",
+    "kind": "happy",
+    "spec": [
+      "5.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > a page opened before a restart > fetches the server's new key and sends its request again": {
+    "description": "A page left open across a restart holds the old security token; when the server refuses a request with the exact \"did not come from HOAForecaster\" message, the page fetches the new token and sends the request again once, so no edit is lost.",
+    "expected": "The request succeeds with {projects: [], unreadable: []}; tokens sent are [\"old-key\", \"new-key\"]; the next request uses \"new-key\".",
+    "kind": "sad",
+    "spec": [
+      "14.11",
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "A failure handled. CLAUDE.md (Server) defines this retry."
+  },
+  "web/src/logic.test.ts > a page opened before a restart > resends a request refused at the same moment as another, with the key the other fetched": {
+    "description": "Two requests refused at nearly the same moment after a restart both succeed – the second is resent with the token the first already fetched.",
+    "expected": "The second request resolves with {projects: [], unreadable: []}.",
+    "kind": "edge",
+    "spec": [
+      "14.11",
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "A timing (race) case."
+  },
+  "web/src/logic.test.ts > a page opened before a restart > does not ask again for another refusal": {
+    "description": "A refusal for any other reason – such as a disallowed Host header – is not retried with a fresh token; the error is passed to the user after one attempt.",
+    "expected": "listProjects rejects with \"the Host header is not allowed\" and fetch is called once.",
+    "kind": "security",
+    "spec": [
+      "14.11"
+    ],
+    "oracle": "rule",
+    "notes": "Guards against the token-refresh path turning other refusals (DNS-rebinding Host check) into retries."
+  },
+  "web/src/logic.test.ts > moving a scenario in the project's order > swaps it past a neighbour either way": {
+    "description": "Moving a scenario up or down in the project's order swaps it with its neighbour, whichever direction is used.",
+    "expected": "Moving B after C, or C before B, gives A, C, B, D.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > moving a scenario in the project's order > moves it past scenarios a screen does not show": {
+    "description": "On Compare, where some scenarios may be hidden, moving a scenario past the neighbour shown also moves it past the scenarios in between that are not shown.",
+    "expected": "Moving A after C gives B, C, A, D; moving D before B gives A, D, B, C.",
+    "kind": "happy",
+    "spec": [
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > moving a scenario in the project's order > changes nothing more when the same move is made again before it is saved": {
+    "description": "Repeating the same move before the first is saved (for example a double click) changes nothing more.",
+    "expected": "Moving B before A twice gives the same order as moving it once.",
+    "kind": "edge",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > moving a scenario in the project's order > leaves the order alone for a name it does not have": {
+    "description": "A move naming a scenario that is not in the list leaves the order untouched.",
+    "expected": "moveScenario with neighbour \"Z\" returns the same list object.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/logic.test.ts > expense set names > cut a long name to fit and number it to stay unique, as the upgrade does": {
+    "description": "A suggested expense set name is cut to the 100-character limit and numbered \" (2)\", \" (3)\" to stay unique, the same way the project upgrade names sets.",
+    "expected": "Three 200-character names come back 100 characters each, the second ending \" (2)\" and the third \" (3)\", all different; \"Study\" with \"Study\" taken gives \"Study (2)\".",
+    "kind": "edge",
+    "spec": [
+      "4.3",
+      "8.2"
+    ],
+    "oracle": "rule",
+    "notes": "Twin of the upgrade's _unique in Python."
+  },
+  "web/src/logic.test.ts > expense set names > say what is wrong with a name, or nothing": {
+    "description": "Naming an expense set explains what is wrong – a blank name, a name over 100 characters, or one already used (ignoring surrounding spaces) – and accepts a set renamed to its own name or a name of exactly 100 characters.",
+    "expected": "\"A set needs a name.\"; \"A set's name may be at most 100 characters.\"; \"There is already a set called “Study”.\"; null for renaming Study to itself and for 100 characters.",
+    "kind": "sad",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule",
+    "notes": "Includes the 100/101 boundary. Case differences (\"study\" vs \"Study\") are not tested."
+  }
+}

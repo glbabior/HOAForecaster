@@ -1,0 +1,1218 @@
+{
+  "tests/store/test_store.py::test_a_created_project_reads_back_with_its_history": {
+    "description": "A new project is stored, then read back from the data folder, and comes back exactly as it went in, with its creation time and a time record for each scenario.",
+    "expected": "The project read back equals the demo; revision is 1; created and modified are both the first clock reading; there is a time entry for every demo scenario.",
+    "kind": "happy",
+    "spec": ["8.2", "3"],
+    "oracle": "rule",
+    "notes": "Uses a fake clock that ticks one minute per reading, so time changes are visible."
+  },
+  "tests/store/test_store.py::test_the_file_is_readable_json_with_decimal_strings": {
+    "description": "The project file on disk is plain, human-readable JSON in today's format, with money written as exact decimal text and the scenarios relying on the project's own facts.",
+    "expected": "schema_version is 4; no old 'baseline' or 'baseline_times' keys; the starting balance is a string; the first scenario's facts are null.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_saving_stamps_only_what_changed": {
+    "description": "Saving a project with one scenario edited and one added updates the times of only those scenarios; an untouched scenario keeps its old times.",
+    "expected": "Revision 2; the project keeps its created time and takes the save time as modified; the edited scenario's modified is the save time; the untouched one is unchanged; the new scenario 'New' has created = modified = the save time.",
+    "kind": "happy",
+    "spec": ["3", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_change_to_one_scenario_stamps_only_that_scenario": {
+    "description": "Changing one scenario's description marks only that scenario as modified.",
+    "expected": "The edited scenario's modified time equals the project's new modified time; every other scenario's times are exactly as before.",
+    "kind": "happy",
+    "spec": ["3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_change_to_the_projects_facts_stamps_no_scenario": {
+    "description": "Changing a fact shared by the whole project (the number of units) updates the project's time but no scenario's, since scenarios hold only their funding.",
+    "expected": "The project's modified time changes; every scenario's times are unchanged.",
+    "kind": "happy",
+    "spec": ["3", "4"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_expense_sets_keep_their_times_like_scenarios": {
+    "description": "Saved expense sets carry created and modified times; renaming a set keeps its history and editing one marks it modified, leaving the others alone.",
+    "expected": "set_times has an entry per demo set; the renamed set keeps its original created time; the edited set's modified is the save time; the other sets' times are unchanged.",
+    "kind": "happy",
+    "spec": ["4.3", "3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_renamed_scenario_keeps_its_history": {
+    "description": "Renaming a scenario (and editing it in the same save) is treated as the same scenario, so it keeps its creation time; renaming it back also keeps it.",
+    "expected": "The old name disappears from the time records; 'Renamed' has the original created time and the save time as modified; after renaming back, the original created time is still there.",
+    "kind": "happy",
+    "spec": ["3", "7.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_two_renames_in_one_save_start_new_histories": {
+    "description": "When two scenarios are renamed in one save, the store cannot tell which became which, so both are treated as new scenarios.",
+    "expected": "Both 'One' and 'Two' have a created time equal to the save time.",
+    "kind": "edge",
+    "spec": ["3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_save_from_a_stale_copy_is_refused": {
+    "description": "A save based on an out-of-date copy of the project (another save got there first) is refused rather than overwriting the newer one.",
+    "expected": "The second save from revision 1 raises Conflict with a message containing 'saved elsewhere'.",
+    "kind": "sad",
+    "spec": ["7.2", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_simultaneous_saves_from_one_revision_let_exactly_one_through": {
+    "description": "Six saves started at the same moment from the same revision – like six browser tabs – result in exactly one being stored and the rest refused.",
+    "expected": "Outcomes are exactly one 'saved' and five 'conflict'; the stored revision is 2.",
+    "kind": "edge",
+    "spec": ["7.2", "8.2"],
+    "oracle": "rule",
+    "notes": "Uses real threads; the result does not depend on timing because saves are serialised by the store's lock."
+  },
+  "tests/store/test_store.py::test_a_failed_write_leaves_the_project_as_it_was": {
+    "description": "If the disk refuses the final step of writing (simulated 'disk full'), the save and the delete both fail with plain messages and the stored project is untouched.",
+    "expected": "Save raises StoreError matching 'busy or full'; delete raises StoreError matching 'could not be deleted'; the project still reads back as the demo; no '.tmp-*' files are left.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "The failure is simulated by replacing os.replace."
+  },
+  "tests/store/test_store.py::test_an_interrupted_write_cleans_up_and_passes_the_interruption_on": {
+    "description": "If a save is interrupted (Ctrl+C) at the moment of writing, the half-written temporary file is removed and the interruption is not swallowed.",
+    "expected": "KeyboardInterrupt propagates out of save; no '.tmp-*' files remain.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_listing_is_newest_first_and_reports_what_it_cannot_read": {
+    "description": "The project list shows the most recently saved project first, with its name and scenario count, and names the files in the folder it could not read instead of failing.",
+    "expected": "An empty store lists ([], []); after saving A, the order is A then B; A is named 'A2' with the demo's scenario count; unreadable lists '0123456789ab.json' (broken JSON) and 'notes.json' (not a project file name).",
+    "kind": "happy",
+    "spec": ["7.1", "8.2"],
+    "oracle": "rule",
+    "notes": "Also covers a damaged file and a stray file in the projects folder."
+  },
+  "tests/store/test_store.py::test_an_oversized_project_file_is_neither_listed_nor_opened": {
+    "description": "A project file larger than the store's size limit is reported as unreadable in the list and refused when opened.",
+    "expected": "list_projects returns no projects and the file name as unreadable; get raises BadProjectFile matching 'damaged'.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "The 5 MB limit is lowered to 100 bytes for the test; the exact 5 MB boundary is not exercised."
+  },
+  "tests/store/test_store.py::test_a_project_file_copied_in_by_hand_is_listed": {
+    "description": "A project file someone copied into the data folder by hand, with a valid id as its name and no scenarios list, still shows in the project list.",
+    "expected": "One summary with the demo's name and 0 scenarios; its modified time comes from the file's own time (starts with a 4-digit year).",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_ids_that_are_not_ours_never_reach_the_file_system": {
+    "description": "Project ids that the server would never make – a path climbing out of the folder, upper case, too short, not hex, empty – are treated as not found before any file is touched.",
+    "expected": "Both get and delete raise NotFound for each id. Varies: '../../etc', 'ABCDEF123456', '0123456789a', 'xxxxxxxxxxxx', ''.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Checks the outcome (NotFound), not directly that no file system call was made."
+  },
+  "tests/store/test_store.py::test_a_missing_project": {
+    "description": "Opening or deleting a well-formed id that has no project file is reported as not found.",
+    "expected": "get and delete of '0123456789ab' both raise NotFound.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_damaged_saved_file_gets_a_plain_message": {
+    "description": "A stored project file that has been damaged is refused with a plain-language message instead of a crash.",
+    "expected": "get raises BadProjectFile. Varies: broken JSON and a 100,000-deep nested array give 'the file is damaged'; a file with a scenario but no facts gives \"the project is missing 'facts'\".",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "The deeply nested case also guards against a recursion crash."
+  },
+  "tests/store/test_store.py::test_a_damaged_revision_gets_a_plain_message": {
+    "description": "A stored file whose revision number is not a positive whole number is refused with a plain message.",
+    "expected": "get raises BadProjectFile matching 'revision is damaged'. Varies: revision 'x', 0, true.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_damaged_timestamps_are_replaced_not_fatal": {
+    "description": "A stored file with nonsense timestamps still opens; the bad times are replaced with fresh ones and the project itself is unaffected.",
+    "expected": "The project equals the demo; the project's created time and the 'Dues only' modified time are replaced by real timestamps (start with a 4-digit year).",
+    "kind": "sad",
+    "spec": ["3", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_byte_order_mark_is_accepted": {
+    "description": "A project file starting with the invisible byte-order mark that Notepad adds is accepted, both when imported and when stored on disk.",
+    "expected": "The import succeeds and the stored file with a BOM added reads back equal to the demo.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_delete_moves_to_trash": {
+    "description": "Deleting a project moves its file to the trash folder rather than erasing it, and the project can no longer be opened.",
+    "expected": "trash/<id>.json exists; get raises NotFound.",
+    "kind": "happy",
+    "spec": ["7.1", "8.2"],
+    "oracle": "rule",
+    "notes": "Restoring from the trash is not built, so not tested."
+  },
+  "tests/store/test_store.py::test_export_then_import_keeps_the_history_but_not_the_identity": {
+    "description": "Exporting a project and importing the file again gives a new, separate project with the same content and the same time history, but its own id and a fresh revision.",
+    "expected": "The export has no 'id' or 'revision'; the import has a different id and revision 1; its project, project times and scenario times equal the original's.",
+    "kind": "happy",
+    "spec": ["8.2", "3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_bad_project_files_are_refused_in_plain_language": {
+    "description": "Files offered for import that are not usable project files are refused with a plain-language reason.",
+    "expected": "parse_project_file raises BadProjectFile. Varies: UTF-16 bytes, broken JSON, a 200,000-deep nested array and NaN give 'not a readable project file'; a JSON list gives 'not a project file'; a project without facts gives \"the project is missing 'facts'\"; a schema 2 file without a baseline gives \"missing 'baseline'\".",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Some cases (deep nesting, NaN) are hostile-file checks as well."
+  },
+  "tests/store/test_store.py::test_oversized_project_files_are_refused": {
+    "description": "A project file over the size limit is refused before it is read, with a message naming the 5 MB limit.",
+    "expected": "parse_project_file raises BadProjectFile matching 'larger than 5 MB'.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "The limit is lowered to 10 bytes for the test; the real 5 MB boundary is not exercised."
+  },
+  "tests/store/test_store.py::test_first_run_seeds_the_demo_and_a_deleted_demo_stays_deleted": {
+    "description": "On first run the demo project is copied into the data folder; if the user deletes it, it is not copied in again on later runs. A missing demo file is ignored.",
+    "expected": "Seeding from a missing file returns None; seeding a fresh folder returns the demo project; after deleting it, seeding again returns None.",
+    "kind": "happy",
+    "spec": ["8.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_default_data_folder_per_platform": {
+    "description": "Without HOA_DATA_DIR, the data folder is the usual per-user application data folder for each operating system.",
+    "expected": "Varies by platform: Windows ends 'Roaming/HOAForecaster' (from APPDATA); macOS 'Library/Application Support/HOAForecaster'; Linux '.data/HOAForecaster' (from XDG_DATA_HOME).",
+    "kind": "happy",
+    "spec": ["8.1", "10.1"],
+    "oracle": "rule",
+    "notes": "Platform is simulated by patching sys.platform; the fallbacks when APPDATA or XDG_DATA_HOME are unset are not tested."
+  },
+  "tests/store/test_store.py::test_hoa_data_dir_overrides_the_default_as_an_absolute_path": {
+    "description": "Setting HOA_DATA_DIR chooses the data folder, and a relative path is turned into an absolute one.",
+    "expected": "default_root() equals Path('some', 'folder').resolve().",
+    "kind": "happy",
+    "spec": ["8.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_adopting_makes_the_plan_read_only_with_its_inputs_as_they_were": {
+    "description": "Adopting a scenario records the date, note and adoption order, freezes a copy of the project's facts and where its expenses came from, changes nothing else about the scenario, and later changes to the project's facts leave the plan's copy alone.",
+    "expected": "Adoption is (2026-11-03, 'Vote', sequence 2); the plan's facts equal the demo's facts; expenses_from and expenses_edited match the project's; with adoption and facts removed it equals the original scenario; its run summary equals the original's; after the project's units change to 99, the plan's facts are still the demo's.",
+    "kind": "happy",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": "The run summary is compared engine run against engine run, so it checks that adopting changes no figure, not the figures themselves."
+  },
+  "tests/store/test_store.py::test_a_save_cannot_change_an_adopted_plan": {
+    "description": "An ordinary save that would delete, rename, edit or un-adopt an adopted plan is refused; only the Adopt and Un-adopt actions change adoptions.",
+    "expected": "save raises ReadOnly matching 'Dues only is an adopted plan'. Varies: plan deleted, renamed, description changed, adoption cleared.",
+    "kind": "sad",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_reordering_scenarios_changes_none_of_them_and_can_move_an_adopted_plan": {
+    "description": "Reversing the order of the scenarios, including an adopted plan, is allowed and does not count as a change to any scenario.",
+    "expected": "The saved order is reversed; every scenario's times are unchanged.",
+    "kind": "happy",
+    "spec": ["7.1", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_save_cannot_adopt_a_scenario": {
+    "description": "A save that slips an adoption record onto an ordinary scenario is refused; adopting is done only through Adopt.",
+    "expected": "save raises ReadOnly matching 'adopted with Adopt'.",
+    "kind": "sad",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_the_latest_adoption_is_current_and_un_adopting_restores_the_one_before": {
+    "description": "The most recently adopted plan is the current one even if it was given an earlier date; un-adopting it makes the previous plan current again.",
+    "expected": "After adopting 'Steady increase' dated 2020-01-01, it is current; after un-adopting, its adoption is None and 'Dues only' is current.",
+    "kind": "happy",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_adoption_refuses_what_it_cannot_adopt": {
+    "description": "Adopting is refused for a plan already adopted, for a scenario that does not exist, and while the project's facts have problems.",
+    "expected": "Re-adopting 'Dues only' raises ReadOnly 'already an adopted plan'; 'Nobody' raises NotFound 'no scenario of that name'; with an empty Fully Funded Balance, adopting raises Unusable 'has problems'.",
+    "kind": "sad",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_un_adopting_needs_an_adopted_plan": {
+    "description": "Un-adopting a project that has no adopted plan is refused.",
+    "expected": "unadopt raises NotFound matching 'no adopted plan'.",
+    "kind": "sad",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_a_project_too_large_to_open_again_is_never_written": {
+    "description": "A save that would make the project file bigger than the store can read back (6 MB of notes) is refused, and the stored project is left intact.",
+    "expected": "save raises BadProjectFile matching 'larger than 5 MB'; the project still reads back as the demo.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_adoption_stops_at_the_most_adoptions_a_project_can_hold": {
+    "description": "Adopting is refused once a project holds the most adopted plans allowed.",
+    "expected": "With the limit set to 1 (the demo already has one), adopt raises Unusable matching 'as many adopted plans as it can hold'.",
+    "kind": "edge",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": "The limit is lowered by monkeypatch; the real limit is not exercised."
+  },
+  "tests/store/test_store.py::test_un_adopting_drops_the_frozen_facts_and_carries_the_dues_on": {
+    "description": "After the project's years move on two years, un-adopting a plan drops its frozen facts and starts its dues at what the plan was charging in the project's new first year.",
+    "expected": "The un-adopted scenario has facts None and adoption None; its first-year dues equal the dues the plan charged in the new start year (start + 2).",
+    "kind": "happy",
+    "spec": ["5.2", "5"],
+    "oracle": "engine",
+    "notes": "The expected dues come from the engine's resolve_dues on the plan."
+  },
+  "tests/store/test_store.py::test_an_older_file_is_upgraded_once_keeping_the_original_and_what_changed": {
+    "description": "A project saved by an older version (schema 3) is brought up to date the first time it opens: the original is kept as a backup, notes explain what changed, the notes stay until dismissed, and deleting the project moves the backup to the trash.",
+    "expected": "Revision stays 7; notes are about 'Insurance shock' and 'Worked-out Fully Funded Balance'; the file is now schema 4; backups/<id>.json equals the original bytes; notes persist on reopening; dismissing gives no notes and revision 8; after delete the backup is gone and trash/<id>.before-upgrade.json holds the original bytes.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Uses tests/engine/fixtures/demo_schema3.json (the demo as v1.9 saved it)."
+  },
+  "tests/store/test_store.py::test_a_backup_is_never_overwritten_and_damaged_notes_are_none": {
+    "description": "An existing backup is never overwritten by an upgrade, and upgrade notes in a damaged form are treated as no notes.",
+    "expected": "The pre-existing backup still reads 'the first backup'; for notes that are not a list, hold a 3,000-character note, hold a number, or number 201, the project opens with no notes.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_an_imported_older_project_file_says_what_its_upgrade_changed": {
+    "description": "Importing a schema 3 project file upgrades it and gives the upgrade notes; exporting it afterwards gives a schema 4 file without those notes but with each expense set's times.",
+    "expected": "Two upgrade notes; the export has schema_version 4, no 'upgrade_notes', and set_times for every expense set.",
+    "kind": "happy",
+    "spec": ["8.2", "4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_an_upgrade_never_writes_over_a_save_made_since_it_read_the_file": {
+    "description": "If one request reads an old file, and meanwhile another upgrades and saves it, the first request's late upgrade does not overwrite the newer save.",
+    "expected": "The late upgrade returns the project with its notes field 'Saved meanwhile' (the newer save's); the stored revision is still the newer save's.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Calls the private _upgraded method directly to stage the race."
+  },
+  "tests/store/test_store.py::test_an_upgrade_too_large_to_save_still_opens_without_working_out_its_report": {
+    "description": "An old project whose upgraded form would be too large to save still opens (unsaved), without doing the costly work of the upgrade report, and a save that is still too large is refused.",
+    "expected": "Opened twice, the project has facts and no notes; the report is never worked out; the file and backup are both byte-for-byte the original; a save with notes 'Still large' raises BadProjectFile 'too large to save' and still works out no report.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Size is simulated by padding the serialiser's output."
+  },
+  "tests/store/test_store.py::test_an_upgrade_too_large_to_save_says_what_it_changed_once_made_small_enough": {
+    "description": "Once an over-large upgraded project is edited down to a size that fits, the save stores it in today's format and produces its upgrade notes then.",
+    "expected": "The save's notes are about 'Insurance shock' and 'Worked-out Fully Funded Balance'; the file is schema 4; reopening shows the same notes.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Size simulated as above."
+  },
+  "tests/store/test_store.py::test_an_older_files_own_notes_are_never_shown_as_its_report": {
+    "description": "An old-format file that already carries its own 'upgrade notes' cannot plant them: only notes the upgrade itself works out are shown.",
+    "expected": "'Nothing changed' is not among the notes on opening; for a copy too large to save, the notes are empty.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_an_upgrade_report_that_fails_never_stops_the_project_opening_or_saving": {
+    "description": "If working out what an upgrade changed fails, the project still opens and saves in today's format, with one sentence saying the report could not be made.",
+    "expected": "Notes are exactly (REPORT_FAILED,); the file is schema 4. Varies: report worked out on opening (fits), or at the first save that fits (too large at first).",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "The failure is simulated with an ArithmeticError."
+  },
+  "tests/store/test_store.py::test_working_out_an_upgrade_report_never_holds_up_another_save": {
+    "description": "While the store works out one old project's upgrade report, a save of another project goes through without waiting.",
+    "expected": "The other project's save completes within 5 seconds while the report is in progress; the upgraded project gets 2 notes.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Timing-dependent: uses a thread and a 5-second wait; a deadlock would show as a failed wait."
+  },
+  "tests/store/test_store.py::test_a_project_deleted_while_its_upgrade_report_is_worked_out_is_not_found": {
+    "description": "If a project is deleted while its upgrade report is being worked out, opening it reports not found rather than bringing it back.",
+    "expected": "get raises NotFound.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/store/test_store.py::test_an_upgrade_its_notes_make_too_large_is_saved_without_them": {
+    "description": "If the upgrade notes alone would push the file over the size limit, the upgraded project is saved without them; they are shown that once and never worked out again.",
+    "expected": "On opening the project has facts and 2 notes; the file is schema 4; reopening shows no notes; the report was worked out exactly once.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Size simulated by padding."
+  },
+  "tests/store/test_store.py::test_a_save_its_upgrade_notes_would_make_too_large_is_made_without_them": {
+    "description": "The first save of an over-large upgraded project is made without the notes if the notes would make it too large.",
+    "expected": "Saved with no notes and notes text 'Smaller now'; the file is schema 4.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Size simulated by padding."
+  },
+  "tests/store/test_store.py::test_a_project_is_deleted_even_when_its_backup_cannot_be_moved": {
+    "description": "Deleting an upgraded project still works if its backup file cannot be moved to the trash (for example, it is open elsewhere).",
+    "expected": "delete succeeds; get raises NotFound; the backup is left in backups/.",
+    "kind": "sad",
+    "spec": ["8.2", "7.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_telemetry_cannot_be_turned_on_from_the_environment": {
+    "description": "Environment settings that would make the web framework set up telemetry (sending request data elsewhere) have no effect on the app; a plain FastAPI app is run alongside to show that the settings would otherwise work.",
+    "expected": "Varies: plain FastAPI answers 404, logs 'telemetry configuration failed' and has auto_configure and operation_spans on; this app answers 200, logs no such warning and has both off.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "The plain FastAPI case is a control."
+  },
+  "tests/app/test_api.py::test_every_telemetry_switch_fastapi_has_is_off": {
+    "description": "Every on/off telemetry switch the installed FastAPI version offers is off in the app, read from FastAPI itself so a new switch in a later version is caught.",
+    "expected": "'tracing' is among the switches; every switch is False.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Designed to fail on a FastAPI upgrade that adds an on-by-default switch."
+  },
+  "tests/app/test_api.py::test_opentelemetry_settings_in_the_environment_never_stop_the_app_starting": {
+    "description": "OpenTelemetry settings in the environment, including one naming a component that is not installed, neither stop the app from starting nor survive its start; the clearing helper removes every OTEL_ setting in any case.",
+    "expected": "A fresh isolated Python importing hoa_app.api exits 0 with no OTEL_ variables left; clear_telemetry_settings leaves only {'PATH': 'here'}.",
+    "kind": "security",
+    "spec": ["14.11", "10.1"],
+    "oracle": "rule",
+    "notes": "Starts a subprocess (python -I), 60-second timeout."
+  },
+  "tests/app/test_api.py::test_requests_leave_no_telemetry_even_where_it_is_set_up": {
+    "description": "Even when tracing, metrics and logging are set up from outside, a request to the app asks for none of them and does not read trace headers; a plain FastAPI app is the control.",
+    "expected": "Varies: plain FastAPI answers 404 and asks for traces, metrics, logs and trace headers; this app answers 200 and asks for nothing.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Motivated by CVE-2026-126360 in the trace-header parser."
+  },
+  "tests/app/test_api.py::test_api_calls_without_the_launch_token_are_refused": {
+    "description": "API calls without the secret token the app gives its own page, or with a wrong one, are refused, so other web pages cannot use the API.",
+    "expected": "Empty or 'guess' token gives 403 with a message containing 'did not come from HOAForecaster'.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_requests_for_other_host_names_are_refused": {
+    "description": "Requests addressed to any host name other than this computer's are refused even with the right token, defeating DNS-rebinding attacks.",
+    "expected": "A request with Host evil.example gives 400.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_api_responses_are_not_cached_or_sniffed": {
+    "description": "API answers tell the browser not to store them and not to guess their content type.",
+    "expected": "Cache-Control is 'no-store'; X-Content-Type-Options is 'nosniff'.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_oversized_bodies_are_refused_before_they_are_read": {
+    "description": "A request whose declared size is over the limit, or whose declared size is not a number, is refused before its body is read.",
+    "expected": "Both give 413.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "The limit is set to 100 bytes; the real 21 MB cap is not exercised."
+  },
+  "tests/app/test_api.py::test_json_endpoints_need_json": {
+    "description": "Endpoints that take JSON refuse other content types, malformed JSON, JSON that is not an object, and JSON over the size limit.",
+    "expected": "text/plain gives 415; '{oops' gives 400; a JSON list gives 400; with the JSON limit set to 10 bytes, a larger body gives 413.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Requiring application/json is also a cross-site request defence. The JSON limit is lowered; the real 5 MB is not exercised."
+  },
+  "tests/app/test_api.py::test_no_route_reads_a_form_so_a_form_upload_is_refused_plainly": {
+    "description": "No API route reads an HTML form (so no form parser is installed), and a workbook sent as a form upload is refused with a plain message.",
+    "expected": "Every route has no form body field; a multipart upload to /api/import/workbook gives 422 with 'not an Excel workbook'.",
+    "kind": "security",
+    "spec": ["7.6", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_unexpected_failures_return_a_plain_message_not_a_traceback": {
+    "description": "When something inside the server fails unexpectedly, the answer is a plain error, never the internal details.",
+    "expected": "500, and the response text does not contain 'secret'.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Checks that internals do not leak; does not check the exact message wording."
+  },
+  "tests/app/test_api.py::test_project_lifecycle": {
+    "description": "A project can be listed, opened, saved, refused when saved from a stale copy, and deleted through the API.",
+    "expected": "The list holds the demo's id; get gives revision 1 and the demo's name; a save gives 200 and revision 2; a stale save gives 409 'saved elsewhere'; delete gives 204; get afterwards gives 404.",
+    "kind": "happy",
+    "spec": ["7.1", "7.2", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_bad_projects_are_refused": {
+    "description": "Creating a project from a request with no name, no project, or a project missing its facts is refused with a plain message.",
+    "expected": "422. Varies: {} gives 'a new project needs a name'; project null gives 'the project is missing'; no facts gives \"missing 'facts'\".",
+    "kind": "sad",
+    "spec": ["7.1", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_save_must_name_its_revision": {
+    "description": "A save must say which revision it started from, as a whole number.",
+    "expected": "base_revision null, '1' or true gives 422 with 'which revision'.",
+    "kind": "sad",
+    "spec": ["7.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_ids_that_are_not_ours_are_not_found": {
+    "description": "A project address with an encoded path climbing out of the folder, or an unknown id, is answered as not found.",
+    "expected": "Both give 404.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_project_results_cover_every_scenario": {
+    "description": "The results address gives every scenario's results, with money as exact decimal text and each year's expense lines described.",
+    "expected": "Only key 'scenarios', one per demo scenario; 'Dues only' has 1 year below the cushion; ending_balance is a string; each expense line has description, amount, nominal and source.",
+    "kind": "happy",
+    "spec": ["6", "7.3"],
+    "oracle": "spreadsheet",
+    "notes": "The one figure (1 year below the cushion) matches the LibreOffice-recalculated demo/fixtures/expected.json; the rest are shape checks."
+  },
+  "tests/app/test_api.py::test_results_report_each_scenario_s_problems_instead_of_failing": {
+    "description": "A scenario with problems is reported with its problems while the others still get results; a problem in the project's shared facts affects every scenario except adopted plans, which use their own frozen facts.",
+    "expected": "Dues pinned in 2099 give a problem mentioning 'outside'; a scenario with no increases gives problems; the third scenario has a result; with units 0 only the adopted plans have results.",
+    "kind": "sad",
+    "spec": ["6", "7.2", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_live_run_for_the_editors": {
+    "description": "The live-run address used while editing works out a scenario on the facts sent with it, and refuses unusable requests with problems or plain messages.",
+    "expected": "A run gives one year per year of the horizon; units 0 gives 422 with 'at least one unit'; no facts gives 422 'no facts to run on'; facts {'units': 1} gives 422 'missing'; an empty scenario and an empty body give 422.",
+    "kind": "happy",
+    "spec": ["7.2", "6"],
+    "oracle": "rule",
+    "notes": "Most assertions are refusals."
+  },
+  "tests/app/test_api.py::test_live_results_for_every_scenario_as_the_projects_facts_are_edited": {
+    "description": "The facts screens' live address works out every scenario on the facts as typed; a higher interest rate changes every scenario except an adopted plan.",
+    "expected": "One result per demo scenario; with interest at 5%, results differ from the original exactly for the scenarios that are not adopted; an empty body gives 422.",
+    "kind": "happy",
+    "spec": ["7.1", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_removed_addresses_are_gone": {
+    "description": "Addresses from older versions (baseline impact and drafts) no longer exist.",
+    "expected": "Each gives 404 or 405.",
+    "kind": "sad",
+    "spec": ["7.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_project_file_export_and_import": {
+    "description": "A project exported as a file downloads under the project's name and imports back identical; a damaged file is refused.",
+    "expected": "Export 200 with filename 'Maple Row Condominiums (fictional demo).json'; import 201 with a project equal to the demo; '{nope' gives 422 'not a readable project file'.",
+    "kind": "happy",
+    "spec": ["8.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_workbook_export_carries_the_chosen_scenarios_and_a_shared_scale": {
+    "description": "The Excel export holds the scenarios chosen, in order, notes that the charts share one dollar scale, holds every scenario when none is chosen, and refuses an unknown scenario.",
+    "expected": "Two chosen scenarios are the last two sheets 'Dues only', 'Steady increase'; Charts!A2 mentions 'the same dollar scale'; all scenarios give 5 + number of scenarios sheets; 'Nope' gives 422 'no scenario named'.",
+    "kind": "happy",
+    "spec": ["7.6", "7.5"],
+    "oracle": "rule",
+    "notes": "The code comment lists four fixed sheets but the count asserted is five (Method, Project, Expenses, Compare, Charts)."
+  },
+  "tests/app/test_api.py::test_workbook_export_refuses_a_chosen_scenario_with_problems": {
+    "description": "Exporting a scenario that has problems is refused with a message naming it and its problem; exporting a sound scenario from the same project works.",
+    "expected": "Each faulty scenario gives 422 naming it with 'outside' or 'increase'; exporting all gives 422; the third, sound scenario gives 200.",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_workbook_import": {
+    "description": "An exported Excel workbook imports back as the same project, except that a workbook holds no saved expense sets; a file that is not a workbook is refused.",
+    "expected": "201; the project equals the demo with no expense sets, expenses from no set, and adopted plans' expenses_from cleared; 'not a zip' gives 422 'not an Excel workbook'.",
+    "kind": "happy",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Values compared as numbers, not text."
+  },
+  "tests/app/test_api.py::test_download_names_survive_any_project_name": {
+    "description": "A project name with quotes, line breaks, slashes and accents cannot break or inject into the download header, and a name with nothing usable falls back to 'project'.",
+    "expected": "No CR or LF in the header; it has filename=\"EvilName..\" and a UTF-8 filename*; '???' gives 'attachment; filename=\"project.json\"'.",
+    "kind": "security",
+    "spec": ["7.6", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_dollar_axis_is_none_without_scenarios": {
+    "description": "With no scenarios chosen there is no shared dollar scale for the charts.",
+    "expected": "dollar_axis returns None.",
+    "kind": "edge",
+    "spec": ["7.5"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_the_demos_shared_scale_as_workbook_md_gives_it": {
+    "description": "The demo's shared chart scale runs from its lowest balance to its largest Fully Funded Balance and snaps to the grid the workbook documentation gives.",
+    "expected": "Low rounds to -55,200.87, high is 1,140,000; the grid runs -250,000 to 1,250,000 in 250,000 steps, percent from -20%.",
+    "kind": "happy",
+    "spec": ["7.5"],
+    "oracle": "spreadsheet",
+    "notes": "The low matches the lowest balance in the LibreOffice-recalculated expected.json; the high is the demo's typed figure; the grid figures are as docs/workbook.md states them."
+  },
+  "tests/app/test_api.py::test_dollar_axis_reaches_every_dollar_line_the_balance_chart_draws": {
+    "description": "With a Fully Funded Balance ten times the demo's (so it is the tallest line), the shared scale still covers every dollar line the charts draw, and its top is the tallest of them.",
+    "expected": "Expenses, owner totals, ending balances, next-year Fully Funded Balance and target balance all lie within [low, high]; high equals the largest of them.",
+    "kind": "edge",
+    "spec": ["7.5"],
+    "oracle": "engine",
+    "notes": "The lines are taken from the engine's run of the same project."
+  },
+  "tests/app/test_api.py::test_the_page_carries_the_token_and_a_strict_policy": {
+    "description": "The app's page, at any screen address, carries the launch token for its own API calls and a strict Content-Security-Policy.",
+    "expected": "'/', '/projects/abc' and '/compare' give 200 with the token filled in, no placeholder left, and a CSP containing \"default-src 'self'\".",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_static_files_are_served_but_nothing_outside_the_build": {
+    "description": "The front end's built files are served, but an encoded path out of the build folder reveals nothing, and an unknown API address is not found.",
+    "expected": "/assets/app.js gives its content; the escape path's text holds neither the placeholder nor the script; /api/nothing-here gives 404.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_without_a_build_only_the_api_is_served": {
+    "description": "When the front end has not been built, the server serves only the API.",
+    "expected": "'/' gives 404.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_no_request_reaches_the_file_system": {
+    "description": "Addresses shaped like Windows network shares, drive paths or parent folders are answered quickly with the app's own page, never by reaching for a file.",
+    "expected": "Each answers within 2 seconds with the page carrying the token. Varies: encoded UNC path, '//192.0.2.1/share/x', '/C:\\Windows\\win.ini' encoded, '/../x'.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Timing-based: a 2-second bound shows no network share was contacted; most meaningful on Windows."
+  },
+  "tests/app/test_api.py::test_the_page_always_carries_the_token_and_is_never_cached": {
+    "description": "Asking for index.html directly still gives the page with the token filled in, and the page is never cached.",
+    "expected": "The token is present, the placeholder is not; Cache-Control is 'no-store'.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_framework_errors_use_the_apps_shape": {
+    "description": "Errors raised by the web framework itself (wrong method, unknown address) use the app's plain error shape.",
+    "expected": "PATCH /api/projects gives 405 and {'message': 'that action is not available here', 'problems': []}; an unknown API address gives {'message': 'no such address', 'problems': []}.",
+    "kind": "sad",
+    "spec": [],
+    "oracle": "rule",
+    "notes": "No spec section covers the error shape; it is a CLAUDE.md stack decision (server errors are {message, problems} in plain language)."
+  },
+  "tests/app/test_api.py::test_a_blank_project_from_the_specs_defaults": {
+    "description": "Creating a project with only a name gives a project in today's format with the specification's defaults and one blank scenario; unusable names are refused.",
+    "expected": "201; name trimmed to 'New building'; schema 4, no baseline; one scenario with facts null and no adoption; 14 years (end - start = 13); inflation 0.03, interest 0.02, target 0.7; Fully Funded Balance years start to end + 1. Names null, '', spaces or 5 give 422; a name with a bell character gives 422 'control characters'.",
+    "kind": "happy",
+    "spec": ["7.1", "4"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_blank_scenario_from_the_specs_defaults": {
+    "description": "A blank scenario has dues rising 3% a year with no pinned years, starting at the current dues when given; unusable dues or names are refused.",
+    "expected": "Name trimmed to 'Option C'; no adoption, facts null; dues rate mode, first value '0', one 3% increase over all years, no overrides; dues=560 gives first value '560'; dues 'lots' gives 422 'should be a number'; names '', spaces, 201 characters, bell or delete characters give 422 'a new scenario needs a usable name'.",
+    "kind": "happy",
+    "spec": ["7.2", "5", "5.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_run_carries_the_fully_funded_balance_it_used": {
+    "description": "A run with the Fully Funded Balance worked out from the expenses returns that balance for every year, and each year's percent funded is measured against the next year's figure.",
+    "expected": "ffb keys run from start to end + 1; every value is a positive decimal string; each year's ffb_next equals ffb[year + 1].",
+    "kind": "happy",
+    "spec": ["4.2"],
+    "oracle": "rule",
+    "notes": "Checks consistency only, not the worked-out figures."
+  },
+  "tests/app/test_api.py::test_about_names_the_data_folder": {
+    "description": "The about address names the data folder in use and the app's version.",
+    "expected": "data_folder equals the store's root; version is not empty.",
+    "kind": "happy",
+    "spec": ["8.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_revisions_are_positive": {
+    "description": "A save naming revision zero or a negative revision is refused.",
+    "expected": "base_revision 0 and -1 give 422.",
+    "kind": "sad",
+    "spec": ["7.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_download_names_drop_invisible_direction_marks": {
+    "description": "A project name containing a right-to-left override (used to disguise a file's real extension) has it removed from the download name.",
+    "expected": "The header does not contain '%E2%80%AE'.",
+    "kind": "security",
+    "spec": ["7.6", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_streamed_upload_over_the_limit_is_cut_off": {
+    "description": "An upload sent in pieces without a declared size is cut off once it passes the limit.",
+    "expected": "500 bytes sent in 50-byte chunks against a 100-byte limit give 413.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Limit lowered to 100 bytes."
+  },
+  "tests/app/test_api.py::test_adopting_and_un_adopting_a_plan": {
+    "description": "Through the API a scenario can be adopted with a date and note, cannot be adopted twice or edited afterwards, and can be un-adopted.",
+    "expected": "Adopt 200 with date 2026-11-03, note 'Vote', sequence 2; adopting again 409 'already an adopted plan'; editing its description 409 'cannot be changed'; unadopt gives adoption null.",
+    "kind": "happy",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_adoption_requests_are_checked": {
+    "description": "An adoption request with a date that is not a calendar date, a missing date, or a note that is too long or holds control characters is refused.",
+    "expected": "422. Varies: 'the 3rd' and '2026-W45-2' give 'not a date'; date null gives \"needs the scenario's name, a date and a note\"; a 2,001-character note and a note with a bell character give 'too long or holds control characters'.",
+    "kind": "sad",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_an_adopted_plan_keeps_its_inputs_and_figures": {
+    "description": "Adopting a scenario records where its expenses came from, freezes a copy of the project's facts, leaves its results exactly as they were, and refuses a save that edits the frozen facts.",
+    "expected": "expenses_from equals the project's; the plan's facts equal the project's (they were null before); results after equal results before; a save with units changed to 1 gives 409.",
+    "kind": "happy",
+    "spec": ["5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_rename_keeps_the_scenario_s_created_time": {
+    "description": "Renaming a scenario through the API keeps its creation time.",
+    "expected": "200; 'Renamed' has the original created time; no 'baseline_times' in the answer.",
+    "kind": "happy",
+    "spec": ["3", "7.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_restart_stops_this_server_only_after_answering": {
+    "description": "When the app runs under its launcher, the page's Restart answers the request and then asks for a restart.",
+    "expected": "about says can_restart true; POST /api/restart gives 202 {'restarting': true} and the restart action ran once.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Does not prove the order (answer before stop); it checks the action ran by the time the answer arrived."
+  },
+  "tests/app/test_api.py::test_restart_is_refused_where_nothing_can_start_a_fresh_server": {
+    "description": "Without a launcher to start a new server, Restart is not offered and is refused.",
+    "expected": "about says can_restart false; POST /api/restart gives 409 'cannot restart itself'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_restart_needs_the_token": {
+    "description": "Restart, like every API call, needs the launch token, so another web page cannot restart the app.",
+    "expected": "403; the restart action never runs.",
+    "kind": "security",
+    "spec": ["14.11", "10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_new_launch_stops_this_server_with_its_stop_key": {
+    "description": "A new launch of the app can stop the running server by presenting the launcher's secret stop key.",
+    "expected": "POST /api/stop with the right key gives 202 {'stopping': true} and the stop action ran once.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_the_page_cannot_stop_the_server": {
+    "description": "Only the launcher's own stop key stops the server; the page's token, a wrong key or no key cannot.",
+    "expected": "Each gives 403; the stop action never runs.",
+    "kind": "security",
+    "spec": ["14.11", "10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_without_a_stop_key_nothing_stops_the_server": {
+    "description": "A server started without a stop key cannot be stopped through the API, even by sending an empty key.",
+    "expected": "POST /api/stop with an empty key gives 403.",
+    "kind": "security",
+    "spec": ["14.11", "10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_api.py::test_a_stop_key_comes_with_what_stopping_does": {
+    "description": "The app cannot be built with a stop key but no stop action, or a stop action but no key.",
+    "expected": "Both raise ValueError matching 'together'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "A guard on how the code is wired, not a user-facing behaviour."
+  },
+  "tests/app/test_api.py::test_an_upgraded_projects_notes_are_shown_until_dismissed": {
+    "description": "An imported old-format project comes with its upgrade notes, which are cleared by dismissing them; a stale or missing revision is refused.",
+    "expected": "Two notes and set_times for every expense set; dismissing gives no notes; dismissing again with the old revision gives 409; without a revision gives 422.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_one_app_per_data_folder": {
+    "description": "Only one copy of the app can hold a data folder at a time; the folder is free again once released, and releasing twice does no harm.",
+    "expected": "A second lock on the same folder raises FolderInUse; after the first is released, locking again works; a double release raises nothing.",
+    "kind": "happy",
+    "spec": ["10.1", "8.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_an_up_to_date_build_is_used_as_is": {
+    "description": "When the built screens are newer than their sources, the launcher uses them without rebuilding.",
+    "expected": "ensure_built returns True and npm is never run.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_missing_or_stale_build_is_made_with_npm": {
+    "description": "With no build and no installed packages the launcher installs them and builds; with packages installed and an old build it only rebuilds.",
+    "expected": "First steps are 'npm ci --no-audit --no-fund' then 'npm run build'; second time only 'npm run build'; ensure_built returns True both times.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "npm is faked. Does not cover a lockfile newer than the installed packages (S0.3 item h – packages from an update not installed)."
+  },
+  "tests/app/test_main.py::test_a_failed_build_is_reported": {
+    "description": "When npm fails, the launcher reports it and does not go on.",
+    "expected": "ensure_built returns False; standard error mentions 'npm ci'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_without_npm_it_says_what_to_install": {
+    "description": "On a computer without npm the launcher says to install Node.js and exits with an error.",
+    "expected": "ensure_built returns False; standard error contains 'Install Node.js'; main returns 1.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_the_app_starts_on_this_computer_only_and_seeds_the_demo": {
+    "description": "Starting the server binds it to this computer only, opens the browser on its address, and copies the demo project into a new data folder.",
+    "expected": "Exit 0; host 127.0.0.1, port 9999; the server ran; the browser opened 'http://127.0.0.1:9999/'; the project list holds 'Maple Row Condominiums (fictional demo)'.",
+    "kind": "happy",
+    "spec": ["10.1", "8.1", "14.11"],
+    "oracle": "rule",
+    "notes": "The server is faked; the 127.0.0.1 binding is the security guarantee of 14.11's local mode."
+  },
+  "tests/app/test_main.py::test_no_browser_when_asked": {
+    "description": "With --no-browser the server starts without opening a browser.",
+    "expected": "Exit 0; no browser opened.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_second_app_on_the_same_data_folder_is_refused": {
+    "description": "A server cannot start on a data folder another copy already holds.",
+    "expected": "main returns 1; standard error contains 'already running'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_busy_port_is_reported_before_anything_starts": {
+    "description": "If the chosen port is already taken, the launcher says so and starts nothing.",
+    "expected": "port_free is False; main returns 1; standard error contains 'is in use'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Uses a real listening socket."
+  },
+  "tests/app/test_main.py::test_the_browser_opens_only_once_the_server_listens": {
+    "description": "The browser is opened only after the server is listening; if it never starts in time, no browser opens.",
+    "expected": "Only 'http://127.0.0.1:1/' is opened; the server that never started (0.2-second timeout) opens nothing.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Timing-dependent (0.2-second timeout)."
+  },
+  "tests/app/test_main.py::test_the_launcher_starts_a_fresh_server_each_time_one_asks_to_restart": {
+    "description": "Each time the server exits asking for a restart, the launcher rebuilds the screens and starts a new server; only the first opens a browser, and each is told to read its stop key from the launcher.",
+    "expected": "Exit 0; three servers and three builds; the first command ends '--serve --port 9998 --stop-key-on-stdin'; later ones include '--no-browser'.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Child processes are faked."
+  },
+  "tests/app/test_main.py::test_a_server_that_fails_ends_the_launcher_with_its_code": {
+    "description": "If the server process fails, the launcher ends with the same error code.",
+    "expected": "main returns 1.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_restart_waits_for_the_old_servers_port_to_come_free": {
+    "description": "If the old server's port is still taken after a restart request, the launcher gives up rather than start a second server beside it.",
+    "expected": "main returns 1; only one server was started; standard error contains 'is in use'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The wait is shortened to 0.3 seconds."
+  },
+  "tests/app/test_main.py::test_a_port_that_comes_free_in_time_is_used": {
+    "description": "A port that is busy for a moment and then comes free within the wait is used.",
+    "expected": "wait_port_free returns True after two busy checks.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_ctrl_c_lets_the_server_stop_and_then_stops": {
+    "description": "Pressing Ctrl+C in the launcher lets the server finish stopping before the launcher ends.",
+    "expected": "main returns 0; the launcher waited for the server twice (once interrupted, once to the end).",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_server_asked_to_restart_stops_and_says_so": {
+    "description": "A server asked by its page to restart answers, marks itself to stop, sets a safety deadline to end itself, and exits with the restart code.",
+    "expected": "The restart request gives 202 and should_exit is set; main returns RESTART (75); one deadline timer of STOP_GRACE (5 seconds), a background (daemon) timer.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The timer is faked."
+  },
+  "tests/app/test_main.py::test_the_server_runs_only_the_apps_own_code": {
+    "description": "The launcher starts the server in Python's isolated mode, so nothing from the start folder, PYTHONPATH or the user's own packages can be loaded into it.",
+    "expected": "The child command's arguments 1-3 are '-I', '-m', 'hoa_app'.",
+    "kind": "security",
+    "spec": ["14.11", "10.1"],
+    "oracle": "rule",
+    "notes": "The child is faked, which also asserts it starts in the app's own folder."
+  },
+  "tests/app/test_main.py::test_a_restart_loop_is_stopped": {
+    "description": "A server that keeps asking to restart is stopped after more than five restarts in a minute.",
+    "expected": "main returns 1 after MAX_RESTARTS + 1 (6) servers; standard error contains 'more than 5 times in a minute'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_port_out_of_range_is_refused_plainly": {
+    "description": "A port number below the allowed range, above 65535, or not a number is refused when the app is started.",
+    "expected": "SystemExit. Varies: '80', '70000', 'nine'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Does not check the wording of the message."
+  },
+  "tests/app/test_main.py::test_a_failed_rebuild_before_a_restart_stops_the_launcher": {
+    "description": "If rebuilding the screens fails before a restart, the launcher stops instead of starting a server.",
+    "expected": "main returns 1; only the first server was started.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_ctrl_c_between_servers_stops_quietly": {
+    "description": "Ctrl+C while the launcher is building, before any server starts, ends it quietly.",
+    "expected": "main returns 0; no server was started.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_ctrl_c_stops_a_server_without_a_traceback": {
+    "description": "Ctrl+C reaching the server process ends it cleanly.",
+    "expected": "main returns 0.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Checks the exit code; does not capture output to prove there is no traceback."
+  },
+  "tests/app/test_main.py::test_the_launcher_records_how_to_stop_it_and_hands_its_server_the_key": {
+    "description": "While running, the launcher holds its lock and keeps a record of its port and stop key; it hands the key to its server through standard input, never on the command line, and removes the record when it ends.",
+    "expected": "While running: read_running gives (9995, 'k') and the launcher lock cannot be taken; the command ends '--stop-key-on-stdin' and does not contain 'k'; the server's stdin received b'k\\n'; afterwards the record is gone and the lock is free.",
+    "kind": "security",
+    "spec": ["10.1", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_server_reads_its_stop_key_and_stops_for_good_with_it": {
+    "description": "A server reads its stop key from standard input and, when a new launch presents it, stops for good and says the app was started again.",
+    "expected": "POST /api/stop with the key gives 202 and should_exit is set; main returns 0; output contains 'started again'.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_stopping_for_good_wins_over_a_restart_asked_at_the_same_moment": {
+    "description": "If the page asks for a restart and a new launch asks to stop at the same moment, stopping for good wins.",
+    "expected": "Both requests give 202; main returns 0 (not the restart code).",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_server_without_a_key_cannot_be_stopped_from_outside": {
+    "description": "A server started directly without a stop key refuses every stop request.",
+    "expected": "POST /api/stop with an empty key gives 403; main returns 0.",
+    "kind": "security",
+    "spec": ["10.1", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_relaunch_stops_the_running_copy_first_and_carries_on": {
+    "description": "Launching the app while a copy is running asks that copy to stop, using its recorded port and key, then starts a new server.",
+    "expected": "The stop was asked once with (9995, 'k'); one server started; main returns 0.",
+    "kind": "happy",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_copy_still_building_is_asked_again_until_its_server_is_up": {
+    "description": "If the running copy is still building and not yet listening, the new launch keeps asking until it agrees to stop.",
+    "expected": "Two refusals then agreement; one server started; main returns 0.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Sleep is faked."
+  },
+  "tests/app/test_main.py::test_a_copy_that_ends_by_itself_while_asked_is_not_waited_for": {
+    "description": "If the running copy has not written its record yet and ends on its own, the new launch does not try to stop it and simply starts.",
+    "expected": "The stop is never asked; main returns 0.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_copy_that_cannot_be_reached_is_left_alone_and_said_so": {
+    "description": "If the running copy never answers, the new launch says it could not be stopped and does not start a second copy beside it.",
+    "expected": "main returns 1; standard error contains 'could not be stopped'; no server started.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The 2-minute wait is set to 0."
+  },
+  "tests/app/test_main.py::test_a_copy_that_agrees_but_never_ends_is_not_waited_for_forever": {
+    "description": "If the running copy agrees to stop but never lets go, the new launch gives up after its wait and starts nothing.",
+    "expected": "main returns 1; standard error contains 'did not stop'; no server started.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The 15-second wait is shortened to 0.3 seconds."
+  },
+  "tests/app/test_main.py::test_a_stopped_copy_whose_port_stays_busy_is_reported": {
+    "description": "If the old copy stops but its port stays taken, the new launch reports it and releases its own lock.",
+    "expected": "main returns 1; standard error contains 'is still in use'; the launcher lock can be taken afterwards.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The wait is shortened to 0.3 seconds."
+  },
+  "tests/app/test_main.py::test_ctrl_c_while_the_running_copy_stops_ends_quietly": {
+    "description": "Ctrl+C while the new launch waits for the old copy to stop ends it quietly without starting anything.",
+    "expected": "main returns 0; no server started.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_record_left_by_a_copy_that_has_gone_is_replaced": {
+    "description": "A leftover record from a copy that is no longer running (nobody holds the lock) is ignored and replaced.",
+    "expected": "The old copy is never asked to stop; main returns 0; the record is gone after this launch ends.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_the_app_still_starts_when_its_record_cannot_be_written": {
+    "description": "If the launcher cannot write its record, the app still starts and warns that a later launch will not be able to stop it.",
+    "expected": "main returns 0; standard error contains 'will not stop it'.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_record_held_open_elsewhere_is_retried_then_given_up": {
+    "description": "If the record file is held open by another program, writing it is retried a set number of times and then abandoned, leaving no part-written file.",
+    "expected": "record_running returns False after 20 tries; the data folder is empty.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Sleep is faked; the Windows 'file in use' case is simulated with PermissionError."
+  },
+  "tests/app/test_main.py::test_a_record_that_cannot_be_written_at_all_is_reported": {
+    "description": "Writing the record into a folder that does not exist reports failure rather than crashing.",
+    "expected": "record_running returns False.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_record_is_never_written_through_a_planted_file": {
+    "description": "A file planted where the launcher writes its temporary record does not stop it writing a correct record.",
+    "expected": "record_running returns True; read_running gives (9995, 'k').",
+    "kind": "security",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Does not check what happens to the planted file, nor a planted symbolic link."
+  },
+  "tests/app/test_main.py::test_a_damaged_record_is_never_trusted": {
+    "description": "A damaged or crafted running-copy record is never trusted, and never removed since it is not this launcher's.",
+    "expected": "read_running gives None and the file is still there after forget_running. Varies: not JSON, a list, endless nesting, over 4 KB, port 80, port as text, port as true, empty key, no key.",
+    "kind": "security",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_launcher_never_removes_a_newer_launchers_record": {
+    "description": "A launcher ending removes the record only if it is its own; another launcher's record stays, and a missing folder is no trouble.",
+    "expected": "After forget_running, read_running still gives (9995, 'k'); forget_running on a missing folder raises nothing.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_asking_a_server_to_stop_posts_its_key_to_this_computer_only": {
+    "description": "Asking a running copy to stop sends its key in a POST to this computer's address only.",
+    "expected": "One request: ('http://127.0.0.1:9995/api/stop', 'POST', 'k'); ask_to_stop returns True.",
+    "kind": "security",
+    "spec": ["10.1", "14.11"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_proxy_set_for_the_web_never_sees_the_key": {
+    "description": "With a web proxy configured in the environment, the stop request still goes straight to the local server, so the proxy never sees the key.",
+    "expected": "ask_to_stop returns True (the local server's 202, not the proxy's 403).",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Uses real local sockets for the proxy and the server."
+  },
+  "tests/app/test_main.py::test_an_answer_pointing_elsewhere_never_takes_the_key_with_it": {
+    "description": "A redirect in answer to the stop request is not followed, so the key is never sent anywhere else.",
+    "expected": "ask_to_stop returns False even though the redirect target would answer 202.",
+    "kind": "security",
+    "spec": ["14.11"],
+    "oracle": "rule",
+    "notes": "Real local sockets; does not check directly that the redirect target received nothing."
+  },
+  "tests/app/test_main.py::test_an_answer_that_is_not_http_is_a_refusal": {
+    "description": "Something on the port answering with non-HTTP bytes is treated as a refusal, not an error.",
+    "expected": "ask_to_stop returns False.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "Real local socket."
+  },
+  "tests/app/test_main.py::test_asking_a_server_that_is_not_there_fails_quietly": {
+    "description": "Asking a port with nothing listening to stop simply fails.",
+    "expected": "ask_to_stop returns False.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_server_that_will_not_stop_ends_itself_with_what_was_asked_last": {
+    "description": "If a server asked to stop has not stopped by its deadline, it ends itself with the exit code matching what was asked last – restart, or stop for good if a new launch asked after the page's restart.",
+    "expected": "Varies: restart only ends with code 75 (RESTART); restart then stop ends with 0.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": "The deadline is fired by hand and os._exit is faked."
+  },
+  "tests/app/test_main.py::test_a_server_that_ends_before_reading_its_key_is_reported_by_its_own_code": {
+    "description": "If the server ends before the launcher can hand it the stop key, the launcher reports the server's own exit code rather than a broken-pipe error.",
+    "expected": "main returns 1.",
+    "kind": "sad",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/app/test_main.py::test_a_copy_that_ended_by_itself_has_its_port_waited_for": {
+    "description": "When a running copy ends on its own while the new launch waits, the new launch still waits for the port to come free before starting.",
+    "expected": "wait_port_free was called first with port 9995; main returns 0.",
+    "kind": "edge",
+    "spec": ["10.1"],
+    "oracle": "rule",
+    "notes": ""
+  }
+}

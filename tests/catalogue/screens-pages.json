@@ -1,0 +1,932 @@
+{
+  "web/src/pages.test.tsx > the screens' theme > is light until the switch turns dark screens on, and stays as chosen": {
+    "description": "Opens a scenario's screens and uses the header's Dark screens switch: on, then the screens are closed and reopened, then off again.",
+    "expected": "The switch starts off (light). Turning it on makes the page dark and saves 'dark' in the browser; reopening the screens starts dark with the switch on; turning it off makes the page light and saves 'light'.",
+    "kind": "happy",
+    "spec": [
+      "7"
+    ],
+    "oracle": "rule",
+    "notes": "The theme is a front-end choice recorded in CLAUDE.md ('Look'), not a numbered spec requirement."
+  },
+  "web/src/pages.test.tsx > the screens' theme > still opens light and switches when the browser keeps nothing": {
+    "description": "Simulates a browser that refuses to store anything (private mode or blocked storage) and turns on Dark screens.",
+    "expected": "The saved theme reads as light, the screens still open, and the switch still turns the page dark – no error, even though the choice cannot be kept.",
+    "kind": "sad",
+    "spec": [
+      "7"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project list > shows a card per project, the last saved first unless another order is chosen": {
+    "description": "Opens the project list with three saved projects and changes the Sort choice.",
+    "expected": "One card per project, each linking to its project. By default the most recently saved comes first (Beech Court, Cedar Hall, Alder House); 'Name (A–Z)' puts them alphabetically; 'Scenarios (most first)' puts the one with most scenarios first. A card shows e.g. '1 scenario · saved …'.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > take the project's place in the bar, after a way back – its funding only": {
+    "description": "Opens a scenario's Dues screen and looks at the navigation bar across the top.",
+    "expected": "The project's sections are replaced by the scenario's own screens – Results, Dues, Special assessments – with 'All scenarios' and the project's name as links back before them. Dues is marked as the current page and the page heading reads 'Plan A – Dues'.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > save an edit by themselves once typing stops": {
+    "description": "Types a description on a scenario's Dues screen and waits, without pressing any Save button.",
+    "expected": "About 0.6 s after typing stops the project is saved with Plan A's new description; Plan B and the project's facts are unchanged; the status reads 'All changes saved' and there is no Save button on the screen.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > keep one form across the screens": {
+    "description": "Changes the first-year dues to 650, moves to Special assessments and back to Dues.",
+    "expected": "The address changes to the assessments screen and back, the Dues box still shows 650 (nothing lost on switching screens), and the saved scenario's first-year dues become 650.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > do not save an entry that is not a number, and ask before leaving it": {
+    "description": "Types a letter into the 2027 dues box on a scenario's Dues screen, then tries to go to Special assessments.",
+    "expected": "A problem naming 'Dues in 2027' is shown, the status says 'Not saved yet – see below', nothing is sent to the server, and leaving asks 'Leave this screen?'.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > do not save a name another scenario has, and say where to fix it": {
+    "description": "Renames Plan A to 'Plan B' in its Name box – a name another scenario already has.",
+    "expected": "The screen says 'Another scenario is already called “Plan B” – choose another name on Dues', and no save is made even after the autosave delay.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > rename the scenario, move its address and keep the form": {
+    "description": "Renames Plan A to 'Plan C' by typing in its Name box, then types a description.",
+    "expected": "The address moves to …/scenarios/Plan%20C/dues, the saved project holds 'Plan C' and 'Plan B' (no duplicate), the heading and the screens bar follow the new name, and the later description is saved on Plan C – the same form kept, not a fresh one.",
+    "kind": "edge",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > run an ordinary scenario on the project's facts": {
+    "description": "Opens an ordinary (not adopted) scenario's Results.",
+    "expected": "The run request sends the scenario with no facts of its own and the project's facts alongside it.",
+    "kind": "happy",
+    "spec": [
+      "3",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a scenario's screens > delete the scenario after asking, and go back to the list": {
+    "description": "Clicks Delete… on a scenario and confirms.",
+    "expected": "After the confirmation the project is saved without Plan A (only Plan B left) and the screen goes back to the Scenarios list.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > save an edit by themselves, for every scenario": {
+    "description": "Changes the number of units on the project's Facts and assumptions screen, then opens Plan B from the results panel.",
+    "expected": "The project is saved with 12 units and no scenario gains facts of its own; 'All changes saved' shows; the every-scenario results are re-run on 12 units; and Plan B, opened afterwards, is run on the project's facts with 12 units.",
+    "kind": "happy",
+    "spec": [
+      "4",
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > keep one form across the project's screens": {
+    "description": "Changes the number of units on Facts and assumptions, goes to Expenses and back.",
+    "expected": "The units box still shows 14 after switching screens, and the project is saved with 14 units.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > do not save an entry that is not a number, and ask before leaving it": {
+    "description": "Types a letter into the starting reserve balance on Facts and assumptions, then tries to go to Expenses.",
+    "expected": "A problem naming 'Starting reserve balance' is shown, the status says 'Not saved yet – see below', nothing is saved, and leaving asks 'Leave this screen?'.",
+    "kind": "sad",
+    "spec": [
+      "4",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > stretch the Fully Funded Balance and typed dues when the end year changes": {
+    "description": "On a project with a rate-based scenario, a scenario with dues typed year by year and an adopted plan, changes the end year from 2031 to 2033.",
+    "expected": "The project is saved with end year 2033; the Fully Funded Balance gains the new year 2034 as 0 and keeps its existing figures (2027 still 202,700); the typed-dues scenario gets 2033 dues of 650, copied from the nearest earlier year; the adopted plan keeps its own end year 2031.",
+    "kind": "edge",
+    "spec": [
+      "4",
+      "5",
+      "5.2",
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Shortening the horizon (data kept, not discarded) is not exercised here."
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > fold every scenario's results away until opened, and remember it in this browser": {
+    "description": "Opens Facts and assumptions, opens the 'How each scenario comes out with these figures' panel, then reopens on the Fully Funded Balance screen, closes it and triggers printing.",
+    "expected": "The panel starts closed; opening it stores 'open' in the browser and it is open again on the next screen; closing it stores 'closed'; printing opens the panel but leaves the stored choice as 'closed'.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts and assumptions > list every ordinary scenario's key results below them, adopted plans apart": {
+    "description": "Opens the project's Expenses screen when one scenario has low results, another has problems, and a third is an adopted plan.",
+    "expected": "The results panel lists Plan A and Plan B only: Plan A shows '-$5,000 (2029)', '25.0%', '3'; Plan B shows 'Has problems'; each name links to its scenario; adopted Plan C is named separately under 'Adopted plans keep the facts they were adopted with … – Plan C.'.",
+    "kind": "happy",
+    "spec": [
+      "5.2",
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Also covers a scenario with problems shown in the panel (a sad sub-case)."
+  },
+  "web/src/pages.test.tsx > expense sets > save the expenses as a set under a name no other set has": {
+    "description": "On the Expenses screen of a project whose expenses are from no set, saves them as a set – first trying a name an existing set has, then a new one.",
+    "expected": "The taken name 'Old study' is refused with 'There is already a set called “Old study”.' and nothing is saved. With 'Study 2027' the project is saved with sets 'Old study' and 'Study 2027'; the new set stores the yearly line's blank first year as 2027, base year 2026 and saved inflation 3%; the project's expenses now come from 'Study 2027', unedited, and the panel says 'From the set “Study 2027”.'",
+    "kind": "happy",
+    "spec": [
+      "4.3",
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Includes a refusal of a taken name (sad sub-case)."
+  },
+  "web/src/pages.test.tsx > expense sets > mark the expenses edited since their set was loaded, and save the changes back": {
+    "description": "With expenses loaded from 'Study A', changes the amount of the second expense, then uses 'Save changes to “Study A”'.",
+    "expected": "Before the edit there is no 'Save changes' button. After it the project is saved with the new amount 95,000 and marked edited, the set still holds 80,000, and the panel says '… – edited since it was loaded.' Saving the changes writes 95,000 into the set and clears the edited mark.",
+    "kind": "happy",
+    "spec": [
+      "4.3",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > load a set, first keeping the edited expenses as a new set, and take its rate": {
+    "description": "With edited expenses from 'Study A', loads 'Study B', choosing to save the edits as a new set called 'Kept' and accepting the offer to switch to Study B's reserve inflation rate.",
+    "expected": "The dialog defaults to saving the changes to Study A and shows a ticked box 'This set was saved with 5.0% reserve inflation – the project uses 3.0%'. After Load: sets are Study A (unchanged, roof only), Study B and Kept (the edited lines); the project's expenses are Study B's ('Lift'), base year 2025, inflation 5%; FFB years Study B has replace the project's (2027 → 1, 2033 → 9) while 2028 keeps 202,800; the FFB source note is Study B's; the screen shows 'Lift' and 'From the set “Study B”.'",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "hand",
+    "notes": "The FFB merge figures follow the spec's rule by hand from the fixture."
+  },
+  "web/src/pages.test.tsx > expense sets > load the set already loaded, saving the changes first, and keep the changes": {
+    "description": "With edited expenses from 'Study A', loads 'Study A' again, with the default choice of saving the changes first.",
+    "expected": "The changes are written into Study A (operating and roof lines) and loading gives them back – the project keeps both lines, from Study A, no longer marked edited – rather than reverting to the copy Study A held before.",
+    "kind": "edge",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule",
+    "notes": "Regression test for the set-loading bug fixed in 2.1."
+  },
+  "web/src/pages.test.tsx > expense sets > load the set already loaded, saving the changes first, and keep the rate changed since": {
+    "description": "As above, but the project's reserve inflation was changed to 4% after Study A was saved at 3%.",
+    "expected": "No offer to switch the rate appears (saving the changes first gives the set the project's 4%), and after loading both the set's saved inflation and the project's rate are 4%.",
+    "kind": "edge",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > load a set, saving the changes to the set they came from and keeping the rate": {
+    "description": "With edited expenses from 'Study A', loads 'Study B', saving the changes to Study A and unticking the rate switch.",
+    "expected": "Study A is updated with the edits (operating and roof lines), no new set is made, the expenses now come from Study B, and the project's reserve inflation stays 3%.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > load a set, discarding the changes": {
+    "description": "With edited expenses from 'Study A', loads 'Study B' and chooses 'Discard them'.",
+    "expected": "Only Study A and Study B exist; Study A still holds only the roof (the edits are not saved anywhere); the project's expenses are Study B's 'lift' line.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > load a set straight away when the expenses are that set unchanged": {
+    "description": "With expenses exactly as Study A was loaded and not edited, loads Study B.",
+    "expected": "The dialog asks nothing about keeping the current expenses (no choice group) and loads Study B straight away; no extra set is made.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > offer to save expenses from no set before loading one": {
+    "description": "With expenses from no set, loads 'Study B', naming the set to save the current expenses as 'As they were'.",
+    "expected": "The current expenses (operating and roof) are saved as the set 'As they were', then Study B is loaded – sets are 'Study B' and 'As they were'.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > load a set without saving expenses from no set first, when told not to": {
+    "description": "With expenses from no set, loads 'Study B' after unticking 'First save the current …'.",
+    "expected": "The name box disappears and Study B loads without any new set being made – only 'Study B' remains.",
+    "kind": "happy",
+    "spec": [
+      "4.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > expense sets > rename a set, refusing a blank or taken name, and delete one": {
+    "description": "Renames the set 'Study A' – first blank, then to the taken name 'Study B', then to 'Study 2026' – and then deletes it.",
+    "expected": "A blank name shows 'A set needs a name.'; 'Study B' shows 'There is already a set called “Study B”.' and nothing is saved. 'Study 2026' renames the set and the project's expenses follow the new name. Delete asks first ('… no longer from a saved set'); after it only 'Study B' is left, the expenses are kept unchanged, from no set, and the panel says 'These expenses are not saved as a set.'",
+    "kind": "sad",
+    "spec": [
+      "4.3",
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Mixed: the refusals are the sad path; the successful rename and delete are also checked."
+  },
+  "web/src/pages.test.tsx > adopted plans > adopts the scenario with a date and a note": {
+    "description": "On an ordinary scenario, clicks Adopt…, types a note and confirms.",
+    "expected": "The adopt request is sent for 'Plan A' with today's date (YYYY-MM-DD), the note 'Board vote' and the revision 1, and the screen then shows 'The adopted plan'.",
+    "kind": "happy",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > adopted plans > open read-only, its frozen facts on tabs of their own, with a way to revise and un-adopt": {
+    "description": "Opens an adopted plan's Facts and assumptions, Expenses and Fully Funded Balance screens, then un-adopts it.",
+    "expected": "The plan shows 'adopted November 3, 2026. Board vote'; its bar has Results, Facts and assumptions, Expenses, Fully Funded Balance, Dues, Special assessments. The facts shown are its frozen ones (8 units, not the project's 10) and every input is disabled; its Expenses screen offers only 'Save these expenses as a set…', no Load; nothing says 'All changes saved'; 'Copy as a new scenario' links to …/new?from=Plan%20A. Un-adopt calls the un-adopt request with revision 1 and makes no ordinary save.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > adopted plans > run on the facts they were adopted with": {
+    "description": "Opens an adopted plan's Results.",
+    "expected": "The run request sends the plan with its own frozen facts (8 units) and no project facts alongside.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "6"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > adopted plans > offers no un-adopt on an earlier adopted plan": {
+    "description": "Opens an adopted plan that has since been replaced by a later adoption.",
+    "expected": "The screen calls it 'An earlier adopted plan' and offers no 'Un-adopt…' button.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > works out three figures on the project's facts and expenses": {
+    "description": "Opens Quick check, changes dues to 650, the increase to 4.5% and the assessment to 2,000.",
+    "expected": "It starts at the current dues 500, 3% and 0, with Quick check marked current in the bar. The run is sent with first-year dues 650, one 4.5% increase over every year, a single 2,000 assessment in 2027 and the project's facts; the address becomes ?dues=650&increase=0.045&assessment=2000; the results show the server's figures – 'Lowest year-end balance' -$4,200 (2029), 'Years below the cushion ($10,000)' 2, 'Reserve balance at the end of 2031' $88,000, 'Percent funded at the end of 2031' 31.4%. Nothing is saved to the project.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > says which years and which expenses it runs on": {
+    "description": "Opens Quick check on a project whose expenses are from no set, then from a set, then from a set edited since loading.",
+    "expected": "It says 'For 2027 to 2031' and in turn 'Using expenses not saved as a set', 'Using the expense set “Older study”' and 'Using the expense set “Older study”, edited since it was loaded'.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > lists the problems that stop it working out": {
+    "description": "Opens Quick check when the server refuses the run because of a problem in the project's expenses.",
+    "expected": "The server's problem 'the 2029 expense 'Roof' cannot be negative' is listed on the screen.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > starts a scenario from the figures, opening on its assessments": {
+    "description": "Opens Quick check with figures in the address, clicks 'Start a scenario from these' and creates the scenario.",
+    "expected": "The new-scenario screen has 'These quick-check figures' chosen and the name '$650 a month, +4.5% a year, $2,000 assessment'. Create saves a scenario with first-year dues 650 rising 4.5%, one assessment of 2,000 in 2027 noted 'From the quick check – adjust or split as needed', a description of the figures, and opens it on Special assessments.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > can still start from another scenario when it came from the figures": {
+    "description": "Opens the new-scenario screen with quick-check figures in the address, picks Plan B, then goes back to the quick-check card.",
+    "expected": "Picking Plan B suggests 'Plan B – copy'; picking the quick-check card again suggests '$650 a month, +4.5% a year' – the figures were not lost.",
+    "kind": "edge",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check > falls back to the defaults for figures in the address that are not numbers": {
+    "description": "Opens Quick check with figures in the address that are not usable numbers – 'lots', an empty increase, and an assessment with eleven decimal places.",
+    "expected": "Each box falls back to its default: dues 500 (the current dues), increase 3, assessment 0.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check's other paths > keeps a negative figure as typed and lists the server's problem with it": {
+    "description": "On Quick check, types a negative assessment (-5) after a successful run.",
+    "expected": "The box keeps '-5', the run is sent with -5, the server's problem 'the 2027 assessment is negative' is listed, and the earlier results ($1 (2027)) are cleared rather than left beside the problem.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check's other paths > offers no scenario while an entry is not a number": {
+    "description": "On Quick check, types a letter into the dues box.",
+    "expected": "'Start a scenario from these' becomes a disabled button – there is no link to follow.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check's other paths > starts a scenario with no assessment on its dues": {
+    "description": "Creates a scenario from quick-check figures with no assessment.",
+    "expected": "A scenario named '$650 a month, +4.5% a year' is saved with no assessments and the description 'From the quick check – $650 a month from 2027, +4.5% a year, no assessment', and it opens on Dues.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the quick check's other paths > copies another scenario when that is chosen instead": {
+    "description": "Arrives on the new-scenario screen from Quick check, but picks Plan B and creates it.",
+    "expected": "The quick-check figures stay in the address; the saved 'Plan B – copy' has Plan B's dues and no assessments; the blank-scenario request is never made.",
+    "kind": "edge",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a new scenario > starts blank from the server's defaults and the current dues, and opens on Dues": {
+    "description": "Opens New scenario with nothing chosen and clicks Create.",
+    "expected": "The name suggested is 'New scenario'; the server's blank scenario is asked for with the current dues 500; the scenario is saved after Plan A and Plan B and opens on its Dues screen.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a new scenario > copies the funding of the scenario it starts from, but not its facts or adoption": {
+    "description": "Starts a new scenario from an adopted plan that has an assessment, a description and frozen facts of its own.",
+    "expected": "The name suggested is 'Plan A – copy'; the copy is saved with Plan A's dues, assessments and description, but no facts of its own (the project's) and no adoption; it opens on Results; no blank scenario is asked for and, the years being the same, no dues carry-over run is made.",
+    "kind": "happy",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a new scenario > carries the dues of an adopted plan of other years into the project's start year": {
+    "description": "Starts a new scenario from an adopted plan whose years began in 2025, when the project now starts in 2027.",
+    "expected": "The adopted plan is run on its own facts, and the copy's first-year dues are 637 – what the plan charged in 2027 according to that run – with the same yearly increases.",
+    "kind": "edge",
+    "spec": [
+      "5",
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a new scenario > starts from the card chosen, the suggested name following the choice": {
+    "description": "Opens New scenario on a project with an adopted plan and an ordinary scenario, and picks the ordinary one.",
+    "expected": "Three cards in order – 'A blank scenario' (chosen by default), Plan A described as 'The adopted plan', Plan B described by its description 'Steady rises'. Picking Plan B puts ?from=Plan+B in the address and suggests 'Plan B – copy'.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a new scenario > refuses a name another scenario has": {
+    "description": "On New scenario, types the name of an existing scenario.",
+    "expected": "The screen says 'Another scenario already has this name' and Create is disabled.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > open on Scenarios, listed in the project's order": {
+    "description": "Opens a project's address with two adopted plans and an ordinary scenario.",
+    "expected": "It opens on …/scenarios, listing Old plan, Plan A, Plan now in the project's order (not grouped by adoption); the bar reads Scenarios, Facts and assumptions, Expenses, Fully Funded Balance, Quick check, Compare, Charts, Export.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > say what the upgrade changed until it is dismissed": {
+    "description": "Opens a project that was upgraded from an older file and has upgrade notes, then dismisses them.",
+    "expected": "A 'What changed in this version' panel lists the note; Dismiss calls the dismiss request with revision 1 and the panel goes away.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "8.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > delete the project, once asked, and go back to the projects": {
+    "description": "Clicks 'Delete this project…', cancels, then deletes for real.",
+    "expected": "The dialog 'Delete Demo?' says the project moves to the trash folder; Cancel deletes nothing; confirming sends the delete request for the project and returns to the project list.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "8.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > delete the project without asking to keep a name that could not be saved": {
+    "description": "Clears the project's name (so it cannot be saved) and then deletes the project.",
+    "expected": "The delete goes through and returns to the project list without first asking 'Leave this screen?' about the unsaved blank name.",
+    "kind": "edge",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > stay on the project, saying why, when it cannot be deleted": {
+    "description": "Deletes the project when the server cannot move it to the trash.",
+    "expected": "The server's message 'the project could not be moved' is shown and the screen stays on the project's Scenarios.",
+    "kind": "sad",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > move a scenario in the project's order, and Compare follows it": {
+    "description": "On Scenarios, moves Plan A down, then opens Compare and moves Plan C left there.",
+    "expected": "Move up is disabled for the first scenario. Moving Plan A down saves the order B, A, C, and Compare's columns follow it; moving Plan C left on Compare saves B, C, A and the columns follow again. The by-year table's CSV header is just 'Year, Plan B, Plan C, Plan A', and differences are offered from Plan B, the first column.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > save the project's name and notes as they are typed": {
+    "description": "Types notes for the project on the Scenarios screen.",
+    "expected": "The project is saved with the notes 'Board copy', its two scenarios kept.",
+    "kind": "happy",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's screens > offer the workbook only with at least one scenario chosen": {
+    "description": "On Export, unticks every scenario.",
+    "expected": "'Download the workbook' is enabled with scenarios chosen and becomes disabled once none is chosen.",
+    "kind": "edge",
+    "spec": [
+      "7.6"
+    ],
+    "oracle": "rule",
+    "notes": "Only the button's state is checked – the download itself, and a refused export, are not tested here."
+  },
+  "web/src/pages.test.tsx > saving without a Save button > lets a plan that is un-adopted be edited and saved again": {
+    "description": "Un-adopts the adopted Plan A from its Dues screen, then edits its description.",
+    "expected": "The inputs become editable, and the description 'Revised' is saved with no adoption and no facts of its own on Plan A.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > saving without a Save button > makes a save that another save beat again on the project as it now is": {
+    "description": "Edits a scenario's description while someone else's save has already moved the project on (the first save is refused with 409).",
+    "expected": "The edit is saved a second time on the latest project (revision 5); Plan A gets 'Mine' and Plan B keeps the other save's 'New'; the status ends 'All changes saved'.",
+    "kind": "sad",
+    "spec": [
+      "7.2",
+      "8.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > saving without a Save button > makes a facts edit that another save beat again on the project as it now is": {
+    "description": "Changes the number of units while another save has already moved the project on (409).",
+    "expected": "The edit is saved again on revision 5: units 12, and Plan B keeps the other save's description 'New'.",
+    "kind": "sad",
+    "spec": [
+      "7.2",
+      "8.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > saving without a Save button > saves the last edit before adopting, so the plan adopted is the one on screen": {
+    "description": "Types a description and adopts the scenario immediately, before the autosave delay.",
+    "expected": "The description 'Pick' is saved first, and only then is the adopt request sent – the plan adopted is the one on screen.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > saving without a Save button > copies a scenario with an edit made a moment before": {
+    "description": "Types a description and immediately uses 'Copy as a new scenario' and Create.",
+    "expected": "Both Plan A and the new 'Plan A – copy' are saved with the description 'Fresh'.",
+    "kind": "edge",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > saving without a Save button > gives a new expense an id no adopted plan's expenses use": {
+    "description": "Adds a one-time cost when an adopted plan's frozen expenses already use the id 'line-1'.",
+    "expected": "The new expense is saved with id 'line-2' – an id used by no adopted plan.",
+    "kind": "edge",
+    "spec": [
+      "4.1",
+      "5.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the bar across the top > keeps the project's sections on the new-scenario screen, whatever its case": {
+    "description": "Opens the new-scenario screen at …/scenarios/new and …/scenarios/New.",
+    "expected": "Both show the project's sections in the bar and not a scenario's screens.",
+    "kind": "edge",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the bar across the top > shows the screens of a scenario called new on its other screens": {
+    "description": "Opens the Dues screen of a scenario actually called 'new'.",
+    "expected": "Its own screens bar ('new – screens') is shown with Dues current – it is not mistaken for the new-scenario screen.",
+    "kind": "edge",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > leaving with something unsaved > asks when the name is another scenario's, since nothing after it is saved": {
+    "description": "Renames a scenario to another scenario's name and then clicks 'All scenarios'.",
+    "expected": "Leaving asks first, saying the name is blank or another scenario's (so nothing after it is saved).",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > leaving with something unsaved > asks after a save failed, says so, and can try the save again": {
+    "description": "Types a description when the server fails the save ('the data folder is busy'), tries to leave, cancels and retries.",
+    "expected": "The screen shows 'The data folder is busy'; leaving warns 'The last edit could not be saved – it will be lost.'; after Cancel, 'Try saving again' saves the description and the status reads 'All changes saved'.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > leaving with something unsaved > asks on Scenarios when the project has no name": {
+    "description": "Clears the project's name on Scenarios and clicks Compare.",
+    "expected": "Leaving asks first, saying the project needs a name so the changes cannot be saved.",
+    "kind": "sad",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the expense tables > show each kind in a table of its own, and move a line when its kind changes": {
+    "description": "Opens the Expenses screen and changes the one-time roof cost to an every-few-years cost.",
+    "expected": "Expenses are split into tables by kind; an empty Monthly costs section shows '(0)' and no table; one-time costs have no 'Last year' column and yearly costs no 'Already inflated?' column. After the change the line moves from One-time costs (which disappears, now empty) to Every few years, and the project is saved with the line's frequency 'every'.",
+    "kind": "happy",
+    "spec": [
+      "4.1",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the expense tables' own tools > take pasted rows as one-time costs before there are any": {
+    "description": "On a project with no expenses, pastes two tab-separated rows onto 'Add a one-time cost'.",
+    "expected": "The screen says 'Added 2 one-time costs from the clipboard.' and the project is saved with two lines, years 2030 and 2031.",
+    "kind": "happy",
+    "spec": [
+      "4.1",
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "Badly formed pasted rows are not tested here."
+  },
+  "web/src/pages.test.tsx > the expense tables' own tools > sort one kind by year within the places it holds, leaving the others where they are": {
+    "description": "With one-time, yearly and every-few-years costs interleaved, uses 'Sort by year' on One-time costs.",
+    "expected": "The one-time costs are re-ordered by year within the positions they already held (e, c, a → order e, y, c, d, a); the other kinds stay where they were; the new order is saved.",
+    "kind": "happy",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the expense tables' own tools > keep the keyboard on a line's choice after it moves to another table": {
+    "description": "Changes an expense's frequency with the keyboard, so it moves to a different table.",
+    "expected": "Focus stays on that expense's frequency choice in its new table, and the screen announces 'Expense 2 moved to Every few years.'",
+    "kind": "edge",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "An accessibility behaviour rather than a spec rule."
+  },
+  "web/src/pages.test.tsx > a worked-out Fully Funded Balance > is chosen on its screen, shows the project's figures and keeps the typed ones": {
+    "description": "On the Fully Funded Balance screen, chooses 'Worked out from the expenses'.",
+    "expected": "The worked-out table shows the project's figures from the project run (2032: $20,320), not a scenario's; a note says '0 of 1 reserve expenses count – 1 one-time cost has no useful life yet'; the project is saved worked-out while the typed figures are kept (2027 still 202,700).",
+    "kind": "happy",
+    "spec": [
+      "4.2",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > a worked-out Fully Funded Balance > takes a one-time cost's useful life": {
+    "description": "Types a useful life of 30 years for the one-time roof cost.",
+    "expected": "The project is saved with useful life 30 on that line.",
+    "kind": "happy",
+    "spec": [
+      "4.1",
+      "4.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > sortable tables > sort by a header, then the other way, then back to the original order": {
+    "description": "On Scenarios, clicks the Scenario column header three times.",
+    "expected": "First click sorts A–Z (marked ascending), second Z–A, third restores the project's order (B, C, A) and clears the sort mark.",
+    "kind": "happy",
+    "spec": [
+      "7.1"
+    ],
+    "oracle": "rule",
+    "notes": "Header sorting is a front-end choice (CLAUDE.md 'Sortable tables'); the spec's 7.2 mentions sorting by year only."
+  },
+  "web/src/pages.test.tsx > sortable tables > only reorder what is shown – an edit in a sorted table changes its own line": {
+    "description": "Sorts the yearly costs by amount, then types into the first description shown.",
+    "expected": "The smaller line shows first; the edit goes to that line ('Smaller') and the saved order stays Big, Smaller – sorting only changes what is shown.",
+    "kind": "edge",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > renaming a scenario > is offered on a scenario's screens, refuses a blank or taken name, and moves the address": {
+    "description": "Uses Rename… on a scenario: a blank name, then a taken name, then 'Steady dues' confirmed with Enter.",
+    "expected": "Blank shows 'A scenario needs a name.'; 'Plan B' shows 'Another scenario is already called “Plan B”.' and Rename leaves the dialog open; Enter on 'Steady dues' renames it, moves the address to …/Steady%20dues/dues and saves Steady dues, Plan B.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule",
+    "notes": "Mixed: the refusals are the sad path; the successful rename is also checked."
+  },
+  "web/src/pages.test.tsx > renaming a scenario > waits while an entry is not usable, since nothing could be saved": {
+    "description": "Types a letter into a dues box, then looks at Rename….",
+    "expected": "Rename… is disabled while the entry is not usable, since no save could be made.",
+    "kind": "sad",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > renaming a scenario > is not offered on an adopted plan": {
+    "description": "Opens an adopted plan.",
+    "expected": "No Rename… button is offered.",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > sorted editable tables > keep a row in place while a figure in it is typed, until the next click": {
+    "description": "Sorts yearly costs by amount, then changes the smaller amount to 1,500 – now the larger – and sorts again.",
+    "expected": "The row stays in place while typed (1500 above 900); the new amount is saved; the next click sorts descending with 1,500 first.",
+    "kind": "edge",
+    "spec": [
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > sorted editable tables > put yearless costs first when sorted by year, as the start year": {
+    "description": "Sorts yearly costs by First year when one has no first year.",
+    "expected": "The yearless line (meaning the start year) comes first: From start, Sooner (2029), Later (2030).",
+    "kind": "edge",
+    "spec": [
+      "4.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > sorted editable tables > remove the assessment it shows, not the one in its saved place": {
+    "description": "Sorts a scenario's special assessments by year and removes the first one shown.",
+    "expected": "The 2028 'early' assessment shows first and is the one removed; the saved scenario keeps only the 2030 'late' one.",
+    "kind": "edge",
+    "spec": [
+      "5",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > sorted editable tables > fill a pasted column down the years in the order shown": {
+    "description": "Sorts the Fully Funded Balance table newest first and pastes two figures into 2031.",
+    "expected": "The pasted column fills down in the order shown: 2031 becomes 7 and 2030 becomes 8, while 2032 is untouched (203,200).",
+    "kind": "edge",
+    "spec": [
+      "4",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > yearly increases by period > add a stretch after the last, save them, and show what overlaps or is missing": {
+    "description": "On Dues, sets the first yearly increase to end in 2029, adds a second increase and types 8%.",
+    "expected": "The first increase keeps its last year 2029; the new one starts in 2030; the scenario is saved with 3% to 2029 and 8% from 2030; the server's problem 'no yearly dues increase covers 2028–2031' is shown under 'Yearly increases to fix'.",
+    "kind": "happy",
+    "spec": [
+      "5.1"
+    ],
+    "oracle": "rule",
+    "notes": "The overlap/gap message comes from the mocked server; the screen only displays it."
+  },
+  "web/src/pages.test.tsx > repeats of every-few-years costs > number each line and show its later years beneath it, following its first year": {
+    "description": "Shows an every-two-years plumbing cost from 2027, changes its first year to 2028, then turns off 'Show each one's repeats'.",
+    "expected": "Repeats show beneath it as 2029 and 2031 ('Repeat of #1 – Plumbing'), the 2029 one at $1,093 (1,000 × 1.03³ from base year 2026). With first year 2028 only 2030 repeats. Turning the box off hides the repeats.",
+    "kind": "happy",
+    "spec": [
+      "4.1"
+    ],
+    "oracle": "hand"
+  },
+  "web/src/pages.test.tsx > every-few-years costs in year order > place each repeat in its own year among the lines": {
+    "description": "Shows two every-few-years costs – plumbing every 3 years from 2027 and roof every 10 from 2028.",
+    "expected": "Rows in year order: Plumbing (2027), Roof (2028), then the plumbing repeat in 2030.",
+    "kind": "happy",
+    "spec": [
+      "4.1"
+    ],
+    "oracle": "hand"
+  },
+  "web/src/pages.test.tsx > every-few-years costs in year order > keep a line in place while its year is typed, and move it once the box is left": {
+    "description": "Changes plumbing's first year from 2027 to 2029, then leaves the box.",
+    "expected": "While typing the order stays Plumbing, Roof (with Plumbing still numbered #1); once the box is left it moves after Roof.",
+    "kind": "edge",
+    "spec": [
+      "4.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > every-few-years costs in year order > keep each line's repeats beneath it while a header sorts the table": {
+    "description": "Sorts every-few-years costs by Amount, descending.",
+    "expected": "Roof shows first, then Plumbing, with Plumbing's two repeats beneath it (numbered #2 as shown), not scattered by the sort.",
+    "kind": "edge",
+    "spec": [
+      "4.1",
+      "7.2"
+    ],
+    "oracle": "hand"
+  },
+  "web/src/pages.test.tsx > the Fully Funded Balance screen > explains what the figure means": {
+    "description": "Opens the Fully Funded Balance screen.",
+    "expected": "A 'What the Fully Funded Balance means' section explains it as what should have been saved by a given year, with two points – at 100% owners pay only for future wear; below 100% the difference is made up later through higher dues or special assessments.",
+    "kind": "happy",
+    "spec": [
+      "4",
+      "7.1"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > are named in the labels when every scenario shares them": {
+    "description": "Opens Compare when both scenarios share the cushion, target and current dues, and the expenses came from an edited set.",
+    "expected": "The labels name the shared figures – 'Years below the cushion ($10,000)', 'First year the target (70.0% funded) is met', 'Dues per unit per month – 2031' – with no separate 'Minimum cushion' row; above the table: 'Expenses from the set “Study A”, edited since it was loaded.'",
+    "kind": "happy",
+    "spec": [
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > get rows of their own, right above, when the scenarios differ": {
+    "description": "Opens Compare when an adopted plan keeps a different cushion ($25,000) and target (60%).",
+    "expected": "Rows 'Minimum cushion' and 'Percent-funded target' sit directly above 'Years below each scenario's cushion' and 'First year each scenario's target is met'; the cushion row shows $10,000 and $25,000; the note says 'Expenses not from a saved set. Plan B keeps the facts and expenses it was adopted with.'",
+    "kind": "edge",
+    "spec": [
+      "5.2",
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > names the current dues extra cost is measured against": {
+    "description": "Opens Compare when both scenarios' current dues are $500 (one written as 500.00).",
+    "expected": "Extra-cost labels say 'over today's $500 a month' (2027–2030, 2027–2031 and the yearly average); the row 'Current dues per unit per month – what extra cost is measured against' sits right above them showing $500 and $500; a note explains extra cost is what an owner pays above today's dues held flat.",
+    "kind": "happy",
+    "spec": [
+      "7.4"
+    ],
+    "oracle": "rule",
+    "notes": "Also checks that 500 and 500.00 count as the same figure."
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > says each scenario's current dues when they differ": {
+    "description": "Opens Compare when an adopted plan's current dues ($540) differ from the project's ($500), and turns on differences.",
+    "expected": "Labels say 'over each scenario's current dues' and none says 'today's'; the current dues row shows $500 and $540; with differences on, Plan B's shows ' (+$40)' marked neither better nor worse.",
+    "kind": "edge",
+    "spec": [
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > flags negative figures in the summary and percent funded as a low balance is": {
+    "description": "Opens Compare when one scenario has a negative lowest balance, a negative average extra cost and a negative percent funded in 2028.",
+    "expected": "The negative lowest balance and the negative 2028 percent funded are flagged as warnings; the negative average extra cost (a saving) is not.",
+    "kind": "edge",
+    "spec": [
+      "7.4"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > an adopted plan's frozen expenses > can be saved as an expense set, and un-adopting says they are dropped": {
+    "description": "On an adopted plan's Expenses screen, saves its frozen expenses as a set, then opens Un-adopt….",
+    "expected": "The save button is enabled though the rest is read-only; the name suggested is 'Expenses of Plan A'; the project is saved with that set while the plan itself is unchanged; the screen says 'Saved as the set “Expenses of Plan A”.'; the un-adopt dialog warns that it drops the facts and expenses it was adopted with.",
+    "kind": "happy",
+    "spec": [
+      "4.3",
+      "5.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > an adopted plan's frozen expenses > suggest a set name that fits, and refuse one too long, for a plan with a long name": {
+    "description": "Saves the frozen expenses of an adopted plan with a 100-character name as a set, then adds one more character.",
+    "expected": "The suggested name is cut to exactly 100 characters, starting 'Expenses of Plan xxx'; at 101 characters 'A set's name may be at most 100 characters.' shows and Save does nothing; back at 100 it saves under the suggested name.",
+    "kind": "edge",
+    "spec": [
+      "4.3",
+      "5.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts screens and old scenario addresses > list the facts' own problems, from the project's live run": {
+    "description": "Opens Facts and assumptions when the project run reports a problem with the facts.",
+    "expected": "'the Fully Funded Balance is missing for 2033' is listed in an alert that also says 'Fix these to see results'.",
+    "kind": "sad",
+    "spec": [
+      "4",
+      "7.2"
+    ],
+    "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > the project's facts screens and old scenario addresses > send an ordinary scenario's facts address to the project's screen": {
+    "description": "Opens an old-style address for an ordinary scenario's Expenses screen (from before v2.0).",
+    "expected": "It is sent on to the project's Expenses screen (…/expenses), which shows the Expense sets panel.",
+    "kind": "edge",
+    "spec": [
+      "7.1",
+      "7.2"
+    ],
+    "oracle": "rule"
+  }
+}

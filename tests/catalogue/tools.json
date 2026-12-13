@@ -1,0 +1,295 @@
+{
+  "tests/tools/test_catalogue_check.py::test_the_spec_headings_are_the_sections": {
+    "description": "Reads a small made-up requirements text and lists its numbered headings as the catalogue's spec sections, ignoring the title and anything deeper than ###.",
+    "expected": "Sections 1, 4.1, 7.1 and 9 with their heading text and level, in the order written.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_a_lettered_part_of_a_heading_is_a_section_but_other_numbers_are_not": {
+    "description": "Checks which section numbers an entry may cite – a heading, or a heading with one letter after it such as 7.1a – and where a lettered part is placed in the coverage grid.",
+    "expected": "7.1a and 9 are accepted; 7.2, 7.1ab and a too-deep 9.9 are refused; 7.1a is listed straight after 7.1.",
+    "kind": "edge",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_areas_come_from_the_path": {
+    "description": "Works out each test's area from where its file lives.",
+    "expected": "tests/engine is the engine, tests/app the server, tests/store the store, web the screens – except the screens' run-log test, which belongs with tests/tools to the tools; a folder that only starts with the same letters is not taken for an area.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_check_names_missing_orphaned_and_invalid_entries": {
+    "description": "Runs the catalogue check on two made-up tests and three entries – one matching, one for a test that no longer exists, one for a missing screens test with a bad kind, an unknown field and a section that is not a heading.",
+    "expected": "The undescribed test, both entries with no test and the three invalid fields are each named; when the screens' tests could not be listed, or a Python module failed to import, the entries for those tests are not also reported as having no test.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_every_field_is_checked": {
+    "description": "Checks a good entry and one with every field wrong – a blank description, no expected result, an unknown oracle, a spec given as text rather than a list, and notes that are not text.",
+    "expected": "The good entry has no problems; the bad one has exactly those five, each in plain words.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_catalogue_files_are_read_with_duplicates_refused": {
+    "description": "Reads four catalogue files – a test described in two of them, a file naming the same test twice, a file that is a list rather than an object, and an entry that is plain text.",
+    "expected": "The test described twice is reported with both file names, the file with a repeated key and the list file are reported as unreadable, and the plain-text entry is reported as not an object.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_vitest_list_gives_keys_relative_to_the_repository": {
+    "description": "Turns vitest's list of screens tests – with a warning line holding a bracket before the JSON, noise after it, a drive letter spelled in a different case and a test with no line – into catalogue keys.",
+    "expected": "Keys are the file's path from the repository, then the test's full name; the same name twice is one test run as two cases, with the first one's line.",
+    "kind": "edge",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_the_github_address_comes_from_the_remote": {
+    "description": "Works out the GitHub address the source links use from the repository's remote, written as HTTPS or SSH.",
+    "expected": "Both give https://github.com/<owner>/<repo>; a remote that is not on GitHub gives no address, so no source links are made.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_the_headline_counts_covered_sections_without_a_sad_path_test": {
+    "description": "Counts three described tests into the coverage grid and writes the page's headline from it.",
+    "expected": "Section 4.1 has one happy and one sad test; the headline reads '3 tests, 3 spec sections covered, 1 without a sad-path test' (section 1 has only an edge case).",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "hand"
+  },
+  "tests/tools/test_catalogue_check.py::test_the_page_inlines_its_data_so_nothing_in_it_can_close_the_script": {
+    "description": "Builds the catalogue page for a test whose name, docstring, description and notes all hold a closing script tag, a script of its own and the start of an HTML comment.",
+    "expected": "The page starts with <!DOCTYPE html> and its title is followed by its search description; the inlined data holds no '<' at all yet reads back unchanged, the page has exactly two script elements each closed once, and no HTML comment is opened.",
+    "kind": "security",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_tests_outcome_is_counted_as_pytest_counts_it": {
+    "description": "Works out one test's outcome from its set-up, call and tear-down reports, for eight combinations – passing, failing, a failed set-up, a skip, a failed tear-down after a pass and after a failure, an expected failure and an unexpected pass.",
+    "expected": "Outcomes passed, failed, error, skipped, error, failed, xfailed and xpassed; and the counts pytest's own summary gives – a failed teardown after a pass is 1 passed and 1 error, a failed call and teardown 1 failed and 1 error.",
+    "kind": "edge",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_private_cases_parameter_never_reaches_the_log": {
+    "description": "Gives the run log four test cases, three marked as reading the private data set, two of them with a scenario's name in their parameter.",
+    "expected": "The unmarked case is left alone; the named private cases are logged as private-1 and private-2, and a case already called private keeps that name – no scenario name survives.",
+    "kind": "security",
+    "spec": [
+      "8.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_run_is_written_to_a_new_file_of_its_own_with_private_failures_kept_quiet": {
+    "description": "Feeds the run log a passing test, a failing test and a failing private-data test, with HOA_PRIVATE_DIR set, and ends the session.",
+    "expected": "One run file recording the suite, commit, clean tree, private set and counts (1 passed, 2 failed) but not the command line; the ordinary failure keeps the first line of its message and its duration, while the private one keeps only its renamed key and outcome.",
+    "kind": "security",
+    "spec": [
+      "8.1",
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_collect_only_run_writes_nothing_and_a_broken_log_is_ignored": {
+    "description": "Ends a collect-only session, then a session whose log folder cannot be made because a file stands in its place.",
+    "expected": "The collect-only run writes no log at all; the broken one raises nothing, so a test run never fails because of its log.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_the_runs_page_finds_failure_rates_flaky_and_slow_tests": {
+    "description": "Analyses three made-up runs – two on the same clean commit, one with uncommitted changes – with a test that passes then fails, one that keeps failing, and a slow one that errors once.",
+    "expected": "Failure rates 2 of 2, 1 of 3 and 1 of 3, highest first; only the test that passed and failed on the clean commit is flaky; the slow test leads the slowest list; the headline reads '3 runs, 3 tests failed at least once, 1 flaky'.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "hand"
+  },
+  "tests/tools/test_run_log.py::test_the_runs_page_reads_only_whole_run_files": {
+    "description": "Points the runs page at a folder holding a good run file, a half-written temporary file, a broken file and a file that is not a run.",
+    "expected": "Only the good run is read; the broken and non-run files are reported as skipped, the temporary file is passed over silently, and the page is built from the one run without asking for any web font.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_collecting_never_reads_the_private_data_set": {
+    "description": "Collects a made-up test folder with HOA_PRIVATE_DIR pointing at a scratch folder holding a secret file, where the test module would open that file at import if it could see the variable.",
+    "expected": "The test is collected with no error – the variable was not visible while collecting – and HOA_PRIVATE_DIR is set back as it was afterwards.",
+    "kind": "security",
+    "spec": [
+      "8.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_check_from_the_command_line_counts_a_collection_error_as_a_problem": {
+    "description": "Runs `catalogue.py --check` end to end when one Python test module fails to import.",
+    "expected": "The exit code is 1; the import failure is listed under 'Tests that cannot be collected', that module's entry is not also listed as having no test, and the summary reads '1 test, 2 entries – 1 problem'.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_catalogue_check.py::test_check_from_the_command_line_passes_a_complete_catalogue": {
+    "description": "Runs `catalogue.py --check` end to end with an entry left over for a test that is gone, then with that entry removed.",
+    "expected": "First exit code 1 with the leftover entry named; then exit code 0 and 'the catalogue is complete'.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_private_cases_are_numbered_before_any_is_deselected": {
+    "description": "Checks when the run log numbers the private cases – before -k or -m deselects any.",
+    "expected": "Its collection hook runs first (tryfirst), so private-<n> names the same case in every run, whatever was selected.",
+    "kind": "edge",
+    "spec": [
+      "8.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_without_the_private_set_the_command_line_is_kept": {
+    "description": "Ends a run started with -k when HOA_PRIVATE_DIR is not set.",
+    "expected": "The run file keeps the command-line arguments and says the private set was not used.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_private_case_stays_quiet_when_the_marking_fails": {
+    "description": "Makes the private marking fail during collection, with HOA_PRIVATE_DIR set, then logs an ordinary failure and a private case whose marker was lost.",
+    "expected": "The log fails closed – no message is kept for any test, and the private case's key loses its parameter, so no scenario name reaches the file.",
+    "kind": "security",
+    "spec": [
+      "8.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_case_marked_private_is_quiet_even_without_its_number": {
+    "description": "Logs a failing case whose report carries the private marker but which was never numbered.",
+    "expected": "It is logged by its base name and outcome only – no message, no parameter.",
+    "kind": "security",
+    "spec": [
+      "8.1"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_runs_ending_in_the_same_millisecond_never_share_a_file": {
+    "description": "Writes 300 runs with the same time stamp from one process.",
+    "expected": "300 separate files, each holding its own run, and no temporary file left behind.",
+    "kind": "edge",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule",
+    "notes": "Before the random part was added to the name, runs in the same millisecond overwrote each other."
+  },
+  "tests/tools/test_run_log.py::test_only_the_newest_runs_are_kept": {
+    "description": "Prunes a folder of twelve run files down to five.",
+    "expected": "The five newest (by the time at the start of the name) are kept; the rest are deleted.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "tests/tools/test_run_log.py::test_a_link_where_the_log_folder_should_be_is_never_written_through": {
+    "description": "Puts a junction (a symbolic link elsewhere) where the run log's folder should be.",
+    "expected": "Nothing is written, and the folder the link points to stays empty.",
+    "kind": "security",
+    "spec": [
+      "10.1"
+    ],
+    "oracle": "rule",
+    "notes": "Skipped where the machine cannot make the link."
+  },
+  "tests/tools/test_run_log.py::test_the_runs_page_takes_no_boolean_or_endless_number_for_a_duration": {
+    "description": "Gives the runs page durations of true and false, and run files holding NaN and Infinity.",
+    "expected": "Boolean durations are left out of the slowest tests and the timeline; both files with endless numbers are skipped as unreadable.",
+    "kind": "sad",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/run-log.test.ts > the screens' run log > names a run by its UTC time, sortable and without colons": {
+    "description": "Makes the file-name time stamp for 13 December 2026, 10:15:30.007 UTC.",
+    "expected": "20261213T101530007Z.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "hand"
+  },
+  "web/run-log.test.ts > the screens' run log > keeps only the first non-blank line of a failure, cut to 300 characters": {
+    "description": "Shortens three failure messages – one starting with a blank line, none at all, and one of 400 characters.",
+    "expected": "'expected 1 to be 2', an empty string, and 300 characters.",
+    "kind": "edge",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/run-log.test.ts > the screens' run log > writes nothing for vitest list, which runs no test": {
+    "description": "Checks which vitest commands are taken for listing rather than running.",
+    "expected": "`list --json` is a listing (no run file); `run --silent` is a run.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "rule"
+  },
+  "web/run-log.test.ts > the screens' run log > counts each test once and keys it by its file and full name": {
+    "description": "Summarises a made-up test file with a passing, a failing and a skipped test, plus an unhandled error.",
+    "expected": "Counts 1 passed, 1 failed, 1 skipped, 1 error; keys are the file's path from the repository then the full name; durations in seconds; the failure keeps only its first line.",
+    "kind": "happy",
+    "spec": [
+      "10.3"
+    ],
+    "oracle": "hand"
+  },
+  "web/run-log.test.ts > the screens' run log > writes every run to a new file, keeps the newest, and never writes through a link": {
+    "description": "Writes 20 runs in the same millisecond, prunes the folder, and tries to write through a junction.",
+    "expected": "20 separate files, the first reading back as written; older files pruned; nothing written through the junction.",
+    "kind": "security",
+    "spec": [
+      "10.1",
+      "10.3"
+    ],
+    "oracle": "rule",
+    "notes": "The junction part is skipped where the machine cannot make one."
+  }
+}

@@ -1,0 +1,1098 @@
+{
+  "tests/engine/test_acceptance.py::test_matches_reference_workbook": {
+    "description": "Each scenario of the fictional demo project (Dues only, Two-part assessment, Hold then catch up, Steady increase, Insurance shock, the adopted two-part assessment, Stepped increases) is read from its project file and run through the engine, and every yearly figure and summary measure is compared with the figures LibreOffice worked out from the exported demo workbook's own formulas. With HOA_PRIVATE_DIR set, the private real project's scenarios are compared the same way.",
+    "expected": "For every scenario the engine covers the same years as the workbook, and every field in expected.json matches – money within half a cent, ratios (percent funded) within 1e-9, flags, counts and years exactly. One case per scenario; the private case is a single skipped case unless HOA_PRIVATE_DIR is set.",
+    "kind": "happy",
+    "spec": ["9", "6", "8.2"],
+    "oracle": "spreadsheet",
+    "notes": "The private case needs the private data set (marked private_data); without it the test is skipped. Each project file is read whole, so a fixture of an older schema goes through the upgrades to schema 4 before its figures are compared. A fixture folder without expected.json becomes a failing case. The demo workbook's formulas and the engine share an author, which is why test_worked_examples.py exists."
+  },
+  "tests/engine/test_project.py::test_the_first_scenario_not_adopted_gives_the_project_its_facts_and_expenses": {
+    "description": "The demo project as it was at v1.9 (schema 3, every scenario holding its own facts) is upgraded to schema 4, where the project holds the facts.",
+    "expected": "The project's facts are exactly those of its first scenario, Dues only; its expenses came from the set 'Expenses from Dues only' and are not marked as edited.",
+    "kind": "happy",
+    "spec": ["8.2", "4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_each_different_set_of_expenses_is_saved_once_named_after_its_first_scenario": {
+    "description": "Upgrading the v1.9 demo saves each different set of scenario expenses once, as an expense set named after the first scenario that had it.",
+    "expected": "Four sets, in order – 'Expenses from Dues only' (shared by five scenarios), 'Expenses from Insurance shock', 'Expenses from Adopted – two-part assessment', 'Expenses from Worked-out Fully Funded Balance'; every original scenario's expenses equal exactly one of them.",
+    "kind": "happy",
+    "spec": ["8.2", "4.3", "9"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_adopted_plans_keep_their_facts_and_figures_and_say_which_set_they_were": {
+    "description": "After the schema 3 upgrade of the v1.9 demo, each adopted plan keeps the facts it was adopted with as its frozen copy and records which expense set its expenses were saved as.",
+    "expected": "Each adopted plan's facts are unchanged, its adoption names 'Expenses from <its name>', and running it gives exactly the same results as before the upgrade.",
+    "kind": "happy",
+    "spec": ["8.2", "5.2", "9"],
+    "oracle": "engine",
+    "notes": "Before and after are both the engine's figures – it checks the upgrade changes nothing, not that the figures are right."
+  },
+  "tests/engine/test_project.py::test_scenarios_on_the_project_facts_keep_their_figures_and_the_others_are_named": {
+    "description": "After the schema 3 upgrade every scenario that is not adopted runs on the project's facts; those whose own facts differed are listed in the upgrade report, saying what differed and whether their figures change.",
+    "expected": "Non-adopted scenarios hold no facts of their own; only Insurance shock and Worked-out Fully Funded Balance change figures; the report is exactly two sentences – Insurance shock (its interest rate, owner-vote limits, source notes, 3 expense lines, its Fully Funded Balance, figures change, saved as 'Expenses from Insurance shock', loading it does not bring back its other facts) and Worked-out Fully Funded Balance (4 expense lines, its Fully Funded Balance, figures change, now matches Dues only exactly, saved as its own set).",
+    "kind": "happy",
+    "spec": ["8.2", "9"],
+    "oracle": "engine",
+    "notes": "The report wording is checked word for word."
+  },
+  "tests/engine/test_project.py::test_the_upgrade_names_facts_alone_and_every_kind_of_expense_difference": {
+    "description": "Two-scenario projects are upgraded where the second scenario differs from the first by its years and number of units, by one added expense line, by the order of its expense lines, or by an expense base year a year earlier.",
+    "expected": "The report sentence for 'Other' starts with 'its years, its number of units', '1 expense line', 'the order of its expense lines' or 'its expense base year' respectively; a second set 'Expenses from Other' is made only when the expenses differ as a set (a different order alone makes none).",
+    "kind": "happy",
+    "spec": ["8.2", "4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_every_scenario_adopted_gives_the_first_ones_facts": {
+    "description": "A schema 3 project in which every scenario is an adopted plan (two of them) is upgraded.",
+    "expected": "The project takes the first scenario's facts, the report is empty (adopted plans keep their own facts, so nothing changes) and every scenario still holds its facts.",
+    "kind": "edge",
+    "spec": ["8.2", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_a_project_without_scenarios_starts_from_the_defaults": {
+    "description": "A schema 3 project file with no scenarios at all is upgraded.",
+    "expected": "The project gets the facts a new project starts with for next year (blank_facts), no scenarios, no expense sets, expenses from no set and an empty report.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_set_names_stay_unique_and_short_enough": {
+    "description": "Three scenarios with 200-character names that differ only at the end, each with a different expense base year, are upgraded, so three set names would collide once cut to length.",
+    "expected": "Three distinct set names, each at most 100 characters; the second ends ' (2)' and the third ' (3)'.",
+    "kind": "edge",
+    "spec": ["8.2", "4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_many_scenarios_are_upgraded_without_comparing_every_pair": {
+    "description": "A crafted schema 3 file with the most scenarios a project may hold (200), each with an expense base year cycling through 40 values, is upgraded while the test counts how many expense sets are built.",
+    "expected": "40 sets; the project's expenses come from 'Expenses from S0'; S40 is not reported (it has S0's expenses), S39 is saved as its own set and S41 as S1's; S39 now matches S0 exactly; sets are built exactly 240 times (one per scenario plus one per different set) – linear, not one comparison for every pair.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Guards against a small crafted file making the upgrade do quadratic work (a denial of service)."
+  },
+  "tests/engine/test_project.py::test_the_upgrades_funding_key_names_every_field_of_a_dues_path": {
+    "description": "A guard on the code itself – the upgrade compares scenarios' funding by a list of dues-path fields, so this checks that list is still complete.",
+    "expected": "A dues path's fields are exactly mode, explicit, first_value, increases and overrides.",
+    "kind": "edge",
+    "spec": ["8.2", "5"],
+    "oracle": "rule",
+    "notes": "A maintenance guard rather than a behaviour test – it fails when a field is added to DuesPath, as a reminder to add it to the upgrade's funding key."
+  },
+  "tests/engine/test_project.py::test_a_schema_3_scenario_without_facts_is_refused": {
+    "description": "A schema 3 project file whose first scenario has its facts set to null is read.",
+    "expected": "Reading is refused with a ProjectFormatError saying the scenario is missing its facts.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_older_schemas_upgrade_all_the_way": {
+    "description": "The demo project as a schema 2 file is read and upgraded through schema 3 to schema 4.",
+    "expected": "The result passes the project checks and has project-level facts and at least one expense set.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Checks the result is well formed; the figures of the schema 2 upgrade are checked in test_units.py."
+  },
+  "tests/engine/test_project.py::test_a_project_file_round_trips": {
+    "description": "The upgraded demo is written as a schema 4 project file and read back, once as it is and once with its expenses marked as edited.",
+    "expected": "The file says schema_version 4; only adopted plans carry facts in the file; reading it back gives the same project with no upgrade report; the 'edited' mark survives.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_a_bad_project_file_is_refused": {
+    "description": "A schema 4 project file is damaged in one way at a time – a scenario given facts of its own, an adopted plan missing its frozen facts, expenses from a set that does not exist, expenses marked edited from no set, two sets with the same name, a blank set name, a set name over 100 characters, 201 expense sets, sets or scenarios that are not a list, and schema version 5.",
+    "expected": "Each is refused with a ProjectFormatError naming the problem ('facts of its own', 'missing the facts it was adopted with', 'not a saved set', 'cannot have been edited', 'names must be unique', 'needs a name', 'at most', 'at most 200', 'should be a list', 'not supported'). Varies: the damage and its message.",
+    "kind": "sad",
+    "spec": ["8.2", "4.3", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_an_adoption_keeps_the_set_its_expenses_came_from": {
+    "description": "An adopted plan's record of where its expenses came from is read back from a project file, once marked as edited since, and once with no set named.",
+    "expected": "The adoption reads as adopted 2026-10-14, order 1, from 'Expenses from Adopted – two-part assessment', edited; with the set cleared, 'edited' reads back false (edited since no set means nothing).",
+    "kind": "happy",
+    "spec": ["5.2", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_loading_a_set_swaps_the_expenses_and_their_base_year_and_nothing_else": {
+    "description": "The Insurance shock expense set, given a 2027 base year and its own base-year note, is loaded into the project's facts; then the first set is loaded back.",
+    "expected": "The loaded expenses equal the set; reserve inflation and interest rate are unchanged; source notes keep the project's except the base-year note, which is the set's, and the Fully Funded Balance note, which goes with the expenses; loading the first set back gives the same summary, Fully Funded Balance, and yearly operating costs, reserve expenses and ending balances as before.",
+    "kind": "happy",
+    "spec": ["4.3", "9"],
+    "oracle": "engine",
+    "notes": "The round trip compares the engine's figures before and after."
+  },
+  "tests/engine/test_project.py::test_a_set_keeps_blank_operating_years_as_the_start_year_and_its_inflation": {
+    "description": "The demo's monthly and yearly lines with no first year are saved as a set, and the set is loaded into facts whose start year has moved a year later.",
+    "expected": "The set stores each blank first year as the project's start year and records the project's reserve inflation; after the start year moves, the loaded lines still start in the original start year.",
+    "kind": "happy",
+    "spec": ["4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_loading_keeps_the_fully_funded_balance_years_a_set_lacks": {
+    "description": "A set holding a typed Fully Funded Balance for the start year only (1 dollar) is loaded.",
+    "expected": "The loaded Fully Funded Balance is the project's for every year, with the start year replaced by 1.",
+    "kind": "edge",
+    "spec": ["4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_sets_are_the_same_whatever_their_name_line_order_or_inflation_but_not_notes": {
+    "description": "A set is compared with a copy renamed, with its lines in reverse order and saved at 9% inflation, and with a copy where one line's source note differs.",
+    "expected": "The renamed, reordered copy at another inflation counts as the same set; the one with a different source note does not.",
+    "kind": "happy",
+    "spec": ["4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_every_field_of_a_set_but_its_name_and_inflation_makes_it_different": {
+    "description": "Each field of an expense set is changed in turn – name, saved inflation, lines (one dropped), base year, a Fully Funded Balance year, worked-out or typed, source notes – and the set's comparison key is compared.",
+    "expected": "Only a changed name or saved inflation leaves the set the same; every other change makes it different; the list of fields changed covers every field the set has.",
+    "kind": "happy",
+    "spec": ["4.3"],
+    "oracle": "rule",
+    "notes": "Also a maintenance guard – a field added to ExpenseSet fails it until it is named here."
+  },
+  "tests/engine/test_project.py::test_a_grown_path_moved_to_a_later_start_carries_on_from_what_it_charged": {
+    "description": "The demo's Dues only plan (a grown dues path) is moved to a start year three years later; then it is 'moved' to its own start year, to a year after its old horizon, and the same is tried with typed dues and with a scenario with problems (a blank name).",
+    "expected": "Moved three years on, its first-year value is what it charged in that year and its increases are unchanged; in the four other cases the scenario is returned untouched.",
+    "kind": "happy",
+    "spec": ["5"],
+    "oracle": "engine",
+    "notes": "What it charged is taken from the engine's own dues resolver; hand-worked figures for the same rule are in test_worked_examples.py."
+  },
+  "tests/engine/test_project.py::test_the_upgrade_carries_a_scenarios_dues_onto_the_projects_start_year": {
+    "description": "A schema 3 project whose second scenario, 'Early', starts two years before the first is upgraded, so Early's dues must be carried onto the project's start year.",
+    "expected": "Early's first-year value becomes what it charged in the project's start year, and its report sentence starts 'Early – its years'.",
+    "kind": "happy",
+    "spec": ["8.2", "5"],
+    "oracle": "engine",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_a_scenario_runs_on_the_projects_facts_unless_it_keeps_its_own": {
+    "description": "In the upgraded demo, a scenario without facts and an adopted plan are each prepared for running; the scenario without facts is also run directly.",
+    "expected": "The plain scenario runs on the project's facts; the adopted plan is returned as it is, with its own; every scenario is runnable; running a scenario with no facts at all is refused with 'no facts to run on'.",
+    "kind": "happy",
+    "spec": ["3", "5.2", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_a_blank_projects_facts_are_the_spec_defaults": {
+    "description": "The facts a new project gets for a 2027 start are checked against the spec's defaults.",
+    "expected": "2027–2040 (14 years), base year 2026, Fully Funded Balance years 2027–2041, reserve and operating inflation 3%, interest 2%, a 70% target, no expense lines, 1 unit.",
+    "kind": "happy",
+    "spec": ["4"],
+    "oracle": "rule",
+    "notes": "Does not check the 20% and 5% vote limits or that the amounts are zero."
+  },
+  "tests/engine/test_project.py::test_a_long_scenario_name_is_shortened_in_the_report": {
+    "description": "A scenario with a 500-character name and a different number of units is upgraded, so it appears in the upgrade report.",
+    "expected": "The sentence starts with the name cut to 99 characters and '…', then ' – its number of units', and is under 300 characters long.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_the_report_says_figures_stay_the_same_when_only_words_or_order_differ": {
+    "description": "Two-scenario projects are upgraded where the second differs only by one line's description and source note, or only by the order of its lines.",
+    "expected": "Reworded – 'Other – 1 expense line – its figures stay the same', with a second set saved; reordered – 'Other – the order of its expense lines – its figures stay the same', with no second set.",
+    "kind": "edge",
+    "spec": ["8.2", "4.3"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_project.py::test_carrying_dues_on_tidies_the_periods_and_pinned_years_to_the_new_start": {
+    "description": "A 2027–2040 path of $700 rising 8% for 2028–2030, 3% for 2031–2034 and 2% from 2035, with 2029 pinned at $800 and 2033 at $900, is moved to start in 2030; then paths with one period over every year, and one from 2028, are moved the same way.",
+    "expected": "First-year value $864 (2029's $800 plus 8%); the 2028–2030 period and the 2029 pin are dropped, the later periods and the 2033 pin kept, and the result has no problems on 2030–2043; a whole-horizon period stays whole-horizon, and a period from 2028 becomes one from the new start.",
+    "kind": "happy",
+    "spec": ["5", "5.1"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_rate_mode_rounds_each_year_from_unrounded_growth": {
+    "description": "Dues of $100 rising 12.5% a year, rounded to whole dollars, over 2030–2033.",
+    "expected": "100, 113, 127, 142 – each year rounded half up from the unrounded growth (112.50, 126.5625, 142.38…), never grown from the rounded figure (113 × 1.125).",
+    "kind": "edge",
+    "spec": ["5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_rate_mode_without_rounding_keeps_cents": {
+    "description": "Dues of $100 rising 12.5% with rounding turned off.",
+    "expected": "2031's dues are $112.50 exactly.",
+    "kind": "happy",
+    "spec": ["5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_pinned_year_restarts_growth_and_is_never_rounded": {
+    "description": "Dues of $100 rising 10% with 2031 pinned at $150.40, rounded to whole dollars.",
+    "expected": "100, 150.40 (the pin kept to the cent), 165, 182 – growth restarts from the pinned value.",
+    "kind": "happy",
+    "spec": ["5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_pinning_the_start_year_replaces_the_first_value": {
+    "description": "Dues of $100 at 0% growth with the start year 2030 pinned at $90.",
+    "expected": "90 in 2030 and 90 in 2031 – the pin replaces the first-year value.",
+    "kind": "edge",
+    "spec": ["5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_typed_first_value_is_not_rounded": {
+    "description": "A typed first-year value of $100.40 at 0% growth, rounded to whole dollars.",
+    "expected": "2030 stays $100.40 as typed; 2031, a grown year, is rounded to $100.",
+    "kind": "edge",
+    "spec": ["5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_expense_lines_inflate_unless_nominal_and_are_kept_for_display": {
+    "description": "A 2030–2034 projection at 10% reserve inflation from 2030, with a $10,000 roof in 2031 in base-year dollars and a $5,000 study in 2031 already in that year's dollars.",
+    "expected": "2031's reserve expenses are $16,000 – the roof inflated to $11,000, the study as entered at $5,000 – and both lines are listed for display with those amounts.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_operating_shortfall_is_flagged_and_not_taken_from_reserves": {
+    "description": "Dues of $90 for 10 units ($10,800 a year) against $12,000 of operating costs, on a $100,000 balance at 1% interest.",
+    "expected": "2030 is flagged as an operating shortfall, the contribution to reserves is 0, and the balance ends at $101,000 – only interest added, the shortfall not taken from reserves.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_zero_ffb_gives_no_percent_funded": {
+    "description": "A projection whose Fully Funded Balance is 0 in every year.",
+    "expected": "Every year has no percent funded (shown as a dash), and the year-4 and end-year percent funded summary measures are empty too.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_target_balance_is_the_target_share_of_next_years_ffb": {
+    "description": "A Fully Funded Balance rising $10,000 a year from $200,000, with a 60% target.",
+    "expected": "Each year's target balance is 60% of the next year's Fully Funded Balance; 2030's is $126,000 (60% of 2031's $210,000).",
+    "kind": "happy",
+    "spec": ["6", "4"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_the_target_is_met_exactly_when_the_balance_reaches_the_target_balance": {
+    "description": "The same facts run with dues of $50, $200 and $2,000 a month.",
+    "expected": "In every year of every run, 'meets target' is yes exactly when the ending balance is at or above the target balance.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": "A property check; the exact boundary is pinned in test_worked_examples.py."
+  },
+  "tests/engine/test_units.py::test_the_target_balance_does_not_move_with_funding": {
+    "description": "The same facts run with dues of $50 and of $2,000 a month.",
+    "expected": "The ending balances differ but the target balances are identical year by year – the target depends only on the facts.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_negative_balance_never_meets_the_target": {
+    "description": "A $1,000 balance at 1% interest, no dues, $16,000 of 2031 reserve expenses, and a Fully Funded Balance of 0 for 2032 only.",
+    "expected": "2031 ends at −$14,979.90 (1,010 + 10.10 interest − 16,000) and does not meet its target of $0; 2032 ends at −$14,979.90 again (no interest while negative) and does not meet its $100,000 target balance.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_the_demo_target_balances_worked_by_hand": {
+    "description": "Target balances of the demo project's scenarios, worked by hand in the math audit of December 6, 2026 – Dues only, the adopted plan (on its frozen facts) and Two-part assessment.",
+    "expected": "Dues only – $380,400, $411,000 and $684,000 in 2027, 2029 and 2042; the adopted plan – $371,400, $390,000, $675,000, and in 2029 a balance of $399,942.85 that meets its target; Two-part assessment in 2029 – target $411,000, balance $409,727.42, not met.",
+    "kind": "happy",
+    "spec": ["6", "5.2"],
+    "oracle": "hand",
+    "notes": "The target balances are target × next year's Fully Funded Balance by hand; the two ending balances agree with the demo's LibreOffice figures."
+  },
+  "tests/engine/test_units.py::test_the_demo_target_balance_on_a_worked_out_ffb": {
+    "description": "The demo's 'Worked out from useful lives' expense set is loaded and Dues only is run, so the target balance follows a worked-out Fully Funded Balance.",
+    "expected": "2031 – target $57,185.55 (60% of $95,309.26), balance $57,739.07, met; 2037 – target $119,334.31, balance $108,899.39, not met; 2042 – target $163,885.45.",
+    "kind": "happy",
+    "spec": ["6", "4.2", "4.3"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_zero_ffb_gives_a_zero_target_balance_met_by_any_balance_not_below_zero": {
+    "description": "A Fully Funded Balance of 0 in every year, first with a $0 balance and no dues (so the 2031 roof drives it negative), then with $200 dues and a positive balance.",
+    "expected": "2030's target balance is 0 and its $0 ending balance meets it; 2031 goes negative and does not; with dues, every year's target is 0 and met, yet no year is the first year the target is met.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": "Decided by Gregory on December 12 and 13, 2026."
+  },
+  "tests/engine/test_units.py::test_the_first_year_met_skips_years_with_nothing_to_fund": {
+    "description": "A Fully Funded Balance of $1,000 a year except 0 for 2031, so 2030's target is 0, with enough dues to meet every target.",
+    "expected": "Every year meets its target, but the first year met is 2031 – 2030, with nothing to fund, is skipped.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_zero_balance_meets_a_zero_target": {
+    "description": "No balance, no dues, no expenses and a Fully Funded Balance of 0.",
+    "expected": "2030 ends at 0 with a target balance of 0 and meets it.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_needs_vote_on_dues_jump_from_current_dues": {
+    "description": "Current dues of $100 with a 20% limit, and typed dues of 121, 121, 146, 146, 146.",
+    "expected": "A vote is needed in 2030 (21% over current dues) and 2032 (about 20.7% over 2031) and in no other year.",
+    "kind": "happy",
+    "spec": ["6", "4"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_rise_of_exactly_the_limit_needs_no_vote": {
+    "description": "Current dues of $100 and a 20% limit, with typed dues of 120, then 144 – a rise of exactly 20% twice.",
+    "expected": "No year needs a vote.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_needs_vote_on_assessment_over_budget_share": {
+    "description": "A 2030 budget of $14,400 (operating $12,000 plus contribution $2,400) and a 5% limit, so $720 for all 10 units, with an assessment of $73 or $72 per unit.",
+    "expected": "$73 per unit ($730) needs a vote; $72 per unit ($720, exactly the limit) does not.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_no_vote_rules_when_limits_are_absent": {
+    "description": "Both governance limits left out, with dues jumping from $100 to $500 and a $99,999 assessment per unit.",
+    "expected": "No year needs a vote.",
+    "kind": "edge",
+    "spec": ["4", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_no_dues_jump_rule_from_zero_dues": {
+    "description": "Current dues of $0 and first-year dues of $500.",
+    "expected": "2030 does not need a vote – a rise from zero has no percentage.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_assessments_in_the_same_year_add_up": {
+    "description": "Two special assessments in 2031, of $10 and $15 per unit, for 10 units.",
+    "expected": "2031's assessment is $25 per unit and $250 in all.",
+    "kind": "happy",
+    "spec": ["5", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_summary_for_a_five_year_horizon": {
+    "description": "Summary measures of a five-year projection with typed dues of 100, 200, 300, 400, 500, current dues of $100 and no cushion.",
+    "expected": "Dues $100 in year 1 and $400 in year 4; the year-9 measures are empty; owner outlay over five years $18,000; extra cost over four years $7,200; average owner cost the total over 5; no LOW years; no shortfall years (2030's dues exactly cover operating).",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_first_target_year": {
+    "description": "Dues of $2,000 a month, well above what the target needs.",
+    "expected": "The first year the target is met is 2030.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_lowest_balance_and_its_year": {
+    "description": "Dues that exactly cover operating costs, so the balance moves only by 1% interest and the $16,000 of 2031 expenses.",
+    "expected": "Lowest balance $86,010.00 (101,000 × 1.01 − 16,000), in 2031.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_extra_cost_vs_current_dues_includes_the_assessment": {
+    "description": "Dues of $110 against current dues of $100, with a $25 assessment per unit in 2031.",
+    "expected": "The dues increase over current dues is $120 a year in 2030 and 2031; the extra cost is $120 and $145 (the assessment included); the running extra cost after 2031 is $265.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_invalid_inputs_raise_with_every_problem": {
+    "description": "A scenario with 0 units and typed dues for only four of its five years is run.",
+    "expected": "Running is refused with exactly two problems – 'there must be at least one unit' and 'dues are missing for 2034'.",
+    "kind": "sad",
+    "spec": ["4", "5", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_an_impossible_horizon_is_reported_alone": {
+    "description": "Facts with an end year of 1,000,000,000 are checked.",
+    "expected": "One problem only – 'the horizon must be 5–30 full years, not 999997971' – nothing else is checked over it.",
+    "kind": "security",
+    "spec": ["4"],
+    "oracle": "rule",
+    "notes": "Guards against walking a huge horizon year by year. A horizon just outside the limits (4 or 31 years) is not tested here."
+  },
+  "tests/engine/test_units.py::test_validate_facts_reports_each_rule": {
+    "description": "Facts with 60% reserve inflation, a 0% target, a −$1 starting balance, a −$5 expense line and a Fully Funded Balance typed only for 2030, at −$1.",
+    "expected": "The first problem is 'Fully Funded Balance is missing for 2031, 2032, 2033, 2034, 2035'; also listed – reserve inflation outside 0–50%, the target outside above 0%–100%, a negative starting balance, the 2031 expense 'Gate' negative, and 2030's Fully Funded Balance negative.",
+    "kind": "sad",
+    "spec": ["4", "4.1"],
+    "oracle": "rule",
+    "notes": "Operating inflation, interest rate and the two vote limits out of range, negative current dues or cushion, and a target above 100% are not asserted by message in the engine tests."
+  },
+  "tests/engine/test_units.py::test_validate_facts_accepts_the_defaults": {
+    "description": "The tests' standard facts (2030–2034, $100,000, a roof, a study and an operating line) are checked.",
+    "expected": "No problems.",
+    "kind": "happy",
+    "spec": ["4"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_validate_scenario_reports_each_rule": {
+    "description": "A scenario with a blank name, −$1 first-year dues, a 90% yearly increase, 2040 pinned at −$2 and a −$3 assessment in 2029; and separately typed dues of −$1 for 2031.",
+    "expected": "Exactly, in order – needs a name; first-year dues negative; the increase for 2030–2034 outside 0–50%; pinned year 2040 outside 2030–2034; pinned dues for 2040 negative; the 2029 assessment outside 2030–2034; the 2029 assessment negative. The typed case gives only 'dues for 2031 cannot be negative'.",
+    "kind": "sad",
+    "spec": ["5", "5.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_demo_project_round_trips_through_json": {
+    "description": "The demo project file is read and written back, and its facts and each scenario are round-tripped on their own.",
+    "expected": "The file is schema 4, and writing it back gives exactly the same JSON; facts and every scenario come back equal.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_absent_governance_limits_round_trip": {
+    "description": "Facts with no dues-increase limit and no assessment limit are written and read back.",
+    "expected": "The limits are written as null and read back as no limit, the facts unchanged.",
+    "kind": "edge",
+    "spec": ["4", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_floats_are_refused_in_json": {
+    "description": "A facts file with the interest rate written as a JSON number (0.01) instead of a decimal string.",
+    "expected": "Reading is refused with a ProjectFormatError mentioning 'not float'.",
+    "kind": "sad",
+    "spec": ["6", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_unusable_values_are_refused_in_plain_language": {
+    "description": "A facts file with one unusable value at a time – interest rate 'NaN', cushion 'Infinity', '1e999999', 'lots' or a list, units true or 'ten'.",
+    "expected": "Each is refused with a plain message – 'not a usable number', 'not a number', 'expected a number written as a string', 'expected a whole number' or 'bad value'. Varies: the field, the value and the message.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_missing_fields_are_named": {
+    "description": "A scenario file with its dues left out.",
+    "expected": "Refused with 'the scenario is missing 'dues''.",
+    "kind": "sad",
+    "spec": ["8.2", "5"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_nominal_must_be_a_real_boolean": {
+    "description": "An expense line whose 'already in that year's dollars' flag is the text 'false' rather than a true/false value.",
+    "expected": "Refused with 'expected true or false'.",
+    "kind": "sad",
+    "spec": ["4.1", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_fractional_whole_numbers_are_refused": {
+    "description": "A facts file giving 24.9 units.",
+    "expected": "Refused with 'expected a whole number'.",
+    "kind": "sad",
+    "spec": ["4", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_expense_base_year_must_be_plausible": {
+    "description": "Facts for 2030–2034 with an expense base year of 1900.",
+    "expected": "One problem – 'the expense base year must be between 1980 and 2034'.",
+    "kind": "sad",
+    "spec": ["4"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_number_strings_may_carry_surrounding_spaces": {
+    "description": "A facts file with the cushion written as ' 50000 ' (spaces around it).",
+    "expected": "It reads as 50,000.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_project_files_from_an_unknown_schema_version_are_refused": {
+    "description": "The demo project file is read with schema version 99, then with 4.",
+    "expected": "Version 99 is refused with 'schema version 99 is not supported'; version 4 reads and writes back as 4.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_project_text_must_be_plain_text": {
+    "description": "The demo project file with its name set to the number 5, or its notes holding a bell control character.",
+    "expected": "Refused with 'expected text' and 'control characters' respectively.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Control characters are refused in every text field when a project is read (a stack decision in CLAUDE.md); only the project's own name and notes are tried here."
+  },
+  "tests/engine/test_units.py::test_duplicate_scenario_names_are_refused": {
+    "description": "The demo project file with its first scenario, Dues only, listed twice.",
+    "expected": "Refused with 'scenario names must be unique – 'Dues only''.",
+    "kind": "sad",
+    "spec": ["5", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_sources_must_be_notes": {
+    "description": "A facts file whose source notes are a list rather than a set of named notes.",
+    "expected": "Refused with 'sources should be a set of notes'.",
+    "kind": "sad",
+    "spec": ["4", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_monthly_lines_are_twelve_months_grown_from_their_first_year_at_their_own_rate": {
+    "description": "A monthly water line of $100 from 2031 with its own 10% rate, while the operating inflation rate is 50%.",
+    "expected": "Operating costs 0, 1,200, 1,320, 1,452, 1,597.20 for 2030–2034 (grown at the line's own 10%, not 50%); 2031 lists Water at $1,200 among the operating lines and no reserve expense lines.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_yearly_lines_follow_the_operating_rate_from_the_start_year_until_their_last_year": {
+    "description": "A yearly insurance line of $1,000 with no first year and a last year of 2032, at 10% operating inflation.",
+    "expected": "Operating costs 1,000, 1,100, 1,210, 0, 0 for 2030–2034.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_every_few_years_lines_are_reserve_expenses_on_their_interval": {
+    "description": "Painting of $1,000 every 2 years from 2030, in 2030 dollars, at 10% reserve inflation.",
+    "expected": "Reserve expenses 1,000, 0, 1,210, 0, 1,464.10 for 2030–2034, and no operating costs.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_every_few_years_lines_stop_after_their_last_year_and_may_be_nominal": {
+    "description": "Painting of $500 every year from 2031 to 2032, already in 2031's dollars, at 10% reserve inflation.",
+    "expected": "Reserve expenses 0, 500, 550, 0, 0 – the second occurrence grown from the first, nothing after 2032.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_operating_lines_feed_the_contribution_shortfall_and_vote_budget": {
+    "description": "Rent of $1,000 a month against dues of $100 for 10 units ($12,000 a year).",
+    "expected": "2030's operating costs are $12,000, the contribution to reserves 0, and it is not a shortfall (exactly covered).",
+    "kind": "edge",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": "Despite its name, the vote budget is not asserted here; it is covered by test_needs_vote_on_assessment_over_budget_share."
+  },
+  "tests/engine/test_units.py::test_expense_lines_are_checked": {
+    "description": "Seven bad expense lines – a once line with no year, every-few-years lines with no interval and with 0, a monthly line ending before it starts, a yearly line at 60% inflation, a negative yearly fee, and two lines with the same id.",
+    "expected": "Exactly seven problems in order – 'Roof' needs a year; 'Paint' and 'Gutters' need an interval of at least 1; monthly 'Gas' ends before it starts; yearly 'Cover''s rate must be 0–50%; yearly 'Fee' cannot be negative; two lines share an identifier.",
+    "kind": "sad",
+    "spec": ["4.1", "4"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_line_year_far_from_the_horizon_is_a_problem_not_a_crash": {
+    "description": "A monthly line dated a trillion years ago at 50% inflation, and an every-few-years line whose last year is 2085, on a 2030–2034 horizon.",
+    "expected": "Two problems – each line 'has a year outside 1980–2084' – and running is refused with InvalidInputs rather than overflowing.",
+    "kind": "security",
+    "spec": ["4.1"],
+    "oracle": "rule",
+    "notes": "No upper bound on an interval, useful life or Fully Funded Balance year is tested – a known open item (S0.3 item d)."
+  },
+  "tests/engine/test_units.py::test_a_line_keeps_only_the_fields_its_frequency_uses": {
+    "description": "A once line given a last year, interval and rate, and a yearly line given 'already in that year's dollars' and an interval, are read from a file.",
+    "expected": "The stray fields are dropped on reading – both lines equal the clean originals – and the yearly line is written without the flag.",
+    "kind": "edge",
+    "spec": ["4.1", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_line_identifiers_must_be_unique_and_plain": {
+    "description": "Expense line ids that repeat ('a' twice) or are unusable – containing a space, in upper case ('Roof'), or all digits ('12').",
+    "expected": "Each is refused – 'identifiers must be unique – a' or 'not a usable' identifier. Varies: the ids.",
+    "kind": "sad",
+    "spec": ["4.1", "8.2"],
+    "oracle": "rule",
+    "notes": "Upper case and digits are refused because Excel could match 'Roof' to 'roof' or read '12' as a number."
+  },
+  "tests/engine/test_units.py::test_a_version_1_project_opens_with_the_same_figures": {
+    "description": "A schema 1 project with a $12,000 operating figure and two expense lines is upgraded.",
+    "expected": "The operating figure becomes a yearly line 'operating' with no first year and no rate of its own, $12,000, carrying its 'Budget' note; ids are operating, line-1, line-2; the summary and yearly operating costs, expenses and balances equal those of the same scenario on the original facts; the file is written as schema 4.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "engine",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_1_project_without_operating_costs_gets_no_operating_line": {
+    "description": "A schema 1 project whose operating figure is 0 is upgraded.",
+    "expected": "Only the two once lines, no operating line, and no source notes.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_1_project_must_have_lines_as_objects": {
+    "description": "A schema 1 project whose expense lines are plain text, then whose baseline is plain text.",
+    "expected": "Refused with 'list of objects', then with 'the baseline should be an object'.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_expense_lines_must_be_a_list": {
+    "description": "A facts file whose expense lines are an object rather than a list.",
+    "expected": "Refused with 'expense lines should be a list'.",
+    "kind": "sad",
+    "spec": ["4.1", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_each_scenario_runs_on_its_own_facts": {
+    "description": "The same funding run on facts with 1% interest and with 5% interest, on a $100,000 balance.",
+    "expected": "2030's interest is $1,000 and $5,000 respectively.",
+    "kind": "happy",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_scenario_without_governance_limits_needs_no_vote": {
+    "description": "Dues of $200 (double the current $100) rising 50% a year, with the 20% dues limit, then with no dues limit.",
+    "expected": "5 years need a vote with the limit; 0 without it.",
+    "kind": "edge",
+    "spec": ["4", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_scenario_is_checked_on_its_own_horizon": {
+    "description": "Facts stretched to 2036 without Fully Funded Balance figures for 2036–2037, then with them; and typed dues for 2030–2034 run on facts starting in 2029.",
+    "expected": "First refused with exactly 'Fully Funded Balance is missing for 2036, 2037'; with them it runs 2030–2036; the third reports 'dues are missing for 2029'.",
+    "kind": "sad",
+    "spec": ["4", "5", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_an_impossible_horizon_of_a_scenario_is_reported_alone": {
+    "description": "A scenario whose facts end in the year 1,000,000,000 is checked before running.",
+    "expected": "One problem only – 'the horizon must be 5–30 full years, not 999997971'.",
+    "kind": "security",
+    "spec": ["4", "6"],
+    "oracle": "rule",
+    "notes": "Guards against walking a huge horizon year by year."
+  },
+  "tests/engine/test_units.py::test_absurd_numbers_of_lines_are_refused": {
+    "description": "Facts with 1,001 expense lines.",
+    "expected": "One problem – 'there are more than 1,000 expense lines'.",
+    "kind": "security",
+    "spec": ["4.1"],
+    "oracle": "rule",
+    "notes": "Exactly 1,000 lines (the limit itself) is not tried."
+  },
+  "tests/engine/test_units.py::test_a_scenario_without_facts_uses_the_projects": {
+    "description": "A scenario file with no facts key.",
+    "expected": "It reads with no facts of its own (it will run on the project's).",
+    "kind": "happy",
+    "spec": ["3", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_unusable_facts_are_refused_in_plain_language": {
+    "description": "A scenario file whose facts are missing the number of units.",
+    "expected": "Refused with 'set of facts and assumptions is missing 'units''.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_an_adopted_plan_runs_on_its_own_inputs": {
+    "description": "A scenario is run adopted (2026-11-03, 'Vote', order 1) and not adopted.",
+    "expected": "Both give the same summary – adopting changes no figure.",
+    "kind": "happy",
+    "spec": ["5.2"],
+    "oracle": "engine",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_adoptions_round_trip_and_the_latest_is_current": {
+    "description": "A project with two adopted plans (order 2 listed before order 1) and one plain scenario is written and read back.",
+    "expected": "It comes back equal; an adoption carries no 'baseline' of its own; the current plan is the one with order 2, whatever the list order; with no adoption there is no current plan.",
+    "kind": "happy",
+    "spec": ["5.2", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_unusable_adoptions_are_refused": {
+    "description": "An adoption with order 0 or 10,001, a 2,001-character note, a date written '20261103' or 'soon', or the adoption as plain text.",
+    "expected": "Each refused – 'order must be 1 to 10,000', 'at most 2,000 characters', 'not a date written YYYY-MM-DD', 'adoption should be an object'. Varies: the bad field.",
+    "kind": "sad",
+    "spec": ["5.2", "8.2"],
+    "oracle": "rule",
+    "notes": "The limits themselves (order 1 and 10,000, a 2,000-character note) are not tried as accepted."
+  },
+  "tests/engine/test_units.py::test_two_plans_cannot_share_an_adoption_order": {
+    "description": "A project with two adopted plans both at adoption order 1.",
+    "expected": "Refused with 'same adoption order'.",
+    "kind": "sad",
+    "spec": ["5.2", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_scenario_receives_the_baseline_it_saw": {
+    "description": "A schema 2 project with a shared baseline and one scenario with no changes is upgraded.",
+    "expected": "The scenario's facts are the baseline; its name and dues are unchanged.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_scenario_gets_its_changes_applied": {
+    "description": "A schema 2 scenario with changes – interest 5%, no dues limit, a new interest-rate note (and a blank cushion note), the roof moved to 2032 and renamed, the study left out, a gate added, a leave-out of a line that no longer exists, and 2031's Fully Funded Balance set to $100,000.",
+    "expected": "Interest 5% and no dues limit; notes are the baseline's 'Board' cushion note plus 'Bank' (the blank note changes nothing); lines are roof (2032, 'Later'), operating, gate in that order; Fully Funded Balance $200,000 for 2030 and $100,000 for 2031.",
+    "kind": "happy",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_adopted_plan_keeps_its_frozen_baseline": {
+    "description": "A schema 2 adopted plan with a frozen baseline (3% interest, 12 units) and a change setting 12 units, in a project whose current baseline has 99 units.",
+    "expected": "The plan's facts are exactly the frozen baseline; its adoption reads as 2026-11-03, 'Vote', order 1.",
+    "kind": "happy",
+    "spec": ["8.2", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_project_without_scenarios_gets_one_at_current_dues": {
+    "description": "A schema 2 project with no scenarios is upgraded.",
+    "expected": "Name and notes kept; one scenario with the standard no-scenarios name on the baseline, dues growing from the current $100 at 0%, charging $100 in its first year.",
+    "kind": "edge",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_unusable_version_2_projects_are_refused": {
+    "description": "A schema 2 project whose scenarios are text or a list of text, or whose baseline lacks an end year.",
+    "expected": "Refused with 'scenarios should be a list of objects' or 'missing 'end_year''. Varies: the damage.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_unusable_version_2_changes_are_refused": {
+    "description": "A schema 2 scenario whose changes alter the name, set the cushion to no limit, give 2.5 units, give line changes as a list or with a bad id, or are plain text.",
+    "expected": "Each refused with its plain message ('not a baseline input a scenario can change', 'only a governance limit can be changed to no limit', 'bad value', 'should be an object', 'not a usable expense line identifier', 'changes should be an object'). Varies: the change.",
+    "kind": "sad",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_adoption_must_be_an_object": {
+    "description": "A schema 2 scenario whose adoption is the text 'adopted'.",
+    "expected": "Refused with 'an adoption should be an object'.",
+    "kind": "sad",
+    "spec": ["8.2", "5.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_version_2_file_cannot_grow_too_large_while_it_is_upgraded": {
+    "description": "Crafted schema 2 files – a baseline of 1,001 lines; 500 lines copied into each of 101 scenarios; a scenario with 1,001 line changes.",
+    "expected": "Refused with 'more than 1,000 expense lines', 'too large to upgrade' and 'changes more than 1,000' respectively.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": "Each scenario gets its own copy of the baseline's lines, so a small file must not grow into a huge one."
+  },
+  "tests/engine/test_units.py::test_a_project_holds_at_most_200_scenarios": {
+    "description": "A project file with 201 scenarios, then with 200.",
+    "expected": "201 is refused with 'at most 200 scenarios'; 200 reads.",
+    "kind": "security",
+    "spec": ["8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_the_schema_2_demo_upgrades_to_todays_demo": {
+    "description": "The demo project as an old schema 2 file is upgraded and compared with today's demo project file.",
+    "expected": "Equal to today's demo except for what was added since – two expense sets ('Worked out from useful lives' and 'Older study, in 2024 dollars'), the scenarios after the old ones (Stepped increases), and Insurance shock's reworded description.",
+    "kind": "happy",
+    "spec": ["8.2", "9"],
+    "oracle": "rule",
+    "notes": "Compares against the committed demo fixture, so a change to the demo needs this test's exceptions updated."
+  },
+  "tests/engine/test_units.py::test_version_2_lines_of_a_scenarios_own_never_share_an_id_with_a_different_line": {
+    "description": "Three schema 2 scenarios each add a line of their own called 'own-1' – the first and third the same ($1), the second different ($2).",
+    "expected": "The first and third keep 'own-1' (the same line); the second's line gets an id of its own, clashing with none of its lines, and keeps its $2.",
+    "kind": "edge",
+    "spec": ["8.2", "4.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_renamed_version_2_line_skips_ids_already_taken": {
+    "description": "Two schema 2 scenarios with different lines called 'own-1', where the first also has a line 'line-1'.",
+    "expected": "The second scenario's line is renamed 'line-2', skipping the 'line-1' already taken.",
+    "kind": "edge",
+    "spec": ["8.2", "4.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_the_ffb_is_worked_out_from_each_reserve_lines_age_and_useful_life": {
+    "description": "A Fully Funded Balance worked out at 10% reserve inflation from six lines – a $1,000 roof every 10 years next due 2032, $1,000 siding in 2060's dollars with a 50-year life, a once line with no life, a $700 gate first fitted in 2040 with a 5-year life, a $100 pump every 2 years last in 2031, and a yearly water line.",
+    "expected": "Each year 2030–2035 equals cost × age ÷ life summed by hand – e.g. 2030 = 1,000 × 8/10 + siding + the $100 pump (due, fully worn); the roof counts 1/10 in 2033 after renewal; the pump is gone after 2031; the gate (not in service), the line with no life and the water line add nothing.",
+    "kind": "happy",
+    "spec": ["4.2"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_worked_out_ffb_feeds_percent_funded_and_needs_no_typed_figures": {
+    "description": "Facts with a worked-out Fully Funded Balance and no typed figures are checked and run; the same facts switched to typed, and the standard typed facts, are checked too.",
+    "expected": "No problems while worked out; each year's next-year Fully Funded Balance is the worked-out one and percent funded is balance ÷ it; switched to typed, 'Fully Funded Balance is missing' is a problem; typed facts carry their typed figures in the result.",
+    "kind": "happy",
+    "spec": ["4.2", "6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_useful_life_must_be_at_least_a_year_and_belongs_to_once_lines": {
+    "description": "A once line with a useful life of 0; then the six-line worked-out facts written to a file, with a stale useful life added to the every-few-years roof.",
+    "expected": "'the 2031 expense 'Gate' needs a useful life of at least 1 year'; the file says worked out, the siding keeps its 50-year life, the roof has none written (its life is its interval); the stale life is dropped on reading; the roof's life reads as 10 and the water line's as none.",
+    "kind": "sad",
+    "spec": ["4.2", "4.1", "8.2"],
+    "oracle": "rule",
+    "notes": "No upper bound on a useful life is tested – a known open item (S0.3 item d)."
+  },
+  "tests/engine/test_units.py::test_a_nominal_every_few_years_lines_cost_is_in_its_first_years_dollars": {
+    "description": "A worked-out Fully Funded Balance from a $1,000 pump in 2032's dollars every 10 years, at 10% reserve inflation.",
+    "expected": "2030 = 1,000 ÷ 1.1² × 8/10; 2033 = 1,000 × 1.1 × 1/10 – the cost moved from 2032 to each year.",
+    "kind": "happy",
+    "spec": ["4.2"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_each_year_grows_at_its_own_periods_increase": {
+    "description": "Dues of $100, no rounding, rising 10% in 2031–2032 and then 50%; then rising 10% to 2031 and 50% from 2032 with 2032 pinned at $200.",
+    "expected": "100, 110, 121, 181.50, 272.25 for 2030–2034; with the pin, 2033 is $300.",
+    "kind": "happy",
+    "spec": ["5.1"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_one_increase_over_every_year_is_what_it_always_was": {
+    "description": "Dues of $100 with a single 7% increase over every year, no rounding.",
+    "expected": "2034 is 100 × 1.07⁴ exactly, and 2031's rate is 7%.",
+    "kind": "happy",
+    "spec": ["5.1"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_the_periods_must_cover_each_year_after_the_start_exactly_once": {
+    "description": "Increase periods over 2030–2034 that leave a gap, overlap, start in the start year, run backwards (2033–2031), name 2029 at 90%, or repeat the same period.",
+    "expected": "'no yearly dues increase covers 2032–2033'; 'no … covers 2034' and 'overlap in 2032'; a period from the start year is fine; '2033–2031 ends before it starts'; the 2029 period's rate outside 0–50% and year outside 2030–2034; 'overlap in 2031–2034'.",
+    "kind": "sad",
+    "spec": ["5.1"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_periods_are_read_and_written_and_an_older_single_rate_still_reads": {
+    "description": "Dues with two increase periods are written and read back; an older file with a single 'annual_increase' is read; increases given as text, or as 101 periods, are read.",
+    "expected": "Written as a list of first year, last year and rate, with no annual_increase, and read back equal; the older 4% reads as one period over every year; text is refused ('should be a list') and 101 periods ('at most 100').",
+    "kind": "happy",
+    "spec": ["5.1", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_an_operating_line_begun_before_the_start_grows_from_its_first_year": {
+    "description": "A yearly $5,000 contract first in 2028 at its own 5%, on a projection starting in 2030.",
+    "expected": "$5,512.50 in 2030 (5,000 × 1.05²) and $6,700.478203125 in 2034 (5,000 × 1.05⁶).",
+    "kind": "edge",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_an_operating_line_with_a_later_first_year_is_in_that_years_dollars": {
+    "description": "Yearly insurance of $20,000 from 2031 to 2033 at its own 10%.",
+    "expected": "Operating costs 0, 20,000, 22,000, 24,200, 0 – priced in 2031's dollars, not grown before it starts.",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": "Confirmed by the board after the first math audit."
+  },
+  "tests/engine/test_units.py::test_audit_a_reserve_line_before_the_base_year_is_deflated_to_it": {
+    "description": "A $10,000 pump in 2030 in base-year dollars, with the base year 2032 and 3% reserve inflation.",
+    "expected": "2030's reserve expenses are 10,000 ÷ 1.0609 (1.03²).",
+    "kind": "edge",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_a_nominal_every_few_years_line_grows_each_repeat_from_its_first": {
+    "description": "Painting of $10,000 every 2 years from 2031, already in 2031's dollars, at 3% reserve inflation.",
+    "expected": "Reserve expenses 0, 10,000, 0, 10,609, 0 (10,000 × 1.03²).",
+    "kind": "happy",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_a_nominal_line_first_dated_before_the_start_grows_from_that_year": {
+    "description": "Gutters of $5,000 every 3 years from 2027, in 2027's dollars, at 3% reserve inflation, base year 2028, projection 2030–2034.",
+    "expected": "$5,463.635 in 2030 (5,000 × 1.03³) and $5,970.261482645 in 2033 (× 1.03⁶) – grown from 2027, not the base year.",
+    "kind": "edge",
+    "spec": ["4.1", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_no_interest_while_the_balance_is_negative": {
+    "description": "A $10,000 balance at 2% interest, no dues, and a $50,000 boiler in 2030.",
+    "expected": "2030 earns $200 and ends at −$39,800; 2031 earns $0 and stays at −$39,800.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_increases_by_period_round_half_up_and_continue_from_a_pinned_year": {
+    "description": "Dues of $1,000 rising 10% in 2031–2032 and 5% from 2033, rounded to whole dollars; then with 2033 pinned at $1,250.",
+    "expected": "1,000, 1,100, 1,210, 1,271, 1,334 (1,270.50 rounds up to 1,271); pinned, 2033–2034 are 1,250 and 1,313 (1,312.50 rounds up).",
+    "kind": "edge",
+    "spec": ["5.1", "5"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_audit_the_worked_out_ffb_of_four_components": {
+    "description": "A worked-out Fully Funded Balance at 10% reserve inflation from a roof every 5 years from 2032, a lift in 2036's dollars with a 4-year life, a fence every 3 years 2029–2032 in 2029's dollars, a gate replaced in 2031 with a 4-year life, plus a once line with no life and a monthly line.",
+    "expected": "Each year 2030–2035 equals the sum of the four components worked by hand (roof aged 3, 4, 5, 1, 2, 3 fifths; lift in service from 2033; fence gone after 2032; gate aged 3, 4, 1, 2, 3, 4 quarters), to within 1e-9.",
+    "kind": "happy",
+    "spec": ["4.2"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_dues_moved_to_a_later_start_carry_on_from_what_was_charged": {
+    "description": "Plan B for 2026–2035 – $900 rising 8% for 2027–2029 and 3% from 2030, 2028 pinned at $1,000 and 2032 at $1,200, whole dollars – is moved to start in 2029, in 2030, in 2036 and 2025, and without rounding.",
+    "expected": "Charged 900, 972, 1,000, 1,080, 1,112, 1,146, 1,200, 1,236, 1,273, 1,311. Moved to 2029 – first value 1,080, only the 3% period, the 2032 pin kept, every figure the same. Moved to 2030 – 1,112, 3% over every year, 2031 charged 1,145 (a dollar under 1,146). Starts outside the old horizon leave it unchanged. Without rounding – 1,112.40, and 2031 is 1,145.772.",
+    "kind": "edge",
+    "spec": ["9", "5", "5.1"],
+    "oracle": "hand",
+    "notes": "The dollar difference from rounding was accepted by Gregory on December 3, 2026."
+  },
+  "tests/engine/test_worked_examples.py::test_an_expense_set_gives_the_same_operating_costs_after_the_start_year_moves": {
+    "description": "A set saved from 2027–2031 at 4% – utilities $1,000 a month with no first year, a $50,000 roof due 2029 in 2026 dollars, a typed Fully Funded Balance of 7,000 to 12,000 – is loaded into a 2029–2033 project at 5% with Fully Funded Balance figures of its own for 2029, 2033 and 2034.",
+    "expected": "Fully Funded Balance 7,000 to 12,000 for 2027–2032 with the project's 7 and 8 kept for 2033–2034; operating costs 12,730.80, 13,112.72, 13,506.11, 13,911.29, 14,328.63 (utilities priced from 2027, at 3%); the roof $57,881.25 (50,000 × 1.05³, the project's rate); next-year Fully Funded Balances 10,000, 11,000, 12,000, 7, 8.",
+    "kind": "happy",
+    "spec": ["9", "4.3", "4.1"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_an_expense_set_loaded_into_an_earlier_start_leaves_its_years_as_they_were": {
+    "description": "The same set (utilities from 2027) loaded into a project starting earlier, in 2025.",
+    "expected": "Operating costs 0, 0, 12,000, 12,360, 12,730.80 – the utilities still start in 2027.",
+    "kind": "edge",
+    "spec": ["9", "4.3"],
+    "oracle": "hand",
+    "notes": "Naming such late-starting lines on the load screen is planned (spec 4.3), not built."
+  },
+  "tests/engine/test_worked_examples.py::test_the_upgrade_carries_an_earlier_scenarios_dues_on_and_keeps_both_sets": {
+    "description": "A schema 3 project of scenario A (2027–2036, $936 rising 4%) and B (2026–2035, $900 rising 4%) on otherwise the same facts, with a monthly line that has no first year, is upgraded.",
+    "expected": "The project takes A's facts; B's first-year value becomes 936 (900 × 1.04) and its dues run 936, 973, 1,012, 1,053, 1,095, 1,139, 1,184, 1,232, 1,281, 1,332; two sets, 'Expenses from A' with utilities from 2027 and 'Expenses from B' from 2026; one report sentence – 'B – its years – its figures change – it now matches A exactly – its expenses are saved as the set 'Expenses from B'; loading it does not bring back its other facts'.",
+    "kind": "happy",
+    "spec": ["9", "8.2", "5", "4.3"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_all_four_frequencies_with_a_worked_out_fully_funded_balance": {
+    "description": "2027–2031, 10 units, $100,000 at 2%, 3% operating and 4% reserve inflation – utilities $1,000 a month, insurance $6,000 a year from 2029 at its own 10%, a $50,000 roof due 2029 with a 20-year life, painting every 2 years 2028–2030 at $10,000 in 2028's dollars; a worked-out Fully Funded Balance; dues $300 rising 5% and a $1,000 assessment in 2030.",
+    "expected": "Dues 300, 315, 331, 347, 365; Fully Funded Balance 51,607.69, 61,376.00, 61,443.20, 13,740.65, 6,083.26, 9,489.89 for 2027–2032; ending balances 126,000.00, 143,960.00, 111,585.20, 134,928.18, 160,660.64; percent funded 205.29%, 234.30%, 812.08%, 2,218.02%, 1,692.97%; only 2030 needs a vote (the $10,000 assessment is over 5% of the budget).",
+    "kind": "happy",
+    "spec": ["9", "4.1", "4.2", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_edge_cases_over_thirty_years": {
+    "description": "A 30-year projection (2027–2056), 2 units, $1,000 at 5% – a $24,000 yearly line at 0%; 10% reserve inflation from a 2030 base year with $1,100 due 2027 (before the base year), $5,000 in 2028's dollars and $100 in 2056's; typed dues 1,000, 0, 1,000, 1,200, then 1,440.01; a Fully Funded Balance of 50,000 but 0 in 2028 and 2057; a 50% target.",
+    "expected": "Balances 223.55, −4,765.27, −4,765.27, 34.73, 10,596.71 for 2027–2031; interest 50.00, 11.18, 0, 0, 1.74; only 2031 needs a vote (1,000 to 1,200 is exactly 20%; nothing after $0); only 2028 is a shortfall; 2056's expense is $100; 2027 meets its zero target but the first year met is 2033 (2032 ends at 21,686.79 under 25,000, 2033 at 33,331.37); no end-year percent funded; 2027 and 2056 have none; 2056 meets its zero target; 2 LOW years, 1 vote year, 1 shortfall year; five-year outlay $55,680.12; four-year extra cost −$9,600.",
+    "kind": "edge",
+    "spec": ["9", "4.1", "5", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_the_quick_checks_figures_on_the_demo_project": {
+    "description": "The scenario the Quick check screen sends – $650 a month rising 4.5% and a $2,000 assessment per unit in the start year – run on the demo project's facts (2027 start, 24 units, 1.5% interest), and the same without the assessment.",
+    "expected": "Dues 650, 679, 710, 742, 775; assessment $2,000 per unit in 2027 and 0 in 2028; the assessment adds $48,000 to 2027's balance and $48,720 to 2028's (with 1.5% interest on it).",
+    "kind": "happy",
+    "spec": ["9", "7.1", "6"],
+    "oracle": "hand",
+    "notes": "The screen's own building of this scenario is checked in the front-end tests."
+  },
+  "tests/engine/test_worked_examples.py::test_zero_fully_funded_balance_years_with_a_negative_balance": {
+    "description": "2030–2034, $1,000 at 2%, 10 units at $100 typed, 0% reserve inflation, a 70% target and a $5,000 cushion; a $30,000 roof in 2032 and $50,000 paving in 2033; a Fully Funded Balance of 0, 50,000, 40,000, 0 and 0 for 2031–2035.",
+    "expected": "Balances 13,020.00, 25,280.40, 7,786.01, −30,058.27, −18,058.27; percent funded none, 50.5608%, 19.46502%, none, none; target balances 0, 35,000, 28,000, 0, 0; only 2030 meets its target; no first year met, no year-4 or end percent funded, 2 LOW years; lowest balance −30,058.27 in 2033.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_a_worked_out_fully_funded_balance_that_retires": {
+    "description": "2030–2035, $2,000 at 2%, 4 units at $50, 3% reserve inflation from 2030; painting $9,000 every 3 years from 2033, last in 2033 – not in service in 2030, retired after 2033; Fully Funded Balance worked out.",
+    "expected": "Fully Funded Balance 0, 3,090.00, 6,365.40, 9,834.54, 0, 0, 0 for 2030–2036; balances 4,440.00, 6,928.80, 9,467.38, 2,222.18, 4,666.62, 7,159.96; no percent funded in 2033–2035; every year meets its target; first year met 2030; no end-year percent funded.",
+    "kind": "edge",
+    "spec": ["9", "4.2", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_a_balance_exactly_at_the_target_balance_meets_it": {
+    "description": "A Fully Funded Balance of $10,000 and a 70% target, with no interest, dues or expenses, starting at $7,000 and at $6,999.99.",
+    "expected": "$7,000 is 70% funded, its target balance $7,000, and meets it; $6,999.99 is 69.9999% funded and does not.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": ""
+  },
+  "tests/engine/test_worked_examples.py::test_years_with_nothing_to_fund_are_never_the_first_year_met": {
+    "description": "2027–2031, a $10,000 balance that never moves, a 70% target, and a Fully Funded Balance of 50,000 except 0 for 2028 and 2029; then the same with $40,000.",
+    "expected": "2027 and 2028 meet a target of nothing and 2029–2031 do not; no first year met. With $40,000, the first year met is 2029 (it needs $35,000).",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": "Decided by Gregory on December 13, 2026."
+  },
+  "tests/engine/test_worked_examples.py::test_an_adopted_plans_own_fully_funded_balance_decides_its_first_year_met": {
+    "description": "The demo's adopted plan run on its frozen facts with one Fully Funded Balance year set to 0 – 2030, then 2028.",
+    "expected": "With 2030 zeroed – met no, no, yes, yes, no for 2027–2031 and first year met 2030; with 2028 zeroed – yes, no, yes, yes, no and first year met 2029 (2027, with nothing to fund, skipped).",
+    "kind": "edge",
+    "spec": ["9", "6", "5.2"],
+    "oracle": "hand",
+    "notes": ""
+  }
+}

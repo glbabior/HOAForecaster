@@ -1,0 +1,658 @@
+{
+  "tests/workbook/test_export.py::test_a_year_with_no_fully_funded_balance_shows_a_dash_and_meets_its_target": {
+    "description": "Exports the demo with no Fully Funded Balance in three years (and one year of the adopted plan's frozen copy), recalculates it in LibreOffice, and checks how the sheets show a year that has nothing to fund – no percent funded, but the target counted as met.",
+    "expected": "On 'Dues only', 2029 (whose next Fully Funded Balance is 0) shows percent funded as a dash and 'yes' for meets target, while 2030 shows a real percentage; 2027 also shows 'yes'. On Compare, 'Percent funded end of 2042' is a dash for the three scenarios on the project's facts. 'First year percent-funded target is met' reads 'not by 2042', 2030, 'not by 2042', 2030 for the four scenarios – a year met only because there was nothing to fund never counts as the first year met.",
+    "kind": "edge",
+    "spec": ["6", "7.4", "7.6"],
+    "oracle": "hand",
+    "notes": "Needs LibreOffice (skipped without it). The figures asserted were reasoned out by hand and checked against LibreOffice's recalculation. Pins the open question of a zero next-year Fully Funded Balance (kept as met, never the first year met)."
+  },
+  "tests/workbook/test_export.py::test_a_balance_exactly_at_the_target_balance_meets_it_in_the_sheet": {
+    "description": "Builds a five-year project whose balance sits exactly on the target balance every year (no dues, no interest, a flat Fully Funded Balance of 100,000) and checks the recalculated sheet agrees with the engine that the target is met, despite binary rounding in the spreadsheet.",
+    "expected": "The engine marks every year as target met, and after LibreOffice recalculates, the sheet's 'meets target' row reads 'yes' for all five years. Run for targets of 7% and 55% (7% × 100,000 is 7,000.000000000001 in binary doubles).",
+    "kind": "edge",
+    "spec": ["6", "7.6"],
+    "oracle": "hand",
+    "notes": "Needs LibreOffice. Added after the December 12, 2026 math audit. The balance equals the target by construction, so 'yes' is known without calculation."
+  },
+  "tests/workbook/test_export.py::test_exported_workbook_recalculates_to_the_engines_figures": {
+    "description": "Exports a project, recalculates the workbook in LibreOffice, and compares every figure the spreadsheet's own formulas produce with what the app's calculation engine produces for every scenario. Also checks the target-balance chart legend the sheet writes, and the worked-out Fully Funded Balance figures.",
+    "expected": "No formula errors anywhere in the workbook; no mismatch between the engine's results and the recalculated sheet for any scenario; each scenario sheet's legend cell reads 'Target balance (N% of fully funded)' with the target rounded half up to a tenth, and the old percentage-legend cell is empty; where the Fully Funded Balance is worked out from the expenses, the sheet has exactly the engine's years and each figure within half a cent. Cases: the demo, a short five-year project with odd names and typed cents, a 'varied' project (changed facts, adopted plans with their own facts and horizons), the demo with a worked-out Fully Funded Balance, a target on a half-tenth of a percent (62.55%), and the zero Fully Funded Balance project.",
+    "kind": "happy",
+    "spec": ["4.2", "6", "7.5", "7.6", "9"],
+    "oracle": "spreadsheet",
+    "notes": "Needs LibreOffice. Runs on the private project as well when HOA_PRIVATE_DIR is set. This is the main independent check of the engine – the workbook's formulas are written without using the engine (see test_independence)."
+  },
+  "tests/workbook/test_export.py::test_export_then_import_gives_the_same_results": {
+    "description": "Exports a project to Excel, reads the file straight back in, and runs every scenario before and after to check the results are unchanged.",
+    "expected": "Same scenarios in the same order; every summary measure and every year's figure agrees to within 0.00000001 (Excel stores numbers as doubles), and every non-money field is equal. Same six projects as the recalculation test.",
+    "kind": "happy",
+    "spec": ["7.6", "9"],
+    "oracle": "engine",
+    "notes": "Runs on the private project too when HOA_PRIVATE_DIR is set. Does not compare the per-line expense breakdown fields. Does not need LibreOffice – the file is never recalculated."
+  },
+  "tests/workbook/test_export.py::test_demo_round_trip_is_identical": {
+    "description": "Exports the demo project and reads it back, checking the project comes back exactly as it went out.",
+    "expected": "The re-imported project equals the demo with its saved expense sets removed and its expenses marked as from no set (the workbook does not carry expense sets).",
+    "kind": "happy",
+    "spec": ["7.6", "9"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_adopted_plans_with_their_own_facts_round_trip_identically": {
+    "description": "Exports a project with several adopted plans, each keeping frozen facts that differ from the project's (including different horizons and a worked-out Fully Funded Balance), and reads it back.",
+    "expected": "The re-imported project is identical apart from expense sets and the adopted plans' record of which set their expenses came from, which the workbook does not carry.",
+    "kind": "happy",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_shared_sheets_carry_the_projects_facts_and_expenses": {
+    "description": "Checks the workbook's sheet order and that the Expenses sheet names the expense set the expenses came from, and that an ordinary scenario's sheet reads the shared Project and Expenses sheets rather than holding its own copy.",
+    "expected": "The first five sheets are Method, Project, Expenses, Compare, Charts. Expenses C3 shows the loaded set's name; with edited expenses it adds ' – edited since it was loaded'; with no set it reads 'none – not loaded from a saved set'. The 'Dues only' sheet has no facts or expenses block of its own; its interest formula ends with *'Project'!$C$18 and its operating expenses formula starts with ='Expenses'!.",
+    "kind": "happy",
+    "spec": ["3", "4.3", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_fully_funded_balance_years_beyond_the_horizon_are_kept": {
+    "description": "Gives the demo a Fully Funded Balance figure for a year far beyond its horizon (2050) and checks the export and re-import keeps it rather than dropping it.",
+    "expected": "The re-imported project is identical to the original (bar expense sets), the 2050 figure included.",
+    "kind": "edge",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_figure_typed_on_the_project_sheet_is_every_scenarios": {
+    "description": "Edits facts on the workbook's Project sheet – the interest rate, a governance limit cleared, a source note – and checks the re-imported project uses them for every scenario except an adopted plan.",
+    "expected": "Interest rate reads back as 0.04; clearing 'Largest dues increase without an owner vote' reads as no limit; the cushion's source note reads 'Our policy'. Every scenario runs at 4% interest except the adopted plan, which keeps the facts it was adopted with.",
+    "kind": "happy",
+    "spec": ["3", "4", "5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_formula_in_a_fact_is_refused": {
+    "description": "Types a formula into a fact on the Project sheet (the minimum working cushion) and checks the import refuses it, since a fact must be a typed figure.",
+    "expected": "Import refused with a message containing \"'Minimum working cushion' holds a formula\".",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_spare_expense_row_filled_in_excel_adds_a_line": {
+    "description": "Fills in one of the spare rows of the expense table on the Expenses sheet, as a user would in Excel, and checks the import adds it as a new expense line.",
+    "expected": "A new last line – a once expense 'Sign', 500 in 2030, given the id 'line-1' – and every other line unchanged.",
+    "kind": "happy",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_an_expense_row_cleared_in_excel_is_left_out": {
+    "description": "Clears every input cell of the first expense row in Excel and checks the import drops that line.",
+    "expected": "The expense lines read back are the demo's lines without the first one.",
+    "kind": "happy",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_an_expense_row_below_the_list_is_refused": {
+    "description": "Types an expense into the gap between the expense list and its total row – a row the sheet's totals do not add up – and checks the import refuses it rather than reading an expense the sheet itself ignores.",
+    "expected": "Import refused with a message containing 'outside the rows the totals add up'.",
+    "kind": "sad",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_spare_row_without_its_year_formulas_is_refused": {
+    "description": "Fills a spare expense row but deletes its year formulas, so the sheet's own totals would leave it out, and checks the import refuses it.",
+    "expected": "Import refused with a message containing 'has no year formulas'.",
+    "kind": "sad",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_workbook_without_the_facts_or_expenses_is_refused": {
+    "description": "Renames a required row label on the Project, Expenses or an adopted plan's sheet so the reader cannot find it, and checks the import is refused with a message naming the sheet and the missing row.",
+    "expected": "Import refused with '<sheet> is missing the row '<label>' for each of seven labels – Project: 'Interest earned on reserves per year'; Expenses: the Fully Funded Balance heading, the expense list heading, the operating total and the reserve total; Adopted plan: its own expense list heading and its reserve total.",
+    "kind": "sad",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Uses the 'varied' project so an adopted plan with its own facts is present."
+  },
+  "tests/workbook/test_export.py::test_a_project_sheet_without_its_facts_reads_as_the_older_layout_and_is_refused": {
+    "description": "Removes the facts heading from the Project sheet so the workbook looks like one from before v2.0, where every scenario carried its own facts, and checks that an ordinary scenario sheet without facts then stops the import.",
+    "expected": "Import refused with a message containing \"Dues only is missing the row 'This scenario\".",
+    "kind": "sad",
+    "spec": ["7.6", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_an_adopted_plan_whose_facts_were_taken_away_is_refused": {
+    "description": "Removes the frozen facts heading from an adopted plan's sheet and checks the import refuses it, since an adopted plan must keep the facts it was adopted with.",
+    "expected": "Import refused with \"Adopted plan is missing the row 'This scenario's facts\".",
+    "kind": "sad",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_project_on_an_impossible_horizon_is_not_exported": {
+    "description": "Sets the project's end year to 2100 (a horizon far beyond the 5–30 years allowed) and checks the export refuses rather than writing a workbook.",
+    "expected": "Export refused with a message containing \"the project's facts and expenses – the horizon must be\".",
+    "kind": "sad",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_projects_facts_with_problems_stop_every_export": {
+    "description": "Gives the project's facts a problem (a negative expense) and checks that even an export of only the adopted plan – whose own frozen facts are sound – is refused, because the Project and Expenses sheets always carry the project's facts.",
+    "expected": "Export refused with a message starting \"the project's facts and expenses – \" and containing 'cannot be negative'.",
+    "kind": "sad",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_scenario_with_problems_is_not_exported": {
+    "description": "Removes all typed dues from a typed-dues scenario and checks the export refuses it, naming the scenario and the problem.",
+    "expected": "Export refused with 'Hold then catch up – dues are missing for 2027'.",
+    "kind": "sad",
+    "spec": ["5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_export_writes_exactly_what_openpyxls_own_save_writes": {
+    "description": "The export writes each sheet in memory using a copy of the spreadsheet library's (openpyxl's) own writer. This checks the result is byte-for-byte what the library's own save would produce, so a library upgrade that changes the file format is caught here rather than in Excel.",
+    "expected": "Same list of files inside the package, and every file identical except docProps/core.xml (which holds the save time).",
+    "kind": "happy",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "A regression guard for the in-memory writer (S0.3 item e)."
+  },
+  "tests/workbook/test_export.py::test_an_export_that_fails_part_way_leaves_no_sheet_in_the_temp_folder": {
+    "description": "Checks that a sheet of the association's figures is never left in the computer's temporary folder – neither after a normal export nor after one that fails half way (simulated as 'the disk is full').",
+    "expected": "A normal export round-trips correctly; the failing export raises 'the disk is full'; the temporary folder is empty afterwards and the library's list of temporary files is unchanged.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Data-leak guard rather than hostile input; also exercises a failure path. The failure is simulated by patching the library's sheet writer."
+  },
+  "tests/workbook/test_export.py::test_measures_a_short_scenario_cannot_have_are_dashes": {
+    "description": "On the Compare sheet, a scenario whose horizon is too short to have a year 9 shows a dash for year-9 measures, while a full-length scenario shows a figure.",
+    "expected": "'Dues per unit per month – year 9' is '–' for 'Short run' and a value for 'Dues only'.",
+    "kind": "edge",
+    "spec": ["6", "7.4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_text_worded_like_a_label_never_stands_in_for_it": {
+    "description": "Gives expenses, a scenario name and a description the same wording as the workbook's own row labels ('Interest earned', 'Operating expenses', the operating total's label, 'How dues are set') and checks the reader is not fooled into reading them as those rows.",
+    "expected": "Both projects re-import identical to what was exported (bar expense sets).",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_huge_horizon_of_a_scenario_is_refused_before_it_is_walked": {
+    "description": "Types an absurd end year (a trillion) on the Project sheet and checks the reader refuses it straight away, before trying to walk through that many years.",
+    "expected": "Import refused with 'Project – the horizon must be 5–30'.",
+    "kind": "security",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": "Guards against a crafted file making the reader do unbounded work; a mistyped year gets the same refusal."
+  },
+  "tests/workbook/test_export.py::test_an_adopted_plan_is_protected_and_read_back_whole": {
+    "description": "Checks an adopted plan's sheet is protected as a read-only reminder, shows its adoption date, carries its own frozen facts, and that every adopted plan's adoption details come back on re-import.",
+    "expected": "'Adopted plan' sheet is protected, A3 starts 'Adopted plan – adopted November 3, 2026', its own interest rate cell is 0.012; an ordinary scenario's sheet is not protected. Re-import gives five adopted plans with their dates, notes and adoption order (e.g. 'Adopted plan', November 3, 2026, 'Fictional board vote', order 2), each with its own facts.",
+    "kind": "happy",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Sheet protection has no password – it is a reminder, not a control."
+  },
+  "tests/workbook/test_export.py::test_an_adoption_date_excel_turned_into_a_date_is_read": {
+    "description": "Excel may turn the adoption date text into a real date value when edited. Checks the reader accepts that and reads the date correctly.",
+    "expected": "The adopted plan's adoption date reads back as November 4, 2026.",
+    "kind": "edge",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_damaged_adopted_plan_sheet_is_refused": {
+    "description": "Damages an adopted plan's sheet in three ways and checks each is refused with a plain message.",
+    "expected": "Adoption date replaced with the number 5 → 'adoption date should be written…'; the 'Adoption note' row relabelled → \"missing the row 'Adoption note'\"; a formula typed into its frozen cushion → \"'Minimum working cushion' holds a formula\".",
+    "kind": "sad",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_scenarios_start_year_cannot_be_moved_in_excel": {
+    "description": "Changes an adopted plan's own start year on its sheet and checks the import refuses, since the horizon is changed only in the app.",
+    "expected": "Import refused with a message containing 'horizon can only be changed in the app'.",
+    "kind": "sad",
+    "spec": ["5.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_scenarios_fully_funded_balance_is_read_year_by_year": {
+    "description": "Changes one year's Fully Funded Balance on the Expenses sheet and checks the import picks up that year's new figure and keeps the others.",
+    "expected": "The Fully Funded Balance reads back as the demo's, with 2028 now 650,000.",
+    "kind": "happy",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": "Despite the name, it is the project's Fully Funded Balance (on the Expenses sheet) since v2.0."
+  },
+  "tests/workbook/test_export.py::test_excel_opens_the_export_without_repair": {
+    "description": "Opens the exported workbook in real Microsoft Excel and checks Excel opens it without offering to repair it.",
+    "expected": "The Excel check script reports 'opened' and 'no repair log' for the demo, the short project and the varied project (exported with a shared dollar axis from -45,222 to 806,568).",
+    "kind": "happy",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Needs Excel (Windows); skipped elsewhere. Does not check figures – only that the file opens cleanly."
+  },
+  "tests/workbook/test_export.py::test_user_text_is_never_written_as_a_formula": {
+    "description": "Text a user types that starts with =, +, - or @ (project name, notes, scenario name, description, assessment note) must be written as text, never as a live formula, and must stay text if edited in Excel or saved as CSV.",
+    "expected": "Every such cell is a text cell; Excel's quote prefix is set exactly when the text starts with = + - or @; the project name reads '=Short demo' and the assessment note '=not a formula'.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Formula (CSV) injection guard."
+  },
+  "tests/workbook/test_export.py::test_sheet_names_are_safe_unique_and_short": {
+    "description": "Scenario names become sheet names; this checks awkward names are cleaned into legal, unique sheet names Excel accepts, and that names quote correctly inside formulas.",
+    "expected": "'Compare' → 'Compare (2)'; 'a/b' twice → 'a b', 'a b (2)'; \"'quoted'\" → 'quoted'; blank → 'Scenario'; 40 x's → 31 x's; a second 40-character name → 27 characters + ' (2)'; \"It's grown\" quotes as \"'It''s grown'\"; 'Inputs' stays, 'Expenses' and 'Project' become 'Expenses (2)' and 'Project (2)'.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_choosing_and_ordering_scenarios": {
+    "description": "Exports only two chosen scenarios and checks they are the only scenario sheets, in the order requested.",
+    "expected": "Sheets are Method, Project, Expenses, Compare, Charts, 'Steady increase', 'Dues only'.",
+    "kind": "happy",
+    "spec": ["7.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_short_horizon_leaves_out_year_nine_measures": {
+    "description": "For a five-year project, checks the Compare sheet has no year-9 measures at all.",
+    "expected": "No label in Compare's first column ends with the start year + 8.",
+    "kind": "edge",
+    "spec": ["6", "7.4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_every_chart_axis_states_whether_it_is_shown": {
+    "description": "Checks the exported charts' internal XML: there is the right number of charts, and every axis explicitly says whether it is shown (Excel hides axes that do not).",
+    "expected": "Two charts per scenario sheet plus one per scenario on the Charts sheet; in every chart the count of axis 'delete' flags equals the number of category and value axes.",
+    "kind": "happy",
+    "spec": ["7.5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_balance_chart_draws_the_target_in_dollars_on_the_dollar_axis": {
+    "description": "Checks chart 1 draws the target balance as a dashed dollar line plus the Fully Funded Balance, with only percent funded on the percent axis, and that chart 2 shows only what an owner pays.",
+    "expected": "On 'Dues only' and the Charts sheet – the dollar chart has the target-balance row dashed and the Fully Funded Balance row solid; the percent axis has only percent funded, titled 'Percent of full funding'; the target-balance legend is a formula reading the sheet's own target (B32 starts '=\"Target balance (\"&'). Chart 2 has one axis group with dues and special assessment solid and their sum dashed, named 'Dues + special assessment per unit', titled 'Dues only – owner cost per unit'.",
+    "kind": "happy",
+    "spec": ["7.5", "7.6"],
+    "oracle": "rule",
+    "notes": "Reflects Gregory's December 6 and 9, 2026 chart decisions."
+  },
+  "tests/workbook/test_export.py::test_an_older_workbook_without_the_target_balance_row_still_imports": {
+    "description": "Blanks the target-balance row on every scenario sheet to imitate a workbook exported before that row existed, and checks it still imports with the same results.",
+    "expected": "Same scenarios in the same order, and each scenario's summary measures equal to the original's.",
+    "kind": "edge",
+    "spec": ["7.3", "7.6"],
+    "oracle": "engine",
+    "notes": "Backward compatibility with older exports."
+  },
+  "tests/workbook/test_export.py::test_a_note_worded_like_the_target_balance_row_is_not_taken_for_it": {
+    "description": "In an older-style sheet without the target-balance row, an assessment note worded exactly like that row's label must be read as a note, not mistaken for the row.",
+    "expected": "The 'Two-part assessment' scenario's first assessment note reads back as the target-balance label text.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_shared_dollar_grid_lines_up_with_percent": {
+    "description": "Checks the shared dollar scale for the charts is snapped so its grid lines coincide with 0–100% in 20% steps on the percent axis.",
+    "expected": "0 to 1,040,000 → $0–$1,250,000 in steps of 250,000, percent from 0; -45,222 to 806,568 → -$200,000–$1,000,000 in steps of 200,000, percent from -20%; -1 to 250,000 → -$50,000–$250,000 in steps of 50,000, percent from -20%; 0 to 0 → a minimal $0–$5 scale in steps of 1.",
+    "kind": "happy",
+    "spec": ["7.5"],
+    "oracle": "hand",
+    "notes": "Includes the nothing-to-show case (0 to 0)."
+  },
+  "tests/workbook/test_export.py::test_unreadable_workbooks_are_refused_in_plain_language": {
+    "description": "Feeds the reader a series of damaged or wrong files and checks each is refused with a plain-language message rather than a crash; also checks that deleting one scenario sheet is simply one scenario fewer.",
+    "expected": "Not a zip → 'not an Excel workbook'; Project sheet removed → 'no Project sheet'; old layout (Inputs sheet, no Project) → 'exported by an earlier version of HOAForecaster'; 'Association' row relabelled → \"Project is missing the row 'Association'\"; cushion 'lots' → 'should be a number'; start year 'soon' → 'should be a whole number'; 'Number of units' row deleted → \"missing the row 'Number of units'\"; dues mode 'guess' → 'unrecognised dues'; 2.5 units → 'should be a whole number'; expense amount 1e20 → 'not a usable number'; frequency 'often' → \"'How often' should be one of monthly, yearly, every few years, once\"; frequency 'yearly ' (trailing space) → same refusal; interval 2.5 → 'interval should be a number of years'; operating total retargeted one row down → 'operating and reserve totals on Expenses add up different rows'; a 5,000-digit row number in the total → 'formula has been changed'; assessment range starting at row 0 → 'Two-part assessment special assessment formula has been changed'; one scenario sheet deleted → accepted, with one scenario fewer.",
+    "kind": "sad",
+    "spec": ["4", "4.1", "5", "7.6"],
+    "oracle": "rule",
+    "notes": "The 5,000-digit row number (past Python's integer-parsing limit) and row 0 are crafted-file cases."
+  },
+  "tests/workbook/test_export.py::test_a_workbook_without_scenario_sheets_is_refused": {
+    "description": "Removes every scenario sheet, leaving only Method, Project, Expenses, Compare and Charts, and checks the import is refused.",
+    "expected": "Import refused with a message containing 'has no scenario sheets'.",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_oversized_files_are_refused_before_parsing": {
+    "description": "Checks a file over the size limit is refused before the reader starts to unpack or parse it.",
+    "expected": "With the limit lowered to 100 bytes, the demo export is refused with 'larger than 20 MB'.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "The limit is patched down for the test; no real 20 MB file is built."
+  },
+  "tests/workbook/test_export.py::test_unreasonable_unpacked_size_is_refused": {
+    "description": "Checks a workbook whose contents would unpack to more than the allowed size is refused (a zip-bomb guard).",
+    "expected": "With the unpacked limit lowered to 1,000 bytes, the demo export is refused with 'unreasonable size'.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "The limit is patched down; no real zip bomb is built."
+  },
+  "tests/workbook/test_export.py::test_an_expense_row_copied_between_rows_in_excel_is_read": {
+    "description": "Imitates inserting a row inside the expense list in Excel and copying a whole row into it (so its year formulas come along), then checks the new expense is read.",
+    "expected": "The second line is a once expense 'New gate', 9,000 in 2030, id 'line-1'; one more line than before, all ids unique.",
+    "kind": "happy",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": "The helper rewrites references the way Excel does on a row insert, since openpyxl does not."
+  },
+  "tests/workbook/test_export.py::test_a_copied_row_that_keeps_its_line_id_gets_a_new_one": {
+    "description": "A row copied in Excel keeps the original's line id, giving two lines the same id. Checks the reader keeps the id on the first and gives the other a fresh one.",
+    "expected": "The first four line ids read 'management', 'insurance', 'utilities', 'line-1'.",
+    "kind": "edge",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_an_expense_typed_into_a_bare_row_is_refused": {
+    "description": "Inserts a blank row inside the expense list and types an expense into it without copying the year formulas; the sheet's totals would leave it out, so the import refuses it.",
+    "expected": "Import refused with a message containing 'has no year formulas'.",
+    "kind": "sad",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_an_expense_above_the_summed_rows_is_refused": {
+    "description": "Inserts an expense row at the very top of the list – Excel does not stretch the totals' ranges for that – and checks the import refuses it as outside the totals.",
+    "expected": "Import refused with a message containing 'outside the rows the totals add up'.",
+    "kind": "sad",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_row_inserted_on_a_scenario_sheet_keeps_the_scenario": {
+    "description": "Inserts a row on a scenario sheet the way Excel does (shifting rows and rewriting references) and checks the scenario still reads back unchanged.",
+    "expected": "The re-imported project equals the demo (bar expense sets).",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "The row is inserted at row 39 of 'Two-part assessment'."
+  },
+  "tests/workbook/test_export.py::test_an_assessment_below_the_list_is_refused": {
+    "description": "Types a special assessment into the blank row between the assessment list and the yearly increases, outside the rows the sheet adds up, and checks it is refused.",
+    "expected": "Import refused with a message containing 'below the assessment list'.",
+    "kind": "sad",
+    "spec": ["5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_yearly_increases_are_a_list_with_a_rate_formula_for_each_year": {
+    "description": "Checks the scenario with several dues-increase periods is written as a list (From, To, Increase) and each year's increase is a formula over that list.",
+    "expected": "Each period's From, To and rate appear in order below the 'Yearly dues increases' heading; the second year's rate cell starts with '=SUMPRODUCT('.",
+    "kind": "happy",
+    "spec": ["5.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_several_yearly_increases_come_back_as_they_were": {
+    "description": "Exports and re-imports the scenario with more than one dues-increase period and checks its dues come back unchanged.",
+    "expected": "The 'Stepped increases' scenario has more than one period and its dues path reads back equal.",
+    "kind": "happy",
+    "spec": ["5.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_damaged_yearly_increases_are_refused": {
+    "description": "Damages the yearly dues increases list or its formulas in eight ways and checks each is refused.",
+    "expected": "Rate 'lots' → 'increase should be a number'; From 2030.5 → 'From should be a year'; a rate typed over a year's formula → 'was typed over'; the first year's formula replaced with =0.1 → 'has been changed'; a 5,000-digit row number in the formula's range → 'has been changed'; the range's rows reversed → 'has been changed'; a rate typed below the list → 'outside the increases list'; two periods overlapping → 'overlap'.",
+    "kind": "sad",
+    "spec": ["5.1", "7.6"],
+    "oracle": "rule",
+    "notes": "The huge and reversed row numbers are crafted-file cases."
+  },
+  "tests/workbook/test_export.py::test_a_sheet_from_before_periods_reads_its_one_rate": {
+    "description": "Imitates a sheet from before increases by period, with one 'Annual dues increase' cell and no yearly formulas, and checks it reads as one increase over every year.",
+    "expected": "'Dues only' reads back with a single increase of 4.5%.",
+    "kind": "edge",
+    "spec": ["5.1", "7.6"],
+    "oracle": "rule",
+    "notes": "Backward compatibility with older exports."
+  },
+  "tests/workbook/test_export.py::test_a_value_typed_over_a_formula_is_refused": {
+    "description": "Types a number over a calculated cell on a scenario sheet and checks the import refuses it, telling the user what to change instead.",
+    "expected": "Refused with 'typed over' and advice – dues on 'Dues only' → \"pin that year's dues\"; ending balance → 'change the inputs it is calculated from'; target balance → same; special assessment on 'Hold then catch up' → 'change the inputs'.",
+    "kind": "sad",
+    "spec": ["5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_typed_dues_may_be_edited": {
+    "description": "For a scenario with typed (explicit) dues, editing a year's dues in Excel is allowed and read back.",
+    "expected": "'Hold then catch up' reads back with dues of 700 in the start year + 2.",
+    "kind": "happy",
+    "spec": ["5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_changing_the_horizon_in_excel_is_refused": {
+    "description": "Shortens the project's end year by one on the Project sheet and checks the import refuses, since the horizon is changed only in the app.",
+    "expected": "Import refused with 'horizon can only be changed in the app'.",
+    "kind": "sad",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_reshaped_scenario_sheet_is_refused": {
+    "description": "Changes the structure of a scenario sheet and checks the import refuses it.",
+    "expected": "Special assessment formula replaced with =0 → 'special assessment formula has been changed'; 'Interest earned' row relabelled → \"missing the row 'Interest earned'\".",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_assessments_round_trip_one_row_each": {
+    "description": "A scenario with two special assessments in the same year (installments) and a zero placeholder assessment is exported and re-imported, checking each comes back as its own row with its note.",
+    "expected": "The re-imported project is exactly the original – 'First half' and 'Second half' of 1,500 each in the same year and a 0 'Placeholder' the next.",
+    "kind": "happy",
+    "spec": ["5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_scenario_names_keep_their_spaces": {
+    "description": "A scenario name with leading and trailing spaces and a description starting with a space survive export and re-import unchanged.",
+    "expected": "The scenario reads back equal, named '  Padded  ' with description ' lead'.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_scenario_named_notes_does_not_become_the_project_notes": {
+    "description": "A scenario named 'Project notes' must not be read as the project's notes.",
+    "expected": "The re-imported project's notes are empty.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_sheet_names_never_end_in_an_apostrophe_and_fit_excels_utf16_limit": {
+    "description": "Checks a sheet name cut to Excel's length limit never ends in an apostrophe, and that names in characters outside the basic plane (emoji) fit Excel's 31-unit limit as Excel counts it.",
+    "expected": "30 a's followed by \"'b\" becomes 30 a's; 20 emoji become a name of at most 31 UTF-16 units.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_method_sheet_lists_the_scenarios_and_notes": {
+    "description": "Checks the Method sheet lists every scenario and includes the project's notes.",
+    "expected": "A line on the Method sheet starts with each scenario's name, and one line is the project's notes.",
+    "kind": "happy",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_facts_source_note_sits_beside_it": {
+    "description": "Checks a fact's source note is written in the 'Source / note' column beside the figure on the Project sheet.",
+    "expected": "The cell beside 'Current dues per unit per month' holds the demo's source note for current dues.",
+    "kind": "happy",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_export_refuses_what_it_cannot_write": {
+    "description": "Asks the exporter for things it cannot write and checks each is refused with a plain message.",
+    "expected": "A scenario name that does not exist → \"no scenario named 'Nope'\"; two scenarios with the same name → 'must be unique'; a scenario with its own facts ending in year 1,000,000,000 → 'horizon'; a project with no scenarios → 'no scenarios to export'.",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_suspiciously_compressed_files_are_refused": {
+    "description": "Checks a workbook part that compresses far better than any real export (a zip-bomb sign) is refused.",
+    "expected": "With the allowed compression ratio lowered to 1:1, the demo export is refused with 'compressed suspiciously well'.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "The 100:1 limit is patched down; no crafted file is built."
+  },
+  "tests/workbook/test_export.py::test_oversized_sheets_are_refused": {
+    "description": "Checks a sheet with far more rows than an export ever has is refused.",
+    "expected": "With the row limit lowered to 10, the demo export is refused with 'far larger than an HOAForecaster export'.",
+    "kind": "security",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Only the row limit is exercised (patched down); the 200-column limit is not."
+  },
+  "tests/workbook/test_export.py::test_a_damaged_package_gets_a_plain_message": {
+    "description": "A zip file containing a broken '[Content_Types].xml' is given to the reader, which should refuse it plainly rather than crash.",
+    "expected": "Import refused with 'may be damaged or not an Excel file'.",
+    "kind": "sad",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_imported_values_are_validated": {
+    "description": "Checks figures edited in Excel go through the same validation as the app's own inputs, and that a pinned dues figure typed past the last year column is ignored.",
+    "expected": "A negative operating expense → \"the yearly expense 'Management, accounting and administration' cannot be negative\"; an assessment in 1999 → 'the 1999 assessment is outside…'; a pin typed beyond the horizon's last column → accepted, with no pinned dues.",
+    "kind": "sad",
+    "spec": ["4", "4.1", "5", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_stray_cells_are_tolerated": {
+    "description": "Adds stray values and a cell comment outside the layout of the Expenses sheet and checks the import ignores the strays and reads the comment as the Fully Funded Balance's source note.",
+    "expected": "The import succeeds and the Fully Funded Balance's source note reads 'Reserve study, 2026'.",
+    "kind": "edge",
+    "spec": ["4", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_new_row_gets_an_id_no_other_line_has": {
+    "description": "When the project already has a line with id 'line-1', a row added in Excel gets the next free id instead.",
+    "expected": "The first two line ids read 'line-1' and 'line-2'.",
+    "kind": "edge",
+    "spec": ["4.1", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_worked_out_fully_funded_balance_is_formulas_with_the_typed_figures_kept": {
+    "description": "With the Fully Funded Balance worked out from the expenses, checks the Expenses sheet calculates it with formulas, says which mode is used, and keeps the reserve study's typed figures in a separate row.",
+    "expected": "The mode row reads \"this sheet's expenses' useful lives\"; the figures start with '=SUMPRODUCT('; the row below is labelled \"Reserve study's figures (kept, not used while worked out)\" holding the typed start-year figure. With typed figures (the plain demo) the mode reads \"the reserve study's figures\".",
+    "kind": "happy",
+    "spec": ["4.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_damaged_worked_out_fully_funded_balance_is_refused": {
+    "description": "Damages the worked-out Fully Funded Balance block in four ways and checks each is refused.",
+    "expected": "Mode set to 'guesswork' → 'unrecognised'; mode label removed → 'unrecognised'; kept-figures row label removed → \"Reserve study's figures\"; a number typed over a worked-out formula → 'worked out from the expenses'.",
+    "kind": "sad",
+    "spec": ["4.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_workbook_from_before_the_mode_row_reads_as_the_studys_figures": {
+    "description": "Blanks the mode row to imitate a v1.6 workbook, which had none, and checks it reads as the reserve study's typed figures.",
+    "expected": "The Fully Funded Balance is not worked out and equals the demo's typed figures.",
+    "kind": "edge",
+    "spec": ["4.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Backward compatibility with older exports."
+  },
+  "tests/workbook/test_export.py::test_the_fully_funded_balance_is_not_called_the_studys_when_worked_out": {
+    "description": "When the Fully Funded Balance is worked out from the expenses, no heading, cell or comment in the workbook should call it the reserve study's.",
+    "expected": "The Expenses sheet has the project's Fully Funded Balance heading, a worked-out adopted plan has 'This scenario's Fully Funded Balance', and no cell or comment anywhere says \"reserve study's Fully Funded Balance\".",
+    "kind": "happy",
+    "spec": ["4.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_workbook_with_the_older_fully_funded_balance_heading_still_reads": {
+    "description": "Changes an adopted plan's Fully Funded Balance heading back to its older wording, with an expense in that plan's list worded like the newer heading, and checks the workbook still reads the same.",
+    "expected": "The edited workbook reads back identical to the unedited export.",
+    "kind": "edge",
+    "spec": ["4.2", "5.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Backward compatibility plus a decoy label."
+  },
+  "tests/workbook/test_export.py::test_switching_the_mode_in_excel_is_read": {
+    "description": "Switches the Fully Funded Balance from worked out back to the reserve study's figures in Excel (changing the mode and typing the kept figures back) and checks the import follows the switch.",
+    "expected": "The Fully Funded Balance is no longer worked out and equals the project's typed figures.",
+    "kind": "happy",
+    "spec": ["4.2", "7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_a_one_time_costs_useful_life_is_read_and_must_be_whole": {
+    "description": "Edits a one-time expense's useful life in Excel and checks a whole number of years is read while a fraction is refused.",
+    "expected": "A life of 18 reads back as 18 on the 'boiler' line; 2.5 is refused with 'useful life should be years'.",
+    "kind": "happy",
+    "spec": ["4.1", "4.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Covers both the accepted and the refused value."
+  },
+  "tests/workbook/test_export.py::test_a_workbook_from_before_v2_has_each_scenarios_facts_on_its_sheet": {
+    "description": "Imitates a workbook exported before v2.0 (no Expenses sheet, every scenario carrying its own facts) and checks it is read as an older project and upgraded the same way a project file is.",
+    "expected": "The project's facts are those of 'Later and longer' (the first scenario not adopted), which now has no facts or adoption of its own; adopted plans keep theirs; the expenses come from the set 'Expenses from Later and longer'; four expense sets are made for five scenarios (two share expenses).",
+    "kind": "edge",
+    "spec": ["4.3", "7.6", "8.2"],
+    "oracle": "rule",
+    "notes": "Unlike a project file's upgrade, no upgrade notes are produced."
+  },
+  "tests/workbook/test_export.py::test_a_scenario_named_expenses_in_a_workbook_from_before_v2_is_still_a_scenario": {
+    "description": "In a pre-v2.0 workbook a scenario could be named 'Expenses'; checks that sheet is read as a scenario, not as the project's Expenses sheet.",
+    "expected": "Scenario names read back with 'Expenses' in place of 'Later and longer'; it has no facts or adoption and keeps its dues; the project's facts are still its facts; the expenses come from 'Expenses from Expenses'.",
+    "kind": "edge",
+    "spec": ["7.6", "8.2"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_export.py::test_the_expenses_sheet_of_a_v2_workbook_is_never_a_scenario": {
+    "description": "In a current workbook, the Expenses sheet is always the project's, even when an expense on it is worded like a scenario sheet's row label.",
+    "expected": "The scenarios read back are exactly the project's, with no extra 'Expenses' scenario.",
+    "kind": "edge",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": ""
+  },
+  "tests/workbook/test_independence.py::test_workbook_package_imports_only_the_engines_model": {
+    "description": "Checks the workbook code never uses the calculation engine – only its data model and validation – so the workbook's formulas stay an independent check on the engine's figures.",
+    "expected": "Every import from hoa_engine in src/hoa_workbook is hoa_engine.model or hoa_engine.validate.",
+    "kind": "happy",
+    "spec": ["9"],
+    "oracle": "rule",
+    "notes": "A code-structure rule; it makes the spreadsheet comparison in test_exported_workbook_recalculates_to_the_engines_figures meaningful."
+  }
+}
