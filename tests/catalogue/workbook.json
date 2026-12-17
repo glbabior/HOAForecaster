@@ -662,5 +662,13 @@
     "spec": ["6", "7.6"],
     "oracle": "rule",
     "notes": "Does not need LibreOffice – the rule is read from the file, not seen applied. Keeps the workbook's colours in step with the screens', where every year that meets its target is green. Excel keeps a row one line high for text a formula wraps (checked in Excel on December 17, 2026), so the height is set."
+  },
+  "tests/workbook/test_export.py::test_the_flag_colours_are_ones_excel_draws": {
+    "description": "Exports the demo and reads the fill of each flag row's conditional format on the 'Dues only' sheet – below cushion, meets target, needs owner vote, operating shortfall.",
+    "expected": "Each rule's solid fill carries its colour as both the foreground and the background colour – light red for LOW and a shortfall, light green for meeting the target, light orange for a vote.",
+    "kind": "happy",
+    "spec": ["7.6"],
+    "oracle": "rule",
+    "notes": "Excel draws a conditional solid fill from its background colour only, where LibreOffice also takes the foreground one; with the foreground alone, no flag was ever coloured in Excel (found December 17, 2026, by reading Excel's displayed colours)."
   }
 }

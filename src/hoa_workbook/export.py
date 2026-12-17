@@ -108,9 +108,11 @@ BLUE, GREEN, BLACK, GREY = "0000FF", "008000", "000000", "808080"
 YELLOW = PatternFill("solid", fgColor="FFFF00")
 HEADER_FILL = PatternFill("solid", fgColor="DCE6F0")
 TOTAL_FILL = PatternFill("solid", fgColor="F2F2F2")
-LOW_FILL = PatternFill("solid", fgColor="F4CCCC")
-YES_FILL = PatternFill("solid", fgColor="D9EAD3")
-WARN_FILL = PatternFill("solid", fgColor="FCE5CD")
+# the flags' conditional fills – Excel draws a conditional solid fill from its background
+# colour only, LibreOffice also from its foreground one, so each carries the colour in both
+LOW_FILL = PatternFill("solid", fgColor="F4CCCC", bgColor="F4CCCC")
+YES_FILL = PatternFill("solid", fgColor="D9EAD3", bgColor="D9EAD3")
+WARN_FILL = PatternFill("solid", fgColor="FCE5CD", bgColor="FCE5CD")
 CUR = "$#,##0;($#,##0);-"
 CUR_CENTS = "$#,##0.00;($#,##0.00);-"
 PCT = "0.0%"

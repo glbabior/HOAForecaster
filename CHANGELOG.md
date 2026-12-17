@@ -4,9 +4,10 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
-### December 17, 2026 – why a year with nothing to fund meets the target
+### December 17, 2026 – why a year with nothing to fund meets the target, and the flags' colours in Excel
 
 - **"Meets target?" says why in a year with nothing to fund.** Such a year meets its target but never counts as the first year met, so a plain "yes" could come years before the first year Compare names. On Results, in its CSV and on the workbook's Plan sheets it now reads "yes – nothing to fund yet" when a later year has something to fund, "yes – nothing left to fund" when only an earlier year had, or "yes – nothing to fund" when no year has any. Compare adds a note under its summary whenever a scenario it shows has such a year.
+- **Excel now colours the workbook's flags.** LOW and an operating shortfall show in light red, a needed owner vote in orange and a met target in green. Until now Excel left every flag plain and only LibreOffice showed the colours. Export again to get them in a workbook made before.
 
 ### December 12–13, 2026 – a year with nothing to fund
 

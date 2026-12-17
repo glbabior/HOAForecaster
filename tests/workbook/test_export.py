@@ -355,6 +355,26 @@ def test_every_yes_of_the_target_row_is_shaded_green() -> None:
     assert ws.cell(ROW["met"], PLAN_FIRST_COL).alignment.wrap_text
 
 
+def test_the_flag_colours_are_ones_excel_draws() -> None:
+    # Excel draws a conditional format's solid fill from its background colour only, where
+    # LibreOffice also takes the foreground one – each must carry the colour in both
+    ws = openpyxl.load_workbook(BytesIO(export_workbook(DEMO)))["Dues only"]
+    first = col_letter(PLAN_FIRST_COL)
+    last = col_letter(PLAN_FIRST_COL + FACTS.end_year - FACTS.start_year)
+    fills = {
+        str(cf.sqref): [(r.dxf.fill.fgColor.rgb, r.dxf.fill.bgColor.rgb) for r in cf.rules]
+        for cf in ws.conditional_formatting
+    }
+    for key, colour in (
+        ("low", "F4CCCC"),
+        ("met", "D9EAD3"),
+        ("vote", "FCE5CD"),
+        ("short", "F4CCCC"),
+    ):
+        row = ROW[key]
+        assert fills[f"{first}{row}:{last}{row}"] == [(f"00{colour}", f"00{colour}")], key
+
+
 @pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")
 @pytest.mark.parametrize("target", ["0.07", "0.55"])
 def test_a_balance_exactly_at_the_target_balance_meets_it_in_the_sheet(
