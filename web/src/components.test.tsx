@@ -56,6 +56,7 @@ function year(y: number, change: Partial<YearResult> = {}): YearResult {
     target_balance: "380400",
     low_flag: false,
     target_met: false,
+    nothing_to_fund: null,
     needs_vote: true,
     operating_shortfall: false,
     owner_dues_year: "7800",
@@ -119,6 +120,41 @@ describe("the plan table", () => {
     const cell = row?.querySelector("td");
     expect(cell?.textContent).toBe("–");
     expect(cell?.getAttribute("data-csv")).toBe("");
+  });
+
+  it("says why a year with nothing to fund meets its target, on screen and in the CSV", () => {
+    // Gregory, December 17, 2026 – such a year is never the first year met, so its yes says why
+    const zero = { ffb_next: "0", percent_funded: null, target_balance: "0", target_met: true };
+    const some = {
+      years: [
+        year(2027, { ...zero, nothing_to_fund: "yet" }),
+        year(2028, { target_met: true }),
+        year(2029),
+        year(2030, { ...zero, nothing_to_fund: "left" }),
+        year(2031, { ...zero, nothing_to_fund: "never" }),
+      ],
+      summary: {},
+    } as unknown as ScenarioResult;
+    render(<PlanTable result={some} caption="t" filename="t.csv" />);
+    const cells = [
+      ...(screen.getByRole("rowheader", { name: "Meets target?" }).closest("tr")?.cells ?? []),
+    ].slice(1);
+    const said = [
+      "yes – nothing to fund yet",
+      "yes",
+      "no",
+      "yes – nothing left to fund",
+      "yes – nothing to fund",
+    ];
+    expect(cells.map((c) => c.textContent)).toEqual(said);
+    expect(cells.map((c) => c.getAttribute("data-csv"))).toEqual(said);
+    expect(cells.map((c) => c.classList.contains("flag-good"))).toEqual([
+      true,
+      true,
+      false,
+      true,
+      true,
+    ]);
   });
 
   it("names the scenario's cushion and target in their rows", () => {

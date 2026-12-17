@@ -928,5 +928,16 @@
       "7.2"
     ],
     "oracle": "rule"
+  },
+  "web/src/pages.test.tsx > Compare's shared figures – the cushion, the target and the current dues > explain the first year met when a shown scenario has a year with nothing to fund": {
+    "description": "Compare opened twice on two scenarios – first with no year that has nothing to fund, then with one scenario whose first year meets a target of nothing.",
+    "expected": "No note the first time; the second time a note under the summary says a year with nothing to fund meets its target unless its balance is negative, but is never counted as the first year the target is met.",
+    "kind": "edge",
+    "spec": [
+      "6",
+      "7.4"
+    ],
+    "oracle": "rule",
+    "notes": "Gregory, December 17, 2026."
   }
 }

@@ -55,6 +55,15 @@ FLAG_TRUE = {
 }
 
 
+# a year that meets a target of nothing says why – written only when it is not None, so a
+# workbook without such a year gives the figures it always did
+NOTHING_TO_FUND = {
+    "yes – nothing to fund yet": "yet",
+    "yes – nothing left to fund": "left",
+    "yes – nothing to fund": "never",
+}
+
+
 def _num(value: Any) -> str:
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise ValueError(f"expected a number, got {value!r}")
@@ -83,7 +92,9 @@ def _plan(ws: Any, years: range) -> dict[str, dict[str, Any]]:
             continue
         for y in years:
             v = ws.cell(r, header[y]).value
-            if key in FLAG_TRUE:
+            if key == "target_met" and v in NOTHING_TO_FUND:
+                out[str(y)] |= {"target_met": True, "nothing_to_fund": NOTHING_TO_FUND[v]}
+            elif key in FLAG_TRUE:
                 out[str(y)][key] = _flag(key, v)
             elif key == "percent_funded":
                 out[str(y)][key] = _measure(v)  # a dash when next year's FFB is 0

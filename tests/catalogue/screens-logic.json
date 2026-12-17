@@ -656,5 +656,16 @@
     ],
     "oracle": "rule",
     "notes": "Includes the 100/101 boundary. Case differences (\"study\" vs \"Study\") are not tested."
+  },
+  "web/src/components.test.tsx > the plan table > says why a year with nothing to fund meets its target, on screen and in the CSV": {
+    "description": "A plan table of five years – one meeting a target of nothing with more to fund later, one ordinary year met, one not met, one with nothing left to fund and one with nothing to fund in any year.",
+    "expected": "The 'Meets target?' row reads 'yes – nothing to fund yet', 'yes', 'no', 'yes – nothing left to fund' and 'yes – nothing to fund', the CSV holds the same words, and every year that meets its target is shown in the met style.",
+    "kind": "edge",
+    "spec": [
+      "6",
+      "7.3"
+    ],
+    "oracle": "rule",
+    "notes": "Gregory, December 17, 2026. The words match the workbook's target row (MET_WITH_NOTHING_TO_FUND in layout.py)."
   }
 }

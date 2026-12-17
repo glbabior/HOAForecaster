@@ -24,7 +24,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import Cell
 from openpyxl.comments import Comment
 from openpyxl.drawing.spreadsheet_drawing import SpreadsheetDrawing
-from openpyxl.formatting.rule import CellIsRule
+from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as col_letter
 from openpyxl.worksheet._writer import WorksheetWriter
@@ -69,6 +69,7 @@ from hoa_workbook.layout import (
     INCREASE_RATE_COL,
     INCREASE_TO_COL,
     INCREASES_HEADING,
+    MET_WITH_NOTHING_TO_FUND,
     METHOD,
     MODE_GROWN,
     MODE_TYPED,
@@ -678,6 +679,17 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
     years_ref = f"${year_col}${ASSESS_FIRST_ROW}:${year_col}${last_assess}"
     amounts_ref = f"${amount_col}${ASSESS_FIRST_ROW}:${amount_col}${last_assess}"
 
+    def nothing_to_fund(later: Sequence[int], earlier: Sequence[int]) -> str:
+        """Why a year with no next Fully Funded Balance meets its target – whether a later
+        year's, or else an earlier year's, next Fully Funded Balance is not 0 (spec 6)."""
+        text = MET_WITH_NOTHING_TO_FUND
+        out = f'"{text["never"]}"'
+        for others, why in ((earlier, "left"), (later, "yet")):  # a later year's is asked first
+            if others:
+                some = f'COUNTIF({pc[others[0]]}{ROW["ffb"]}:{pc[others[-1]]}{ROW["ffb"]},"<>0")>0'
+                out = f'IF({some},"{text[why]}",{out})'
+        return out
+
     for i, y in enumerate(years):
         c, p = pc[y], pc.get(y - 1)
         D = {k: f"{c}{row}" for k, row in ROW.items()}
@@ -721,8 +733,14 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
             # a share of nothing does not exist – a dash, as the screens show
             "pf": (f'=IF({D["ffb"]}=0,"–",{D["end"]}/{D["ffb"]})', PCT, BLACK),
             "low": (f'=IF({D["end"]}<{ref["cushion"]},"LOW","ok")', CUR, BLACK),
-            # in dollars, so a target of nothing is met by any balance not below zero
-            "met": (f'=IF({D["end"]}>={D["target_balance"]},"yes","no")', CUR, BLACK),
+            # in dollars, so a target of nothing is met by any balance not below zero – and
+            # then says whether another year of the projection has something to fund
+            "met": (
+                f"=IF({D['end']}>={D['target_balance']},"
+                f'IF({D["ffb"]}=0,{nothing_to_fund(years[i + 1 :], years[:i])},"yes"),"no")',
+                CUR,
+                BLACK,
+            ),
             "vote": (
                 # IF, not AND – a blank limit ("no limit") must never reach the arithmetic
                 f'=IF(OR(IF({ref["max_dues_increase"]}="",FALSE,'
@@ -758,8 +776,14 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
             _formula(ws[D[key]], formula, fmt, color=color, bold=key in ("end", "pf"))
         ws[D["pf"]].alignment = Alignment(horizontal="right")  # the dash beside the figures
         for key in ("low", "met", "vote", "short"):
-            ws[D[key]].alignment = Alignment(horizontal="center")
+            # the target row's reasons ("yes – nothing to fund yet") are wider than a year column
+            ws[D[key]].alignment = Alignment(
+                horizontal="center", vertical="center", wrap_text=key == "met"
+            )
             ws[D[key]].number_format = "General"
+    # two lines for them – Excel does not make a row taller for text wrapped by a formula
+    ws.row_dimensions[ROW["met"]].height = 30
+    ws.cell(ROW["met"], 1).alignment = Alignment(vertical="center")
 
     last = pc[years[-1]]
     flags = [
@@ -770,12 +794,18 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
     ]
     for key, value, fill in flags:
         area = f"{first_col}{ROW[key]}:{last}{ROW[key]}"
-        ws.conditional_formatting.add(
-            area,
-            CellIsRule(  # type: ignore[no-untyped-call]  # openpyxl ships it untyped
+        # every "yes" of the target row is green, a year with nothing to fund's included, as the
+        # screens show it – the rule's reference is to the area's first cell, moved along it
+        rule = (
+            FormulaRule(  # type: ignore[no-untyped-call]  # openpyxl ships it untyped
+                formula=[f'LEFT({first_col}{ROW[key]},3)="{value}"'], fill=fill
+            )
+            if key == "met"
+            else CellIsRule(  # type: ignore[no-untyped-call]
                 operator="equal", formula=[f'"{value}"'], fill=fill
-            ),
+            )
         )
+        ws.conditional_formatting.add(area, rule)
     # the name the balance chart's legend gives the target balance – "Target balance (70% of
     # fully funded)" – from the sheet's own target, a tenth shown only when it has one
     t = ref["target"]
@@ -839,7 +869,9 @@ def _compare(wb: Workbook, plans: list[_Plan]) -> None:
         # the first year met with something to fund – a year whose next Fully Funded Balance is
         # 0 meets its target of 0 but never counts (spec 6); every other year is pushed 10,000
         # years on, past the plan's end year whatever its start, and SUMPRODUCT takes the MIN
-        # over the years without an array formula
+        # over the years without an array formula. Such a year's row 21 also reads "yes – …",
+        # not "yes", so two rules keep it out – the Fully Funded Balance check is the one the
+        # spec states, and stays even if the text test is loosened
         counts = f'({span(p, "met")}="yes")*({span(p, "ffb")}<>0)'
         return f"SUMPRODUCT(MIN({header(p)}+10000*(1-{counts})))"
 

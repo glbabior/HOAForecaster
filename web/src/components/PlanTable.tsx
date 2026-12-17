@@ -101,6 +101,14 @@ const ROWS: Row[] = [
   },
 ];
 
+/** Why a year whose next Fully Funded Balance is 0 meets its target – worded as the workbook's
+ * target row words it (`MET_WITH_NOTHING_TO_FUND` in layout.py). */
+const NOTHING_TO_FUND: Record<NonNullable<YearResult["nothing_to_fund"]>, string> = {
+  yet: "yes – nothing to fund yet",
+  left: "yes – nothing left to fund",
+  never: "yes – nothing to fund",
+};
+
 function cell(row: Row, y: YearResult): { text: string; csv: string; className: string } {
   const v = row.value(y);
   if (row.kind === "flag") {
@@ -113,7 +121,16 @@ function cell(row: Row, y: YearResult): { text: string; csv: string; className: 
         : flagged === row.warnWhen
           ? "flag-warn"
           : "flag-good";
-    const text = row.label === "Below cushion?" ? (flagged ? "LOW" : "ok") : flagged ? "yes" : "no";
+    const text =
+      row.label === "Below cushion?"
+        ? flagged
+          ? "LOW"
+          : "ok"
+        : row.label === "Meets target?" && y.nothing_to_fund
+          ? NOTHING_TO_FUND[y.nothing_to_fund] // a target of nothing – never the first year met
+          : flagged
+            ? "yes"
+            : "no";
     return { text, csv: text, className: `flag ${style}`.trim() };
   }
   if (v === null) return { text: "–", csv: "", className: "num" }; // a share of nothing

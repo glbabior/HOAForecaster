@@ -545,7 +545,7 @@
   },
   "tests/app/test_api.py::test_live_run_for_the_editors": {
     "description": "The live-run address used while editing works out a scenario on the facts sent with it, and refuses unusable requests with problems or plain messages.",
-    "expected": "A run gives one year per year of the horizon; units 0 gives 422 with 'at least one unit'; no facts gives 422 'no facts to run on'; facts {'units': 1} gives 422 'missing'; an empty scenario and an empty body give 422.",
+    "expected": "A run gives one year per year of the horizon, each with nothing_to_fund null; with the second year's Fully Funded Balance set to 0 the first year's is 'yet' and the second's null; units 0 gives 422 with 'at least one unit'; no facts gives 422 'no facts to run on'; facts {'units': 1} gives 422 'missing'; an empty scenario and an empty body give 422.",
     "kind": "happy",
     "spec": ["7.2", "6"],
     "oracle": "rule",

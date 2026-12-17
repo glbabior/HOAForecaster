@@ -228,6 +228,22 @@ def test_zero_ffb_gives_a_zero_target_balance_met_by_any_balance_not_below_zero(
     assert funded.summary.first_target_year is None  # nothing to fund in any year
 
 
+def test_a_year_met_with_nothing_to_fund_says_whether_any_is_to_come() -> None:
+    # Gregory, December 17, 2026 – the screens explain a "yes" beside a later first year met:
+    # nothing to fund yet when a later year of the projection has some, nothing left to fund
+    # when only an earlier year had some, nothing to fund when no year has any
+    ffb = {2030: D(5000), 2031: D(0), 2032: D(1000), 2033: D(1000), 2034: D(0), 2035: D(0)}
+    years = on(baseline(ffb=ffb), rate("200", "0")).years
+    assert all(y.target_met for y in years)
+    assert [y.nothing_to_fund for y in years] == ["yet", None, None, "left", "left"]
+    assert on(baseline(ffb=ffb), rate("200", "0")).summary.first_target_year == 2031
+    # with nothing to fund in any year; a negative balance does not meet the target, so has none
+    never = {y: D(0) for y in range(2030, 2036)}
+    years = on(baseline(starting_balance=D(0), ffb=never), explicit([0, 0, 0, 0, 0])).years
+    assert years[0].target_met and years[0].nothing_to_fund == "never"
+    assert not years[1].target_met and years[1].nothing_to_fund is None
+
+
 def test_the_first_year_met_skips_years_with_nothing_to_fund() -> None:
     # Gregory, December 13, 2026 – a year whose next FFB is 0 meets its target, but never counts
     # as the first year the target is met

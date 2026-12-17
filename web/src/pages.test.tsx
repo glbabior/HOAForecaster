@@ -2017,6 +2017,29 @@ describe("Compare's shared figures – the cushion, the target and the current d
     ).toBeTruthy();
   });
 
+  it("explain the first year met when a shown scenario has a year with nothing to fund", async () => {
+    // Gregory, December 17, 2026 – such a year meets its target but is never the first year met
+    const note = /never counted as the first year the target is met/;
+    const plain = ok(scenario("Plan A"));
+    const years = plain.result.years.map((y, i) =>
+      i === 0 ? { ...y, percent_funded: null, nothing_to_fund: "yet" } : y,
+    );
+    const early = { ...plain, result: { ...plain.result, years } };
+    mocked.results.mockResolvedValue({ scenarios: { "Plan A": plain, "Plan B": plain } });
+    start("/projects/abcdefabcdef/compare");
+    await rowsOf();
+    expect(screen.queryByText(note)).toBeNull();
+    cleanup();
+    mocked.results.mockResolvedValue({ scenarios: { "Plan A": plain, "Plan B": early } });
+    start("/projects/abcdefabcdef/compare");
+    await rowsOf();
+    expect(screen.getByText(note).textContent).toBe(
+      "A year with nothing to fund – no component in service, so next year's Fully Funded " +
+        "Balance is $0 – meets its target unless its balance is negative, but is never counted " +
+        "as the first year the target is met.",
+    );
+  });
+
   it("get rows of their own, right above, when the scenarios differ", async () => {
     // only an adopted plan has facts of its own
     const b = frozen(scenario("Plan B"), 1, { cushion: "25000", target: "0.6" });

@@ -21,6 +21,7 @@ import pytest
 import recalc
 from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
+from openpyxl.utils import get_column_letter as col_letter
 
 from hoa_engine import (
     Adoption,
@@ -258,6 +259,7 @@ def _projects() -> list[Any]:
         ),
         pytest.param(_odd_targets(), id="half-tenth target"),
         pytest.param(_zero_ffb(), id="zero FFB"),
+        pytest.param(_no_ffb(), id="no FFB"),
     ]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
@@ -287,6 +289,13 @@ def _zero_ffb() -> Project:
     return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=plans)
 
 
+def _no_ffb() -> Project:
+    """The demo with no Fully Funded Balance in any year – nothing to fund at all, so every year
+    whose balance is not negative meets its target with nothing to fund."""
+    ffb = {y: D(0) for y in FACTS.ffb}
+    return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=DEMO.scenarios[:3])
+
+
 def _libreoffice() -> bool:
     try:
         recalc.find_soffice()
@@ -311,17 +320,39 @@ def test_a_year_with_no_fully_funded_balance_shows_a_dash_and_meets_its_target(
     pf, met = ROW["pf"], ROW["met"]
     col = PLAN_FIRST_COL + 2  # 2029, whose next Fully Funded Balance is 0
     assert ws.cell(4, col).value == 2029
-    assert (ws.cell(pf, col).value, ws.cell(met, col).value) == ("–", "yes")
-    assert ws.cell(pf, col + 1).value != "–"
+    # Gregory, December 17, 2026 – the "yes" says why, since the first year met comes later
+    assert (ws.cell(pf, col).value, ws.cell(met, col).value) == ("–", "yes – nothing to fund yet")
+    # 2030 has something to fund, and Dues only falls short of it – a plain no
+    assert (ws.cell(pf, col + 1).value != "–", ws.cell(met, col + 1).value) == (True, "no")
     compare = wb["Compare"]
     end_pf = next(r for r in compare.iter_rows() if r[0].value == "Percent funded end of 2042")
     assert [c.value for c in end_pf[1:4]] == ["–", "–", "–"]  # the adopted plan's 2043 is not 0
-    assert ws.cell(met, PLAN_FIRST_COL).value == "yes"  # 2027, with nothing to fund
+    assert ws.cell(met, PLAN_FIRST_COL).value == "yes – nothing to fund yet"  # 2027
+    last = PLAN_FIRST_COL + 15  # 2042, whose next Fully Funded Balance, 2043's, is 0
+    assert (ws.cell(4, last).value, ws.cell(met, last).value) == (
+        2042,
+        "yes – nothing left to fund",
+    )
     first = next(
         r for r in compare.iter_rows() if r[0].value == "First year percent-funded target is met"
     )
     # as Excel and LibreOffice work it out – 2027 met a target of nothing, so never counts
     assert [c.value for c in first[1:5]] == ["not by 2042", 2030, "not by 2042", 2030]
+
+
+def test_every_yes_of_the_target_row_is_shaded_green() -> None:
+    # a year met with nothing to fund is green like any other, as on the screens (Gregory,
+    # December 17, 2026); the other flags still match their word exactly
+    ws = openpyxl.load_workbook(BytesIO(export_workbook(_zero_ffb())))["Dues only"]
+    first, last = col_letter(PLAN_FIRST_COL), col_letter(PLAN_FIRST_COL + 15)
+    rules = {str(cf.sqref): [r.formula for r in cf.rules] for cf in ws.conditional_formatting}
+    assert rules[f"{first}{ROW['met']}:{last}{ROW['met']}"] == [
+        [f'LEFT({first}{ROW["met"]},3)="yes"']
+    ]
+    assert rules[f"{first}{ROW['vote']}:{last}{ROW['vote']}"] == [['"yes"']]
+    # wider than a year column, the reasons wrap onto a second line Excel would not make
+    assert ws.row_dimensions[ROW["met"]].height == 30
+    assert ws.cell(ROW["met"], PLAN_FIRST_COL).alignment.wrap_text
 
 
 @pytest.mark.skipif(not _libreoffice(), reason="LibreOffice not installed")
@@ -1286,6 +1317,7 @@ def test_a_sheet_from_before_periods_reads_its_one_rate() -> None:
         ("Dues only", "dues", "pin that year's dues"),
         ("Dues only", "end", "change the inputs it is calculated from"),
         ("Dues only", "target_balance", "change the inputs it is calculated from"),
+        ("Dues only", "met", "change the inputs it is calculated from"),
         ("Hold then catch up", "sa", "change the inputs"),
     ],
 )

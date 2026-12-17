@@ -287,6 +287,8 @@ export function ComparePage() {
   // the facts each runs on – an adopted plan's own, or the project's
   const factsOf = (n: string): Facts =>
     stored.project.scenarios.find((s) => s.name === n)?.facts ?? stored.project.facts;
+  // a year that meets a target of nothing is never the first year met – said when one is shown
+  const nothingToFund = shown.some(([, r]) => r.years.some((y) => y.nothing_to_fund));
   const frozen = shown.filter(
     ([n]) => stored.project.scenarios.find((s) => s.name === n)?.adoption,
   );
@@ -422,6 +424,13 @@ export function ComparePage() {
               increase over the current dues, plus any special assessment. A negative figure is a
               saving.
             </p>
+            {nothingToFund && (
+              <p className="hint">
+                A year with nothing to fund – no component in service, so next year's Fully Funded
+                Balance is $0 – meets its target unless its balance is negative, but is never
+                counted as the first year the target is met.
+              </p>
+            )}
           </section>
 
           {(

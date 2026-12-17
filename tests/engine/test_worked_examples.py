@@ -445,3 +445,56 @@ def test_an_adopted_plans_own_fully_funded_balance_decides_its_first_year_met() 
         result = run(replace(plan, facts=frozen))
         assert by_year(result, "target_met")[:5] == met
         assert result.summary.first_target_year == first
+
+
+# ---------------------------------------------------------------- 8. why such a year meets it
+# from the math audit of December 17, 2026 – a year that meets a target of nothing says whether
+# another year of the projection has something to fund: later ("yet"), else earlier ("left"),
+# else none ("never") – judged by each year's next Fully Funded Balance (spec 6)
+
+
+def _reasons_facts(ffb_next: list[int], interest: str = "0") -> Facts:
+    """2027–2031, $50,000, 10 units at $100 a month typed, no operating costs, a 70% target –
+    `ffb_next` is each year's next Fully Funded Balance, 2028's to 2032's."""
+    ffb = {2027: 100000} | {2028 + i: v for i, v in enumerate(ffb_next)}
+    return replace(
+        _set_facts(2027, 2031, "0", ffb),
+        starting_balance=D(50000),
+        interest_rate=D(interest),
+        units=10,
+        current_dues=D(100),
+    )
+
+
+_HUNDRED = DuesPath(DuesMode.EXPLICIT, explicit={y: D(100) for y in range(2027, 2032)})
+
+
+def test_a_year_met_with_nothing_to_fund_says_whether_any_comes_later_or_came_before() -> None:
+    """Case A: next Fully Funded Balances 0, 100,000, 100,000, 0, 0 – the balance grows by
+    $12,000 a year from $50,000, so every year meets its target; case D2: only the last year
+    has something to fund."""
+    x = 100000
+    result = run(Scenario("A", _reasons_facts([0, x, x, 0, 0]), _HUNDRED))
+    assert by_year(result, "ending_balance") == [62000, 74000, 86000, 98000, 110000]
+    assert all(by_year(result, "target_met"))
+    assert by_year(result, "nothing_to_fund") == ["yet", None, None, "left", "left"]
+    assert result.summary.first_target_year == 2028
+    last = run(Scenario("D2", _reasons_facts([0, 0, 0, 0, x]), _HUNDRED))
+    assert by_year(last, "nothing_to_fund") == ["yet", "yet", "yet", "yet", None]
+    assert last.summary.first_target_year == 2031
+
+
+def test_a_year_with_nothing_to_fund_and_a_negative_balance_gives_no_reason() -> None:
+    """Case C: next Fully Funded Balances 0, 0, 50,000, 0, 0, 2% interest and a $70,000 roof in
+    2027 – 2027 ends at −7,000, so it does not meet even a target of nothing."""
+    facts = replace(
+        _reasons_facts([0, 0, 50000, 0, 0], "0.02"),
+        expense_lines=(ExpenseLine(2027, D(70000), "Roof", id="roof"),),
+    )
+    result = run(Scenario("C", facts, _HUNDRED))
+    assert [cents(x) for x in by_year(result, "ending_balance")] == [
+        D("-7000.00"), D("5000.00"), D("17100.00"), D("29442.00"), D("42030.84"),
+    ]  # fmt: skip
+    assert by_year(result, "target_met") == [False, True, False, True, True]
+    assert by_year(result, "nothing_to_fund") == [None, "yet", None, "left", "left"]
+    assert result.summary.first_target_year is None

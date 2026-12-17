@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from typing import Literal
 
 from hoa_engine.dues import resolve_dues
 from hoa_engine.model import ExpenseLine, Facts, Frequency, Scenario
 from hoa_engine.validate import validate_run
 
 ZERO = Decimal(0)
+# why a year whose next FFB is 0 meets its target of 0 (spec 6)
+NothingToFund = Literal["yet", "left", "never"]
 
 
 class InvalidInputs(ValueError):
@@ -40,6 +43,10 @@ class YearResult:
     target_balance: Decimal  # the target's share of next year's FFB – met when reached
     low_flag: bool
     target_met: bool
+    # why a year with no next FFB meets its target of 0 – "yet" when a later year of the
+    # projection has something to fund, "left" when only an earlier one has, "never" when none
+    # has; None in every other year, a year that does not meet its target included
+    nothing_to_fund: NothingToFund | None
     needs_vote: bool
     operating_shortfall: bool
     owner_dues_year: Decimal
@@ -157,6 +164,16 @@ def ffb_of(b: Facts) -> dict[int, Decimal]:
     return worked_out_ffb(b) if b.ffb_from_lines else b.ffb
 
 
+def _nothing_to_fund(b: Facts, ffb: dict[int, Decimal], year: int) -> NothingToFund:
+    """For a year whose next FFB is 0 – whether another year of the projection has something
+    to fund, judged by the years' next FFB as the Plan table shows it."""
+    if any(ffb[y + 1] != 0 for y in b.years if y > year):
+        return "yet"
+    if any(ffb[y + 1] != 0 for y in b.years if y < year):
+        return "left"
+    return "never"
+
+
 def project_years(b: Facts, s: Scenario, ffb: dict[int, Decimal]) -> tuple[YearResult, ...]:
     dues_by_year = resolve_dues(s, b.years)
     assessment_by_year: dict[int, Decimal] = {}
@@ -212,6 +229,11 @@ def project_years(b: Facts, s: Scenario, ffb: dict[int, Decimal]) -> tuple[YearR
                 target_balance=target_balance,
                 low_flag=ending < b.cushion,
                 target_met=ending >= target_balance,  # a target of 0 is met unless negative
+                nothing_to_fund=(
+                    _nothing_to_fund(b, ffb, y)
+                    if ffb_next == 0 and ending >= target_balance
+                    else None
+                ),
                 needs_vote=_needs_vote(b, dues, prior_dues, assessment, operating + contribution),
                 operating_shortfall=total_dues < operating,
                 owner_dues_year=owner_dues,

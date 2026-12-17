@@ -182,6 +182,8 @@ export interface YearResult {
   target_balance: Dec;
   low_flag: boolean;
   target_met: boolean;
+  /** why a year whose next Fully Funded Balance is 0 meets its target – null in every other year */
+  nothing_to_fund: "yet" | "left" | "never" | null;
   needs_vote: boolean;
   operating_shortfall: boolean;
   owner_dues_year: Dec;

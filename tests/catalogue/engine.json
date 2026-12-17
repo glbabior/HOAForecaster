@@ -1094,5 +1094,29 @@
     "spec": ["9", "6", "5.2"],
     "oracle": "hand",
     "notes": ""
+  },
+  "tests/engine/test_units.py::test_a_year_met_with_nothing_to_fund_says_whether_any_is_to_come": {
+    "description": "A five-year run whose next Fully Funded Balance is 0 in 2030, 2033 and 2034 and above 0 in 2031 and 2032, with dues that meet every target; then a run with no Fully Funded Balance in any year, no dues and a roof it cannot pay for.",
+    "expected": "Every year of the first run meets its target; the reason given is 'yet' for 2030 (a later year has something to fund), none for 2031 and 2032, and 'left' for 2033 and 2034 (only earlier years had any); the first year met is still 2031. In the second run 2030 meets its target of nothing with reason 'never', and 2031, with a negative balance, does not meet it and has no reason.",
+    "kind": "edge",
+    "spec": ["6"],
+    "oracle": "rule",
+    "notes": "Gregory, December 17, 2026 – the screens and the workbook explain a 'yes' in a year that is never the first year met."
+  },
+  "tests/engine/test_worked_examples.py::test_a_year_met_with_nothing_to_fund_says_whether_any_comes_later_or_came_before": {
+    "description": "2027–2031, $50,000, 10 units at $100 a month typed, no interest or operating costs, a 70% target; next Fully Funded Balances 0, 100,000, 100,000, 0, 0 (case A), then 0, 0, 0, 0, 100,000 (case D2).",
+    "expected": "Case A: balances 62,000 to 110,000, every year met, reasons 'yet', none, none, 'left', 'left', first year met 2028. Case D2: 'yet' for 2027–2030 and none for 2031, first year met 2031.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": "From the math audit of December 17, 2026, worked before the code was read."
+  },
+  "tests/engine/test_worked_examples.py::test_a_year_with_nothing_to_fund_and_a_negative_balance_gives_no_reason": {
+    "description": "Case C: the same facts with 2% interest, a $70,000 roof in 2027 and next Fully Funded Balances 0, 0, 50,000, 0, 0.",
+    "expected": "Balances −7,000, 5,000, 17,100, 29,442, 42,030.84; met no, yes, no, yes, yes; reasons none (a negative balance does not meet even a target of nothing), 'yet', none, 'left', 'left'; no first year met.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": "From the math audit of December 17, 2026. 2028 earns no interest on the negative balance it starts with."
   }
 }

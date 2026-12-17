@@ -340,6 +340,12 @@ def test_live_run_for_the_editors(client: TestClient) -> None:
     scenario, facts = DEMO_RAW["scenarios"][0], DEMO_RAW["facts"]
     result = client.post("/api/run", json={"scenario": scenario, "facts": facts}).json()
     assert len(result["years"]) == DEMO.facts.end_year - DEMO.facts.start_year + 1
+    assert {y["nothing_to_fund"] for y in result["years"]} == {None}  # every year has something
+    # a year with nothing to fund says why it meets its target – a string, or null (spec 6)
+    first = DEMO.facts.start_year
+    nothing = {**facts, "ffb": {**facts["ffb"], str(first + 1): "0"}}
+    years = client.post("/api/run", json={"scenario": scenario, "facts": nothing}).json()["years"]
+    assert [y["nothing_to_fund"] for y in years[:2]] == ["yet", None]
 
     bad = {**facts, "units": 0}  # the facts as they are being edited
     response = client.post("/api/run", json={"scenario": scenario, "facts": bad})

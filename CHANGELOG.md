@@ -4,6 +4,10 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### December 17, 2026 – why a year with nothing to fund meets the target
+
+- **"Meets target?" says why in a year with nothing to fund.** Such a year meets its target but never counts as the first year met, so a plain "yes" could come years before the first year Compare names. On Results, in its CSV and on the workbook's Plan sheets it now reads "yes – nothing to fund yet" when a later year has something to fund, "yes – nothing left to fund" when only an earlier year had, or "yes – nothing to fund" when no year has any. Compare adds a note under its summary whenever a scenario it shows has such a year.
+
 ### December 12–13, 2026 – a year with nothing to fund
 
 - **A year whose Fully Funded Balance is zero meets the target.** Before any component is in service, or after the last one retires, the Fully Funded Balance can be zero, and so is the target balance. Such a year now meets the target with any balance that is not negative – before, it never did. A negative balance still does not meet it. Such a year never counts as **the first year the target is met** on Compare, Results and the scenario list, so a new building whose components are all years away does not show its start year.

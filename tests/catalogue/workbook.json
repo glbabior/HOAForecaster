@@ -1,11 +1,11 @@
 {
   "tests/workbook/test_export.py::test_a_year_with_no_fully_funded_balance_shows_a_dash_and_meets_its_target": {
     "description": "Exports the demo with no Fully Funded Balance in three years (and one year of the adopted plan's frozen copy), recalculates it in LibreOffice, and checks how the sheets show a year that has nothing to fund – no percent funded, but the target counted as met.",
-    "expected": "On 'Dues only', 2029 (whose next Fully Funded Balance is 0) shows percent funded as a dash and 'yes' for meets target, while 2030 shows a real percentage; 2027 also shows 'yes'. On Compare, 'Percent funded end of 2042' is a dash for the three scenarios on the project's facts. 'First year percent-funded target is met' reads 'not by 2042', 2030, 'not by 2042', 2030 for the four scenarios – a year met only because there was nothing to fund never counts as the first year met.",
+    "expected": "On 'Dues only', 2029 (whose next Fully Funded Balance is 0) shows percent funded as a dash and 'yes – nothing to fund yet' for meets target, while 2030 shows a real percentage and a plain 'no'; 2027 also shows 'yes – nothing to fund yet', and 2042, whose next Fully Funded Balance is 0 with none later, 'yes – nothing left to fund'. On Compare, 'Percent funded end of 2042' is a dash for the three scenarios on the project's facts. 'First year percent-funded target is met' reads 'not by 2042', 2030, 'not by 2042', 2030 for the four scenarios – a year met only because there was nothing to fund never counts as the first year met.",
     "kind": "edge",
     "spec": ["6", "7.4", "7.6"],
     "oracle": "hand",
-    "notes": "Needs LibreOffice (skipped without it). The figures asserted were reasoned out by hand and checked against LibreOffice's recalculation. Pins the open question of a zero next-year Fully Funded Balance (kept as met, never the first year met)."
+    "notes": "Needs LibreOffice (skipped without it). The figures asserted were reasoned out by hand and checked against LibreOffice's recalculation. A zero next-year Fully Funded Balance is met but never the first year met (Gregory, December 12 and 13, 2026), and the sheet says why (December 17)."
   },
   "tests/workbook/test_export.py::test_a_balance_exactly_at_the_target_balance_meets_it_in_the_sheet": {
     "description": "Builds a five-year project whose balance sits exactly on the target balance every year (no dues, no interest, a flat Fully Funded Balance of 100,000) and checks the recalculated sheet agrees with the engine that the target is met, despite binary rounding in the spreadsheet.",
@@ -17,7 +17,7 @@
   },
   "tests/workbook/test_export.py::test_exported_workbook_recalculates_to_the_engines_figures": {
     "description": "Exports a project, recalculates the workbook in LibreOffice, and compares every figure the spreadsheet's own formulas produce with what the app's calculation engine produces for every scenario. Also checks the target-balance chart legend the sheet writes, and the worked-out Fully Funded Balance figures.",
-    "expected": "No formula errors anywhere in the workbook; no mismatch between the engine's results and the recalculated sheet for any scenario; each scenario sheet's legend cell reads 'Target balance (N% of fully funded)' with the target rounded half up to a tenth, and the old percentage-legend cell is empty; where the Fully Funded Balance is worked out from the expenses, the sheet has exactly the engine's years and each figure within half a cent. Cases: the demo, a short five-year project with odd names and typed cents, a 'varied' project (changed facts, adopted plans with their own facts and horizons), the demo with a worked-out Fully Funded Balance, a target on a half-tenth of a percent (62.55%), and the zero Fully Funded Balance project.",
+    "expected": "No formula errors anywhere in the workbook; no mismatch between the engine's results and the recalculated sheet for any scenario; each scenario sheet's legend cell reads 'Target balance (N% of fully funded)' with the target rounded half up to a tenth, and the old percentage-legend cell is empty; where the Fully Funded Balance is worked out from the expenses, the sheet has exactly the engine's years and each figure within half a cent. Cases: the demo, a short five-year project with odd names and typed cents, a 'varied' project (changed facts, adopted plans with their own facts and horizons), the demo with a worked-out Fully Funded Balance, a target on a half-tenth of a percent (62.55%), the zero Fully Funded Balance project, and the demo with no Fully Funded Balance in any year. The comparison includes the reason a year meets a target of nothing (yet, left or never), read from the target row's text.",
     "kind": "happy",
     "spec": ["4.2", "6", "7.5", "7.6", "9"],
     "oracle": "spreadsheet",
@@ -25,7 +25,7 @@
   },
   "tests/workbook/test_export.py::test_export_then_import_gives_the_same_results": {
     "description": "Exports a project to Excel, reads the file straight back in, and runs every scenario before and after to check the results are unchanged.",
-    "expected": "Same scenarios in the same order; every summary measure and every year's figure agrees to within 0.00000001 (Excel stores numbers as doubles), and every non-money field is equal. Same six projects as the recalculation test.",
+    "expected": "Same scenarios in the same order; every summary measure and every year's figure agrees to within 0.00000001 (Excel stores numbers as doubles), and every non-money field is equal. Same seven projects as the recalculation test.",
     "kind": "happy",
     "spec": ["7.6", "9"],
     "oracle": "engine",
@@ -433,7 +433,7 @@
   },
   "tests/workbook/test_export.py::test_a_value_typed_over_a_formula_is_refused": {
     "description": "Types a number over a calculated cell on a scenario sheet and checks the import refuses it, telling the user what to change instead.",
-    "expected": "Refused with 'typed over' and advice – dues on 'Dues only' → \"pin that year's dues\"; ending balance → 'change the inputs it is calculated from'; target balance → same; special assessment on 'Hold then catch up' → 'change the inputs'.",
+    "expected": "Refused with 'typed over' and advice – dues on 'Dues only' → \"pin that year's dues\"; ending balance → 'change the inputs it is calculated from'; target balance → same; meets target → same; special assessment on 'Hold then catch up' → 'change the inputs'.",
     "kind": "sad",
     "spec": ["5", "7.6"],
     "oracle": "rule",
@@ -654,5 +654,13 @@
     "spec": ["9"],
     "oracle": "rule",
     "notes": "A code-structure rule; it makes the spreadsheet comparison in test_exported_workbook_recalculates_to_the_engines_figures meaningful."
+  },
+  "tests/workbook/test_export.py::test_every_yes_of_the_target_row_is_shaded_green": {
+    "description": "Exports the demo with no Fully Funded Balance in three years and reads the conditional formatting on the 'Dues only' sheet.",
+    "expected": "The target row's rule shades any cell starting with 'yes' – so 'yes – nothing to fund yet' and the other reasons are green like a plain 'yes' – while the vote row's rule still matches exactly 'yes'. The target row wraps its text and is 30 points – two lines – tall, so the reasons fit a year column.",
+    "kind": "edge",
+    "spec": ["6", "7.6"],
+    "oracle": "rule",
+    "notes": "Does not need LibreOffice – the rule is read from the file, not seen applied. Keeps the workbook's colours in step with the screens', where every year that meets its target is green. Excel keeps a row one line high for text a formula wraps (checked in Excel on December 17, 2026), so the height is set."
   }
 }
