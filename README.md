@@ -69,6 +69,8 @@ cd web && npm ci && npm test            # the screens
 git config core.hooksPath .githooks     # once – lint, types and tests before each commit
 ```
 
+Every test is described in `tests/catalogue/` – what it checks, what it expects, the spec sections it covers. Once the screens' packages are installed (`cd web && npm ci`, above), on Windows double-click **`TestCatalogue.bat`** in the project folder to see them as one page in your browser, with search, filters and a grid of spec sections against kinds of test; it rebuilds the page from the tests as they are (a few seconds) each time. Elsewhere, `uv run python tools/catalogue.py` writes the page to `build/test-catalogue/index.html`.
+
 The demo project in `demo/` is fictional. To also run the acceptance tests against a private fixture set, set `HOA_PRIVATE_DIR` to the folder that holds it. `HOA_DATA_DIR` is something else – the app's own data folder – and the two are never interchangeable.
 
 See [CHANGELOG.md](CHANGELOG.md) for what has changed.

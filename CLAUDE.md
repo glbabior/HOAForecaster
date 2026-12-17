@@ -26,7 +26,7 @@ uv run hoaforecaster                        # start the app – builds web/dist 
 uv run pytest --cov                         # tests; add HOA_PRIVATE_DIR=../HOAForecaster-data for the private set
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
-uv run python tools/catalogue.py --check        # every test described; without --check it writes the catalogue page, build/test-catalogue/
+uv run python tools/catalogue.py --check        # every test described; without --check it writes the catalogue page, build/test-catalogue/ – TestCatalogue.bat rebuilds and opens it with a double-click
 uv run python tools/run_report.py               # the test runs page, build/test-runs/ – local only
 cd web && npm ci                            # front-end packages (exact pins, lockfile)
 cd web && npm test && npm run lint && npx tsc --noEmit
