@@ -5,7 +5,12 @@
 # Excel writes an error*.xml log to %TEMP% whenever it repairs a file on open; any new log
 # means the workbook would show the user a repair prompt. Prints "opened", then "no repair log"
 # or "REPAIR LOG" with its contents. With -ChartDir, also renders every chart to PNG there.
-param([Parameter(Mandatory)][string]$Path, [string]$ChartDir)
+# With -Cells "Sheet!C21;Sheet!D21", also prints each cell as Excel shows it once
+# recalculated – "cell", the reference, its text and the colour Excel draws it in (a
+# conditional format's included), tab-separated, in UTF-8.
+param([Parameter(Mandatory)][string]$Path, [string]$ChartDir, [string]$Cells)
+
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $before = @(Get-ChildItem $env:TEMP -Filter "error*.xml" -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $xl = New-Object -ComObject Excel.Application
@@ -16,6 +21,13 @@ try {
     $wb = $xl.Workbooks.Open((Resolve-Path $Path).Path, 0, $true)
     $xl.CalculateFull()
     "opened"
+    if ($Cells) {
+        foreach ($ref in $Cells.Split(";")) {
+            $at = $ref.LastIndexOf("!")
+            $cell = $wb.Worksheets.Item($ref.Substring(0, $at)).Range($ref.Substring($at + 1))
+            "cell`t{0}`t{1}`t{2}" -f $ref, $cell.Text, $cell.DisplayFormat.Interior.Color
+        }
+    }
     if ($ChartDir) {
         $i = 0
         foreach ($ws in $wb.Worksheets) {

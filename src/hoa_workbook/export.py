@@ -683,13 +683,21 @@ def _plan(wb: Workbook, plan: _Plan, project: _Inputs) -> None:
 
     def nothing_to_fund(later: Sequence[int], earlier: Sequence[int]) -> str:
         """Why a year with no next Fully Funded Balance meets its target – whether a later
-        year's, or else an earlier year's, next Fully Funded Balance is not 0 (spec 6)."""
+        year's next Fully Funded Balance is not 0, or else an earlier year's or the start
+        year's own (a component retired during the first year – spec 6, December 17)."""
         text = MET_WITH_NOTHING_TO_FUND
-        out = f'"{text["never"]}"'
-        for others, why in ((earlier, "left"), (later, "yet")):  # a later year's is asked first
-            if others:
-                some = f'COUNTIF({pc[others[0]]}{ROW["ffb"]}:{pc[others[-1]]}{ROW["ffb"]},"<>0")>0'
-                out = f'IF({some},"{text[why]}",{out})'
+
+        def counted(others: Sequence[int]) -> str:
+            return f'COUNTIF({pc[others[0]]}{ROW["ffb"]}:{pc[others[-1]]}{ROW["ffb"]},"<>0")'
+
+        # the start year's own, which row 18 never shows – a comparison is never itself compared
+        # with a number, since Excel ranks FALSE above every number (FALSE>0 is TRUE there)
+        before = f"{ffb[years[0]]}<>0"
+        if earlier:  # adding turns the comparison into 0 or 1 in Excel and LibreOffice alike
+            before = f"{counted(earlier)}+({before})>0"
+        out = f'IF({before},"{text["left"]}","{text["never"]}")'
+        if later:  # a later year's is asked first
+            out = f'IF({counted(later)}>0,"{text["yet"]}",{out})'
         return out
 
     for i, y in enumerate(years):

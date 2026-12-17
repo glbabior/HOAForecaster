@@ -51,6 +51,7 @@ from hoa_workbook.layout import (
     EXPENSES,
     EXPENSES_HEADING,
     FACTS_HEADING,
+    MET_WITH_NOTHING_TO_FUND,
     PLAN_FIRST_COL,
     PLAN_OPERATING_LABEL,
     PLAN_RESERVE_LABEL,
@@ -260,6 +261,7 @@ def _projects() -> list[Any]:
         pytest.param(_odd_targets(), id="half-tenth target"),
         pytest.param(_zero_ffb(), id="zero FFB"),
         pytest.param(_no_ffb(), id="no FFB"),
+        pytest.param(_retired_at_start(), id="FFB at start only"),
     ]
     data_dir = os.environ.get("HOA_PRIVATE_DIR")
     if data_dir:
@@ -294,6 +296,20 @@ def _no_ffb() -> Project:
     whose balance is not negative meets its target with nothing to fund."""
     ffb = {y: D(0) for y in FACTS.ffb}
     return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=DEMO.scenarios[:3])
+
+
+def _retired_at_start() -> Project:
+    """The demo with a Fully Funded Balance at the start of its first year only – what was in
+    service retires during it, so every year not below zero meets a target of nothing with
+    nothing left to fund (Gregory, December 17, 2026)."""
+    ffb = {y: D(0) for y in FACTS.ffb} | {FACTS.start_year: FACTS.ffb[FACTS.start_year]}
+    # and the adopted plan with no Fully Funded Balance of its own in any year – its sheet must
+    # read its own start year's cell, not the project's, so its years have nothing to fund
+    adopted = next(s for s in DEMO.scenarios if s.adoption is not None)
+    assert adopted.facts is not None
+    frozen = replace(adopted.facts, ffb={y: D(0) for y in adopted.facts.ffb})
+    plans = (*DEMO.scenarios[:3], replace(adopted, facts=frozen))
+    return replace(DEMO, facts=replace(FACTS, ffb=ffb), scenarios=plans)
 
 
 def _libreoffice() -> bool:
@@ -840,6 +856,58 @@ def test_excel_opens_the_export_without_repair(project: Project, tmp_path: Path)
         check=True,
     ).stdout
     assert "opened" in out and "no repair log" in out, out
+
+
+@pytest.mark.skipif(not _excel_installed(), reason="Microsoft Excel not installed")
+@pytest.mark.parametrize(
+    "project",
+    [_zero_ffb(), _no_ffb(), _retired_at_start()],
+    ids=["zero FFB", "no FFB", "FFB at start only"],
+)
+def test_excel_shows_each_years_target_as_the_engine_has_it(
+    project: Project, tmp_path: Path
+) -> None:
+    # Excel, not LibreOffice, is what a board opens – and the two can differ (Excel ranks
+    # FALSE above every number, so a comparison's result compared with 0 reads TRUE there);
+    # each year's "Meets percent-funded target?" text and colour must be the engine's
+    workbook = tmp_path / "export.xlsx"
+    export_workbook(project, workbook)
+    # every scenario's sheet – the demo's names are legal sheet names as they stand
+    years = [y for s in project.scenarios for y in run(project.runnable(s)).years]
+    refs = [
+        f"{s.name}!{col_letter(PLAN_FIRST_COL + i)}{ROW['met']}"
+        for s in project.scenarios
+        for i in range(len(run(project.runnable(s)).years))
+    ]
+    out = subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(ROOT / "tools" / "excel_check.ps1"),
+            "-Path",
+            str(workbook),
+            "-Cells",
+            ";".join(refs),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=300,
+        check=True,
+    ).stdout
+    shown = [line.split("\t")[2:] for line in out.splitlines() if line.startswith("cell\t")]
+    green, white = "13888217", "16777215"  # D9EAD3 and no fill, in Excel's byte order
+    expected = [
+        [MET_WITH_NOTHING_TO_FUND[y.nothing_to_fund], green]
+        if y.nothing_to_fund
+        else ["yes", green]
+        if y.target_met
+        else ["no", white]
+        for y in years
+    ]
+    assert shown == expected
 
 
 # ---------------------------------------------------------------- layout and safety

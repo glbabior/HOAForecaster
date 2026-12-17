@@ -17,7 +17,7 @@
   },
   "tests/workbook/test_export.py::test_exported_workbook_recalculates_to_the_engines_figures": {
     "description": "Exports a project, recalculates the workbook in LibreOffice, and compares every figure the spreadsheet's own formulas produce with what the app's calculation engine produces for every scenario. Also checks the target-balance chart legend the sheet writes, and the worked-out Fully Funded Balance figures.",
-    "expected": "No formula errors anywhere in the workbook; no mismatch between the engine's results and the recalculated sheet for any scenario; each scenario sheet's legend cell reads 'Target balance (N% of fully funded)' with the target rounded half up to a tenth, and the old percentage-legend cell is empty; where the Fully Funded Balance is worked out from the expenses, the sheet has exactly the engine's years and each figure within half a cent. Cases: the demo, a short five-year project with odd names and typed cents, a 'varied' project (changed facts, adopted plans with their own facts and horizons), the demo with a worked-out Fully Funded Balance, a target on a half-tenth of a percent (62.55%), the zero Fully Funded Balance project, and the demo with no Fully Funded Balance in any year. The comparison includes the reason a year meets a target of nothing (yet, left or never), read from the target row's text.",
+    "expected": "No formula errors anywhere in the workbook; no mismatch between the engine's results and the recalculated sheet for any scenario; each scenario sheet's legend cell reads 'Target balance (N% of fully funded)' with the target rounded half up to a tenth, and the old percentage-legend cell is empty; where the Fully Funded Balance is worked out from the expenses, the sheet has exactly the engine's years and each figure within half a cent. Cases: the demo, a short five-year project with odd names and typed cents, a 'varied' project (changed facts, adopted plans with their own facts and horizons), the demo with a worked-out Fully Funded Balance, a target on a half-tenth of a percent (62.55%), the zero Fully Funded Balance project, the demo with no Fully Funded Balance in any year, and the demo with one only at the start of its first year (every year's reason 'left'), its adopted plan with none of its own in any year (its sheet reads its own start year's cell, so 'never'). The comparison includes the reason a year meets a target of nothing (yet, left or never), read from the target row's text.",
     "kind": "happy",
     "spec": ["4.2", "6", "7.5", "7.6", "9"],
     "oracle": "spreadsheet",
@@ -25,7 +25,7 @@
   },
   "tests/workbook/test_export.py::test_export_then_import_gives_the_same_results": {
     "description": "Exports a project to Excel, reads the file straight back in, and runs every scenario before and after to check the results are unchanged.",
-    "expected": "Same scenarios in the same order; every summary measure and every year's figure agrees to within 0.00000001 (Excel stores numbers as doubles), and every non-money field is equal. Same seven projects as the recalculation test.",
+    "expected": "Same scenarios in the same order; every summary measure and every year's figure agrees to within 0.00000001 (Excel stores numbers as doubles), and every non-money field is equal. Same eight projects as the recalculation test.",
     "kind": "happy",
     "spec": ["7.6", "9"],
     "oracle": "engine",
@@ -670,5 +670,13 @@
     "spec": ["7.6"],
     "oracle": "rule",
     "notes": "Excel draws a conditional solid fill from its background colour only, where LibreOffice also takes the foreground one; with the foreground alone, no flag was ever coloured in Excel (found December 17, 2026, by reading Excel's displayed colours)."
+  },
+  "tests/workbook/test_export.py::test_excel_shows_each_years_target_as_the_engine_has_it": {
+    "description": "Exports three projects with years that have nothing to fund – no Fully Funded Balance in three years, in any year, or after the start of the first year only – opens each in Microsoft Excel, recalculates, and reads every year's 'Meets percent-funded target?' cell on every scenario's sheet, an adopted plan's included, as Excel shows it, with the colour Excel draws.",
+    "expected": "Each year reads what the engine gives – 'yes – nothing to fund yet', 'yes – nothing left to fund' or 'yes – nothing to fund' for a year met with nothing to fund, otherwise 'yes' or 'no' – every 'yes…' in green (D9EAD3) and every 'no' unfilled.",
+    "kind": "edge",
+    "spec": ["6", "7.6"],
+    "oracle": "engine",
+    "notes": "Windows with Excel only (skipped elsewhere). The recalculation tests use LibreOffice, which reads FALSE as 0; Excel ranks FALSE above every number, so a formula comparing a comparison with 0 gave 'left' in the first year in Excel alone – found by the code review of December 17, 2026, and this test failed on it before the fix. Uses tools/excel_check.ps1 -Cells."
   }
 }

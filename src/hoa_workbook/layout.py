@@ -152,7 +152,7 @@ ROW = {k: row for k, (row, _) in PLAN_ROWS.items()}
 # met, but never the first year met (spec 6), so the cell says why; as the screens word it
 MET_WITH_NOTHING_TO_FUND = {
     "yet": "yes – nothing to fund yet",  # a later year of the projection has something
-    "left": "yes – nothing left to fund",  # only an earlier year had something
+    "left": "yes – nothing left to fund",  # only an earlier year, or the start, had something
     "never": "yes – nothing to fund",  # no year has anything
 }
 ASSESS_HEADING = "Special assessments – one row each (blank rows are spare)"

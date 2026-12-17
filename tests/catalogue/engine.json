@@ -1096,12 +1096,12 @@
     "notes": ""
   },
   "tests/engine/test_units.py::test_a_year_met_with_nothing_to_fund_says_whether_any_is_to_come": {
-    "description": "A five-year run whose next Fully Funded Balance is 0 in 2030, 2033 and 2034 and above 0 in 2031 and 2032, with dues that meet every target; then a run with no Fully Funded Balance in any year, no dues and a roof it cannot pay for.",
-    "expected": "Every year of the first run meets its target; the reason given is 'yet' for 2030 (a later year has something to fund), none for 2031 and 2032, and 'left' for 2033 and 2034 (only earlier years had any); the first year met is still 2031. In the second run 2030 meets its target of nothing with reason 'never', and 2031, with a negative balance, does not meet it and has no reason.",
+    "description": "A five-year run whose next Fully Funded Balance is 0 in 2030, 2033 and 2034 and above 0 in 2031 and 2032, with dues that meet every target; then a run with no Fully Funded Balance in any year, no dues and a roof it cannot pay for. Last, the second run with a Fully Funded Balance at the start of 2030 only.",
+    "expected": "Every year of the first run meets its target; the reason given is 'yet' for 2030 (a later year has something to fund), none for 2031 and 2032, and 'left' for 2033 and 2034 (only earlier years had any); the first year met is still 2031. In the second run 2030 meets its target of nothing with reason 'never', and 2031, with a negative balance, does not meet it and has no reason. With something at the start of 2030 only, 2030's reason is 'left' – what retired during the first year was something to fund.",
     "kind": "edge",
     "spec": ["6"],
     "oracle": "rule",
-    "notes": "Gregory, December 17, 2026 – the screens and the workbook explain a 'yes' in a year that is never the first year met."
+    "notes": "Gregory, December 17, 2026 – the screens and the workbook explain a 'yes' in a year that is never the first year met. The start year's own Fully Funded Balance counts for 'left' (Gregory, December 17, 2026, 'B')."
   },
   "tests/engine/test_worked_examples.py::test_a_year_met_with_nothing_to_fund_says_whether_any_comes_later_or_came_before": {
     "description": "2027–2031, $50,000, 10 units at $100 a month typed, no interest or operating costs, a 70% target; next Fully Funded Balances 0, 100,000, 100,000, 0, 0 (case A), then 0, 0, 0, 0, 100,000 (case D2).",
@@ -1118,5 +1118,21 @@
     "spec": ["9", "6"],
     "oracle": "hand",
     "notes": "From the math audit of December 17, 2026. 2028 earns no interest on the negative balance it starts with."
+  },
+  "tests/engine/test_worked_examples.py::test_a_component_retired_in_the_first_year_leaves_nothing_left_to_fund": {
+    "description": "Case B2: the same facts as case A with a Fully Funded Balance of 100,000 at the start of 2027 and 0 from 2028 on; then 0 at the start of 2027 too.",
+    "expected": "Balances 62,000 to 110,000; every year's reason 'left', no first year met. With nothing at the start either, every year's reason is 'never'.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": "The math audit's question of December 17, 2026, answered by Gregory ('B' – the start year's own Fully Funded Balance counts)."
+  },
+  "tests/engine/test_worked_examples.py::test_only_the_start_years_own_balance_and_the_projections_years_count": {
+    "description": "Case A's facts with three Fully Funded Balances – G: 0 at the start and 40,000 for 2029 only; H: 100,000 at the start and 50,000 for 2031; I: 100,000 kept for 2026, before the projection, and 0 for every year of it.",
+    "expected": "G: 'yet', none, 'left', 'left', 'left', first year met 2028. H: 'yet' three times, none, 'left', first year met 2030. I: 'never' every year – a year before the projection is not counted.",
+    "kind": "edge",
+    "spec": ["9", "6"],
+    "oracle": "hand",
+    "notes": "From the math audit of December 17, 2026."
   }
 }

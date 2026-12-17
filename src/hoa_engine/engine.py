@@ -166,10 +166,12 @@ def ffb_of(b: Facts) -> dict[int, Decimal]:
 
 def _nothing_to_fund(b: Facts, ffb: dict[int, Decimal], year: int) -> NothingToFund:
     """For a year whose next FFB is 0 – whether another year of the projection has something
-    to fund, judged by the years' next FFB as the Plan table shows it."""
+    to fund: a later year's next FFB, or else an earlier one's or the start year's own (a
+    component retired during the first year was something to fund – Gregory, December 17)."""
     if any(ffb[y + 1] != 0 for y in b.years if y > year):
         return "yet"
-    if any(ffb[y + 1] != 0 for y in b.years if y < year):
+    # the start year's own, then each earlier year's next FFB
+    if any(ffb[y] != 0 for y in range(b.start_year, year + 1)):
         return "left"
     return "never"
 

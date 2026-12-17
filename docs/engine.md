@@ -163,7 +163,8 @@ total_from_owners   = total_dues + assessment
 low_flag            = ending_balance < cushion
 target_met          = ending_balance ≥ target_balance
 nothing_to_fund     = when ffb_next is 0 and the target is met – "yet" if a later year's ffb_next is not 0,
-                      else "left" if an earlier year's is not, else "never"; None in every other year
+                      else "left" if an earlier year's, or the start year's own FFB, is not, else "never";
+                      None in every other year
 needs_vote          = (see below)
 operating_shortfall = total_dues < operating
 owner_cost_year     = owner_dues_year + assessment_per_unit
@@ -181,7 +182,7 @@ A few consequences of these formulas are worth knowing.
 - Interest is earned on the starting balance only, not on the year's contributions or assessments.
 - `dues_increase_vs_current` is the dues part of the extra cost alone, kept as its own row ("increase vs current dues" in the Plan view).
 
-**Decided** (Gregory, December 12, 2026, spec 6) – a year whose next Fully Funded Balance is 0 has no percent funded: `percent_funded` is `None` (a dash on the screens and in the workbook), and so is a summary measure (`pf_y4`, `pf_y9`, `pf_end`) taken from such a year – `pf_y9` is also `None` when the horizon is shorter than 9 years. Its target balance is 0, so it meets the target unless its balance is negative – but it never counts as `first_target_year` (Gregory, December 13, 2026). The target is judged in dollars, never by percent funded, so the rule needs no special case; while the Fully Funded Balance is above zero it gives the same answer as percent funded ≥ target. The reference workbook's `IF(FFB=0,0,…)` guard gave 0%, so such a year never met the target. Since a "yes" in such a year can come before the first year met, `nothing_to_fund` says why it is met – more to fund later in the projection ("yet"), only earlier ("left"), or none in any year ("never") – and the screens, their CSV and the workbook word it "yes – nothing to fund yet" and "yes – nothing left to fund" (Gregory, December 17, 2026). Recommended – "yes – nothing to fund" for "never", and every "yes" shaded green in the workbook, as on the screens.
+**Decided** (Gregory, December 12, 2026, spec 6) – a year whose next Fully Funded Balance is 0 has no percent funded: `percent_funded` is `None` (a dash on the screens and in the workbook), and so is a summary measure (`pf_y4`, `pf_y9`, `pf_end`) taken from such a year – `pf_y9` is also `None` when the horizon is shorter than 9 years. Its target balance is 0, so it meets the target unless its balance is negative – but it never counts as `first_target_year` (Gregory, December 13, 2026). The target is judged in dollars, never by percent funded, so the rule needs no special case; while the Fully Funded Balance is above zero it gives the same answer as percent funded ≥ target. The reference workbook's `IF(FFB=0,0,…)` guard gave 0%, so such a year never met the target. Since a "yes" in such a year can come before the first year met, `nothing_to_fund` says why it is met – more to fund later in the projection ("yet"), only earlier – the start year's own Fully Funded Balance counted, so a component retired during the first year was something to fund – ("left"), or none in any year ("never") – and the screens, their CSV and the workbook word it "yes – nothing to fund yet" and "yes – nothing left to fund" (Gregory, December 17, 2026). Recommended – "yes – nothing to fund" for "never", and every "yes" shaded green in the workbook, as on the screens.
 
 **Choice** – explicit dues for years outside the horizon are kept and ignored, like expense lines.
 

@@ -242,6 +242,11 @@ def test_a_year_met_with_nothing_to_fund_says_whether_any_is_to_come() -> None:
     years = on(baseline(starting_balance=D(0), ffb=never), explicit([0, 0, 0, 0, 0])).years
     assert years[0].target_met and years[0].nothing_to_fund == "never"
     assert not years[1].target_met and years[1].nothing_to_fund is None
+    # something in service at the start of the projection only – retired during its first year
+    # – counts as something there was to fund (Gregory, December 17, 2026, "B")
+    retired = {**never, 2030: D(5000)}
+    years = on(baseline(starting_balance=D(0), ffb=retired), explicit([0, 0, 0, 0, 0])).years
+    assert years[0].target_met and years[0].nothing_to_fund == "left"
 
 
 def test_the_first_year_met_skips_years_with_nothing_to_fund() -> None:

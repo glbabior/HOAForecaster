@@ -498,3 +498,33 @@ def test_a_year_with_nothing_to_fund_and_a_negative_balance_gives_no_reason() ->
     assert by_year(result, "target_met") == [False, True, False, True, True]
     assert by_year(result, "nothing_to_fund") == [None, "yet", None, "left", "left"]
     assert result.summary.first_target_year is None
+
+
+def test_a_component_retired_in_the_first_year_leaves_nothing_left_to_fund() -> None:
+    """Case B2: a Fully Funded Balance of 100,000 at the start of 2027 and 0 from 2028 on – the
+    only component retires during the first year, so every year meets a target of nothing,
+    with something to fund only before it (Gregory, December 17, 2026, "B")."""
+    result = run(Scenario("B2", _reasons_facts([0, 0, 0, 0, 0]), _HUNDRED))
+    assert by_year(result, "ending_balance") == [62000, 74000, 86000, 98000, 110000]
+    assert by_year(result, "nothing_to_fund") == ["left"] * 5
+    assert result.summary.first_target_year is None
+    # with nothing at the start either, nothing was ever to fund
+    never = replace(_reasons_facts([0, 0, 0, 0, 0]), ffb={y: D(0) for y in range(2027, 2033)})
+    assert by_year(run(Scenario("B2", never, _HUNDRED)), "nothing_to_fund") == ["never"] * 5
+
+
+def test_only_the_start_years_own_balance_and_the_projections_years_count() -> None:
+    """Cases G, H and I of the math audit of December 17, 2026, on case A's facts – G: 0 at the
+    start and 40,000 for 2029 only; H: 100,000 at the start and 50,000 for 2031; I: a kept
+    figure of 100,000 for 2026, before the projection, and 0 for every year of it."""
+    g = replace(_reasons_facts([0, 40000, 0, 0, 0]), ffb={y: D(0) for y in range(2027, 2033)})
+    g = replace(g, ffb={**g.ffb, 2029: D(40000)})
+    result = run(Scenario("G", g, _HUNDRED))
+    assert by_year(result, "nothing_to_fund") == ["yet", None, "left", "left", "left"]
+    assert result.summary.first_target_year == 2028  # 74,000 against 28,000
+    h = run(Scenario("H", _reasons_facts([0, 0, 0, 50000, 0]), _HUNDRED))
+    assert by_year(h, "nothing_to_fund") == ["yet", "yet", "yet", None, "left"]
+    assert h.summary.first_target_year == 2030  # 98,000 against 35,000
+    kept = {y: D(0) for y in range(2027, 2033)} | {2026: D(100000)}
+    i = run(Scenario("I", replace(_reasons_facts([0] * 5), ffb=kept), _HUNDRED))
+    assert by_year(i, "nothing_to_fund") == ["never"] * 5
