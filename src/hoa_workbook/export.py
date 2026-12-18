@@ -33,7 +33,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from openpyxl.writer.excel import ExcelWriter
 
 from hoa_engine.model import DuesMode, ExpenseLine, Facts, Project, Rounding, Scenario
-from hoa_engine.validate import horizon_problem, validate_facts, validate_run
+from hoa_engine.validate import MAX_LINE_DISTANCE, horizon_problem, validate_facts, validate_run
 from hoa_workbook import charts
 from hoa_workbook.layout import (
     ADOPTED_ON_LABEL,
@@ -367,7 +367,12 @@ def _plan_ffb(
     if worked_out:
         _text(_at(ws, typed_row, 1), FFB_KEPT_LABEL, color=GREY)
     cells, columns = {}, {}
-    years = sorted({*facts.ffb, *range(facts.start_year, facts.end_year + 2)})
+    # every year held, so years beyond the horizon survive a re-import – but only within the
+    # window expense years keep to: no figure further out is ever used, and a column for each
+    # would take a crafted file's thousands of years past what a workbook can hold
+    low, high = facts.start_year - MAX_LINE_DISTANCE, facts.end_year + MAX_LINE_DISTANCE
+    held = {y for y in facts.ffb if low <= y <= high}
+    years = sorted({*held, *range(facts.start_year, facts.end_year + 2)})
     for i, y in enumerate(years):
         c = col_letter(VALUE_COL + i)
         ws[f"{c}{top + 1}"] = y

@@ -299,10 +299,12 @@ Saving, loading, renaming and deleting sets are edits the screens make to the pr
 - The expense base year is between 50 years before the start year and the end year. **Choice** – the specification sets no bound; an older reserve study is taken to be a typo.
 - Expense inflation, operating inflation, the interest rate, both governance limits (when set) and each line's own inflation rate (when set) are between 0% and 50%.
 - The percent-funded target is above 0% and at most 100%. **Choice** – the specification does not bound the target.
-- The starting balance, current dues, minimum cushion, every expense amount and every Fully Funded Balance are not negative.
-- There is at least one unit.
+- The starting balance, current dues, minimum cushion, every expense amount and the Fully Funded Balance of every year from the start year through end year + 1 are not negative (a figure for any other year is kept and ignored, unchecked).
+- There is at least one unit, and at most 1,000,000.
+- The start year is between 1900 and 9999, the years the screens accept.
 - Every once and every-few-years line has a year, and every every-few-years line an interval of at least 1.
 - A useful life, when given, is at least 1 year.
+- An interval and a useful life are at most 1,000 years. **Choice** – the specification sets no upper bound on these, on the start year or on units; past these limits a figure is taken to be a typo, and a workbook could not carry it back, since Excel holds numbers as doubles and a 16-digit whole number returns as 1E+16. The limits sit far above any study – 1,000 years, not 100, because a worked-out Fully Funded Balance divides by the life, and a study may give a structure more than a century.
 - No line's last year comes before its first year.
 - No line's year or last year is more than 50 years before the start year or after the end year. **Choice** – the specification keeps and ignores lines outside the horizon; a year this far out is taken to be a typo, and it would grow amounts past any usable number.
 - No two lines share an identifier.

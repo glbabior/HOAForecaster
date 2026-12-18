@@ -637,7 +637,31 @@
     "kind": "security",
     "spec": ["4.1"],
     "oracle": "rule",
-    "notes": "No upper bound on an interval, useful life or Fully Funded Balance year is tested – a known open item (S0.3 item d)."
+    "notes": ""
+  },
+  "tests/engine/test_units.py::test_an_interval_or_useful_life_a_workbook_cannot_carry_is_a_problem": {
+    "description": "An every-few-years line every 1,000 years and a once line with a 1,000-year useful life; then one every 1,001 years and a useful life of 10^16 years.",
+    "expected": "No problems at the limit; past it, two – 'can have at most 1,000 years between occurrences' and 'can have a useful life of at most 1,000 years'.",
+    "kind": "edge",
+    "spec": ["4", "4.1", "4.2"],
+    "oracle": "rule",
+    "notes": "A 16-digit whole number comes back from Excel as 1E+16, which the workbook reader refuses – so such a figure used to export a workbook the app could not import."
+  },
+  "tests/engine/test_units.py::test_a_start_year_or_number_of_units_a_workbook_cannot_carry_is_a_problem": {
+    "description": "A five-year horizon starting in 1900, 9999, 1899, 10000 and 10^16; then 1,000,000 and 1,000,001 units.",
+    "expected": "1900, 9999 and 1,000,000 units give no problems; each other start year gives only 'the start year must be between 1900 and 9999', and 1,000,001 units only 'there can be at most 1,000,000 units'.",
+    "kind": "edge",
+    "spec": ["4"],
+    "oracle": "rule",
+    "notes": "1900–9999 are the start years the screens accept."
+  },
+  "tests/engine/test_units.py::test_a_fully_funded_balance_year_far_from_the_horizon_is_kept_and_ignored": {
+    "description": "Fully Funded Balance figures for 1000 and 2036 (both negative), 2085 and the year 10^16 beside a 2030–2034 horizon's own; then the figure for 2035, the year after the end, made negative.",
+    "expected": "No problems – the far negative figures are kept and ignored, not checked – and the scenario's results equal those without the far years; the negative 2035 figure is the one problem 'Fully Funded Balance for 2035 cannot be negative'.",
+    "kind": "edge",
+    "spec": ["4", "6"],
+    "oracle": "rule",
+    "notes": "The export leaves out such far years rather than refusing them – see the workbook test of every limit."
   },
   "tests/engine/test_units.py::test_a_line_keeps_only_the_fields_its_frequency_uses": {
     "description": "A once line given a last year, interval and rate, and a yearly line given 'already in that year's dollars' and an interval, are read from a file.",
@@ -893,7 +917,7 @@
     "kind": "sad",
     "spec": ["4.2", "4.1", "8.2"],
     "oracle": "rule",
-    "notes": "No upper bound on a useful life is tested – a known open item (S0.3 item d)."
+    "notes": ""
   },
   "tests/engine/test_units.py::test_a_nominal_every_few_years_lines_cost_is_in_its_first_years_dollars": {
     "description": "A worked-out Fully Funded Balance from a $1,000 pump in 2032's dollars every 10 years, at 10% reserve inflation.",

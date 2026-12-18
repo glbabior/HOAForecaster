@@ -4,6 +4,11 @@ Newest first. Each entry describes what users can now do differently.
 
 ## Unreleased
 
+### December 17, 2026 – limits on intervals, useful lives, start years and units, and far Fully Funded Balance years left out of the workbook
+
+- **A figure no workbook can carry is now listed as a problem.** An interval or useful life over 1,000 years, a start year outside 1900–9999 or more than 1,000,000 units – a typo, or a file edited by hand – used to export a workbook that HOAForecaster then refused to import, because Excel turns a 16-digit whole number into 1E+16. Each is named like any other problem, and the scenario runs and exports once it is fixed.
+- **Fully Funded Balance figures far from the projection are left out of the workbook.** Figures for years beyond the projection are still exported so they survive a re-import, but only within 50 years of it – no calculation uses one further out, and thousands of them made a workbook too wide to import. They stay in the project.
+
 ### December 17, 2026 – why a year with nothing to fund meets the target, and the flags' colours in Excel
 
 - **"Meets target?" says why in a year with nothing to fund.** Such a year meets its target but never counts as the first year met, so a plain "yes" could come years before the first year Compare names. On Results, in its CSV and on the workbook's Plan sheets it now reads "yes – nothing to fund yet" when a later year has something to fund, "yes – nothing left to fund" when only an earlier year had – something in service at the start of the first year included – or "yes – nothing to fund" when no year has any. Compare adds a note under its summary whenever a scenario it shows has such a year.

@@ -50,7 +50,7 @@ Row 3, **Expense set**, names the saved set the expenses were loaded from – "E
 
 ### Fully Funded Balance
 
-From row 5, **The project's Fully Funded Balance**. A row of years ("Start of year") and the **Fully Funded Balance at start of year** row, from column C – the project's years and the year after, and any other year the project holds (kept so it survives a re-import). A comment on the label records where the figures came from.
+From row 5, **The project's Fully Funded Balance**. A row of years ("Start of year") and the **Fully Funded Balance at start of year** row, from column C – the project's years and the year after, and any other year the project holds within 50 years of them (kept so it survives a re-import; a figure further out is never used, and is left out). A comment on the label records where the figures came from.
 
 The row below, **Fully Funded Balance from**, says which figures are used. It is set in the app, because it decides which cells hold formulas.
 
@@ -270,7 +270,7 @@ Re-import brings back everything the workbook holds for a project except its id,
 
 A v2.0 workbook holds no saved expense sets, so the imported project has none. Its expenses come from no set, and an adopted plan no longer records which set its expenses came from. Export the project file to keep the sets.
 
-A workbook read back without edits gives the exported project, apart from the expense sets. The one other difference is that numbers pass through Excel's floating-point storage, which keeps about 15 significant digits. The demo project comes back identical apart from its sets.
+A workbook read back without edits gives the exported project, apart from the expense sets. The other differences are that numbers pass through Excel's floating-point storage, which keeps about 15 significant digits, and that a Fully Funded Balance figure more than 50 years from the projection, which no calculation uses, is not exported. The demo project comes back identical apart from its sets.
 
 A workbook exported before yearly increases had periods, with one "Annual dues increase", reads as one increase over every year. One exported before the Fully Funded Balance could be worked out, with no mode row, reads as the study's figures.
 

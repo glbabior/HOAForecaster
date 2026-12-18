@@ -40,7 +40,7 @@ from hoa_engine import (
     run,
     with_expenses,
 )
-from hoa_engine.validate import validate_facts
+from hoa_engine.validate import MAX_LIFE, MAX_LINE_DISTANCE, MAX_UNITS, validate_facts
 from hoa_workbook import read as reader
 from hoa_workbook.charts import shared_grid
 from hoa_workbook.export import build_workbook, export_workbook
@@ -510,6 +510,30 @@ def test_the_shared_sheets_carry_the_projects_facts_and_expenses() -> None:
 def test_fully_funded_balance_years_beyond_the_horizon_are_kept() -> None:
     wider = replace(DEMO, facts=replace(FACTS, ffb={**FACTS.ffb, 2050: D(5)}))
     assert read_workbook(export_workbook(wider)) == _as_read(wider)
+
+
+def test_a_project_at_every_limit_round_trips_and_far_ffb_years_are_left_out() -> None:
+    """The largest interval, useful life and number of units, and a Fully Funded Balance for
+    every year within 50 years of the horizon (spec 4.1, 4.2) – all fit a workbook and read back
+    as they were; a figure further out, never used, is left out rather than refused."""
+    low, high = FACTS.start_year - MAX_LINE_DISTANCE, FACTS.end_year + MAX_LINE_DISTANCE
+    lines = tuple(
+        replace(line, interval=MAX_LIFE)
+        if line.frequency is Frequency.EVERY
+        else replace(line, useful_life=MAX_LIFE)
+        if line.frequency is Frequency.ONCE
+        else line
+        for line in FACTS.expense_lines
+    )
+    window = {y: FACTS.ffb.get(y, D(y)) for y in range(low, high + 1)}
+    facts = replace(FACTS, expense_lines=lines, units=MAX_UNITS, ffb=window)
+    widest = replace(DEMO, facts=facts)
+    assert validate_facts(facts) == []
+    assert read_workbook(export_workbook(widest)) == _as_read(widest)
+    far = {low - 1: D(1), high + 1: D(1), 10**16: D(1)}
+    beyond = replace(DEMO, facts=replace(facts, ffb=window | far))
+    assert validate_facts(beyond.facts) == []
+    assert read_workbook(export_workbook(beyond)) == _as_read(widest)
 
 
 def _rows(ws: Any) -> dict[str, int]:

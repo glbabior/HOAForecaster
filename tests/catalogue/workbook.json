@@ -63,6 +63,14 @@
     "oracle": "rule",
     "notes": ""
   },
+  "tests/workbook/test_export.py::test_a_project_at_every_limit_round_trips_and_far_ffb_years_are_left_out": {
+    "description": "The demo with every every-few-years line's interval and every once line's useful life at 1,000 years, 1,000,000 units and a Fully Funded Balance figure for every year within 50 years either side of its horizon; then the same with figures one year further out each side and for the year 10^16.",
+    "expected": "No problems; the first reads back identical (bar expense sets), and the second reads back as the first – the far figures left out of the workbook, not refused.",
+    "kind": "edge",
+    "spec": ["4", "4.1", "4.2", "7.6"],
+    "oracle": "rule",
+    "notes": "Before the limits, such figures exported a workbook its own reader refused."
+  },
   "tests/workbook/test_export.py::test_a_figure_typed_on_the_project_sheet_is_every_scenarios": {
     "description": "Edits facts on the workbook's Project sheet – the interest rate, a governance limit cleared, a source note – and checks the re-imported project uses them for every scenario except an adopted plan.",
     "expected": "Interest rate reads back as 0.04; clearing 'Largest dues increase without an owner vote' reads as no limit; the cushion's source note reads 'Our policy'. Every scenario runs at 4% interest except the adopted plan, which keeps the facts it was adopted with.",

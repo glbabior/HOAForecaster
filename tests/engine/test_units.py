@@ -605,6 +605,53 @@ def test_a_line_year_far_from_the_horizon_is_a_problem_not_a_crash() -> None:
         on(lines_only(far), rate("100", "0"))
 
 
+def test_an_interval_or_useful_life_a_workbook_cannot_carry_is_a_problem() -> None:
+    # at the limit, 1,000 years, nothing is wrong
+    edge = lines_only(
+        ExpenseLine(2031, D(1), "Roof", frequency=Frequency.EVERY, interval=1000, id="r"),
+        ExpenseLine(2031, D(1), "Door", useful_life=1000, id="d"),
+    )
+    assert validate_facts(edge) == []
+    # past it – a typo, and a 16-digit figure returns from Excel as 1E+16
+    far = lines_only(
+        ExpenseLine(2031, D(1), "Paint", frequency=Frequency.EVERY, interval=1001, id="p"),
+        ExpenseLine(2031, D(1), "Gate", useful_life=10**16, id="g"),
+    )
+    assert validate_facts(far) == [
+        "the expense 'Paint' every few years can have at most 1,000 years between occurrences",
+        "the 2031 expense 'Gate' can have a useful life of at most 1,000 years",
+    ]
+
+
+def test_a_start_year_or_number_of_units_a_workbook_cannot_carry_is_a_problem() -> None:
+    def moved(start: int) -> Facts:
+        return baseline(
+            start_year=start,
+            end_year=start + 4,
+            expense_base_year=start,
+            expense_lines=(),
+            ffb={y: D(0) for y in range(start, start + 6)},
+        )
+
+    assert validate_facts(moved(1900)) == validate_facts(moved(9999)) == []
+    for start in (1899, 10000, 10**16):
+        assert validate_facts(moved(start)) == ["the start year must be between 1900 and 9999"]
+    assert validate_facts(baseline(units=1_000_000)) == []
+    assert validate_facts(baseline(units=1_000_001)) == ["there can be at most 1,000,000 units"]
+
+
+def test_a_fully_funded_balance_year_far_from_the_horizon_is_kept_and_ignored() -> None:
+    # no figure outside start…end + 1 is ever used, however far – the export leaves out those
+    # more than 50 years away, rather than stopping every scenario over a figure no one reads
+    kept = baseline(ffb=baseline().ffb | {1000: D(-1), 2036: D(-1), 2085: D(1), 10**16: D(1)})
+    assert validate_facts(kept) == []  # not even a negative one, which no screen could reach
+    within = replace(kept, ffb=kept.ffb | {2035: D(-1)})  # the year after the end is read
+    assert validate_facts(within) == ["Fully Funded Balance for 2035 cannot be negative"]
+    assert run(Scenario("S", kept, rate("100", "0").dues)) == run(
+        Scenario("S", baseline(), rate("100", "0").dues)
+    )
+
+
 def test_a_line_keeps_only_the_fields_its_frequency_uses() -> None:
     raw = facts_to_dict(baseline())
     raw["expense_lines"][0].update(end_year=2032, interval=3, inflation="0.2")

@@ -10,6 +10,11 @@ MIN_YEARS, MAX_YEARS = 5, 30
 MAX_RATE = Decimal("0.5")
 MAX_BASE_YEAR_AGE = 50  # a reserve study older than this is a typo
 MAX_LINE_DISTANCE = 50  # an expense year this far before or after the horizon is a typo
+# Beyond these a figure is a typo, and an export could not carry it back – Excel holds numbers
+# as doubles, so a 16-digit whole number returns as 1E+16, which no year or count can be.
+MAX_LIFE = 1000  # years between occurrences, or a component's useful life
+FIRST_START, LAST_START = 1900, 9999  # the start years the screens accept
+MAX_UNITS = 1_000_000
 MAX_LINES = 1000  # expense lines in a scenario – far beyond any study
 
 
@@ -49,8 +54,12 @@ def _line(line: ExpenseLine, b: Facts) -> list[str]:
         problems.append(f"{name} needs a year")
     if line.frequency is Frequency.EVERY and (line.interval is None or line.interval < 1):
         problems.append(f"{name} needs a number of years between occurrences, at least 1")
+    elif line.interval is not None and line.interval > MAX_LIFE:
+        problems.append(f"{name} can have at most {MAX_LIFE:,} years between occurrences")
     if line.useful_life is not None and line.useful_life < 1:
         problems.append(f"{name} needs a useful life of at least 1 year")
+    elif line.useful_life is not None and line.useful_life > MAX_LIFE:
+        problems.append(f"{name} can have a useful life of at most {MAX_LIFE:,} years")
     if line.year is not None and line.end_year is not None and line.end_year < line.year:
         problems.append(f"{name} ends before it starts")
     problems += _rate(f"the inflation rate of {name}", line.inflation)
@@ -72,6 +81,8 @@ def validate_facts(b: Facts) -> list[str]:
         return [horizon]  # nothing else can be checked over an impossible horizon
     if len(b.expense_lines) > MAX_LINES:
         return [f"there are more than {MAX_LINES:,} expense lines"]
+    if not FIRST_START <= b.start_year <= LAST_START:
+        problems.append(f"the start year must be between {FIRST_START} and {LAST_START}")
     missing = [y for y in range(b.start_year, b.end_year + 2) if y not in b.ffb]
     if missing and not b.ffb_from_lines:  # worked out, the typed figures are not needed
         problems.append("Fully Funded Balance is missing for " + ", ".join(str(y) for y in missing))
@@ -95,10 +106,14 @@ def validate_facts(b: Facts) -> list[str]:
     ids = [line.id for line in b.expense_lines if line.id]
     if len(set(ids)) != len(ids):
         problems.append("two expense lines share an identifier")
-    for year, value in sorted(b.ffb.items()):
-        problems += _money(f"Fully Funded Balance for {year}", value)
+    # only the years a run reads – any other is kept and ignored, and the screens show only these
+    for year in range(b.start_year, b.end_year + 2):
+        if year in b.ffb:
+            problems += _money(f"Fully Funded Balance for {year}", b.ffb[year])
     if b.units < 1:
         problems.append("there must be at least one unit")
+    elif b.units > MAX_UNITS:
+        problems.append(f"there can be at most {MAX_UNITS:,} units")
     return problems
 
 
